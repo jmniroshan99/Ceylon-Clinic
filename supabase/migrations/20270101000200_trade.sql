@@ -92,6 +92,7 @@ begin
     n:=(z->>'qty')::int;approval:=(z->>'approval')::uuid;
     perform clinic.require(n>0 and (it.service or m<>'Clinic'),'Invalid quantity');
     if it.rx then perform clinic.pay_fill(b,approval,it.id,n,k);else perform clinic.require(approval is null);end if;
+    if it.rx then perform clinic.same_patient(b,k);end if;
     if not it.service then perform clinic.allocate(b,it.id,n,u,k);end if;
     basket:=basket||jsonb_build_object('name',it.name,'item',it.id,'qty',n,'price',it.price,'approval',approval);
     subtotal:=subtotal+it.price*n;

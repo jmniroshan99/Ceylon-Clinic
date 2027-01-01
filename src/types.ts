@@ -14,5 +14,5 @@ export interface Visit{id:string;person:string;doctor:string;at:string;status:st
 export interface Rx{id:string;name:string;visit:string;strength:string;form:string;qty:number;allocated:number;dose:string;route:string;frequency:string;duration:string;instructions:string;superseded:boolean}
 export interface Care{people:Person[];visits:Visit[];doctors:{id:string;name:string}[];slots:{doctor:string;starts:string;ends:string}[];notes:{visit:string;summary:string;notes:string;allergies:string;vitals:string;followup:string}[];rx:Rx[];items:Item[];fills:{id:string;rx:string;sale:string;handed:string;qty:number;reversed:boolean}[];receipts:Sale[]}
 export type Input=Record<string,unknown>
-export type Run=<T=unknown>(op:string,x?:Input,b?:string|null)=>Promise<T|undefined>
+export type Run=<T=unknown>(op:string,x?:Input,b?:string|null,reject?:(message:string)=>void)=>Promise<T|undefined>
 export interface Props{branch:Branch;role:Role;session:Session;page:string;run:Run;go:(route:string)=>void}

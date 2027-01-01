@@ -17,7 +17,7 @@ function Import({receive}:{receive:(v:Input[])=>Promise<unknown>}){
  {error&&<p role="alert">{t(error)}</p>}{rows.map((v,i)=><p key={i}>{String(v.name)} · {String(v.lot)} · {String(v.packs)} × {String(v.units)} · {String(v.price)}</p>)}{!!rows.length&&<Button onClick={()=>receive(rows)}>{t('Receive stock')}</Button>}</div>
 }
 function Receipt({sale,copy,branch,run}:{sale:Sale;copy:boolean}&Pick<Props,'branch'|'run'>){
- return <><article id="receipt" className="receipt"><h2>{branch.name}</h2><strong>{t('Receipt')} #{sale.num} {copy&&t('COPY')} {sale.reversed&&t('Reversed')}</strong><p>{date(sale.at)} · {time(sale.at)}</p>{sale.lines.map((l,i)=><div className="row" key={i}><span>{l.name}<small>{l.qty} × {money(l.price)}</small></span>{money(l.qty*l.price)}</div>)}{[['Discount',sale.reduction],['Tax',sale.tax],['Total',sale.total],['Cash',sale.tendered],[sale.method+' · '+t('Recorded'),sale.other],['Change',sale.tendered-sale.cash]].map(([a,v],i)=>i===4&&!v?null:<div className="row" key={i}><strong>{t(String(a))}</strong>LKR {money(+v)}</div>)}<p>{branch.header}</p></article><Button onClick={async()=>{if(await run('print',{id:sale.id}))printBlock('receipt')}}><Printer size={17}/>{t('Print receipt')}</Button></>
+ return <><article id="receipt" className="receipt"><h2>{branch.name}</h2><strong>{t('Receipt')} #{sale.num} {copy&&t('COPY')} {sale.reversed&&t('Reversed')}</strong><p>{date(sale.at)} · {time(sale.at)}</p>{sale.lines.map((l,i)=><div className="row" key={i}><span>{l.name}<small>{l.qty} × {money(l.price)}</small></span>{money(l.qty*l.price)}</div>)}{[['Discount',sale.reduction],['Tax',sale.tax],['Total',sale.total],['Cash',sale.tendered],[t(sale.method)+' · '+t('Recorded'),sale.other],['Change',sale.tendered-sale.cash]].map(([a,v],i)=>i===4&&!v?null:<div className="row" key={i}><strong>{t(String(a))}</strong>LKR {money(+v)}</div>)}<p>{branch.header}</p></article><Button onClick={async()=>{if(await run('print',{id:sale.id}))printBlock('receipt')}}><Printer size={17}/>{t('Print receipt')}</Button></>
 }
 export default function Trade(props:Props){
  const query=useData<Stock>('stock',props.branch.id)
@@ -48,9 +48,10 @@ function Workspace({data,branch,run,role,page,session,go}:Props&{data:Stock}){
  async function checkout(){
  const payload=pending||{id:key.current,lines,cash:Number(cash),other:amount,method,confirmed:confirm,expected:due,discount}
  lock(payload)
- const result=await run<Sale>('checkout',payload)
+ let rejected=false
+ const result=await run<Sale>('checkout',payload,branch.id,message=>{rejected=true;lock(undefined);close();warn(message)})
  if(result){lock(undefined);receipt(result);cart([]);reduce(false);key.current=crypto.randomUUID();show('receipt')}
- else warn('Check receipts before changing this sale. Retry uses the same request.')
+ else if(!rejected)warn('Check receipts before changing this sale. Retry uses the same request.')
  }
  const chosen=data.batches?.find(a=>a.id===selected)
  const heading:Record<string,string>={pos:'Point of sale',sales:'Receipts',stock:'Inventory',orders:'Purchasing'}

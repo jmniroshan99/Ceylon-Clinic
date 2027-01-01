@@ -7,11 +7,11 @@ create table clinic.branch(
  id uuid primary key default gen_random_uuid(),org uuid not null references clinic.org,
  name text not null check(length(trim(name)) between 2 and 100),slug text unique not null check(slug ~ '^[a-z0-9-]{2,60}$'),
  district text not null,mode text not null check(mode in ('Combined','Clinic','Pharmacy')),
- address text,hours text,lang text default 'en',header text,logo text,active boolean default true,
+ address text,hours text,lang text default 'en',header text,logo text,active boolean not null default true,
  discount numeric(5,2) not null default 0 check(discount between 0 and 100),tax numeric(5,2) not null default 0 check(tax between 0 and 100),
  warning int default 60 check(warning in (30,60,90)),next_number int default 1);
-create table clinic.site(host text primary key check(host ~ '^[a-z0-9.-]+$'),branch uuid references clinic.branch not null,enabled boolean default true,version text,seen timestamptz);
-create table clinic.member(branch uuid references clinic.branch,uid uuid references auth.users,role text not null check(role in ('Admin','Doctor','Pharmacist','Cashier','Receptionist','Patient')),label text not null,active boolean default true,primary key(branch,uid));
+create table clinic.site(host text primary key check(host ~ '^[a-z0-9.-]+$'),branch uuid references clinic.branch not null,enabled boolean not null default true,version text,seen timestamptz);
+create table clinic.member(branch uuid references clinic.branch,uid uuid references auth.users,role text not null check(role in ('Admin','Doctor','Pharmacist','Cashier','Receptionist','Patient')),label text not null,active boolean not null default true,primary key(branch,uid));
 create table clinic.event(id bigint generated always as identity primary key,at timestamptz not null default clock_timestamp(),
  actor uuid,role text,org uuid,branch uuid,action text not null,entity uuid,request uuid,result text,reason text,fields text[]);
 create index on clinic.event(branch,at desc);

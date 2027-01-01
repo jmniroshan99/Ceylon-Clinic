@@ -2,12 +2,15 @@ import {createClient} from '@supabase/supabase-js'
 import {QueryClient,useQuery} from '@tanstack/react-query'
 import type {Input} from './types'
 declare const __LOCAL__: boolean
+declare const __BUILD__: string
+export class BusinessError extends Error {}
 export const local=__LOCAL__
 export const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false,staleTime:10000,gcTime:0}}})
 const url=import.meta.env.VITE_SUPABASE_URL
 export const supa=!local&&url&&import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?createClient(url,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,detectSessionInUrl:false}}):null
 let token=''
 export async function rpc<T>(op:string,b:string|null=null,x:Input={}):Promise<T>{
+ if(op==='session')x={host:location.hostname,build:__BUILD__}
  let value
  if(local){
  const res=await fetch('/__pilot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,b,x,token})})
@@ -20,7 +23,7 @@ export async function rpc<T>(op:string,b:string|null=null,x:Input={}):Promise<T>
  if(error)throw Error('Session or connection unavailable')
  value=data
  }
- if(value.error)throw Error(value.error)
+ if(value.error){if(value.request)throw new BusinessError(value.error);throw Error(value.error)}
  return value.data
 }
 export function useData<T>(op:string,b:string|null,x:Input={},enabled=true){

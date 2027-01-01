@@ -16,6 +16,9 @@ begin
  end if;
  if r in ('Admin','Super Admin') or (op='session' and exists(select from member where uid=u and active and role='Admin')) then perform clinic.require(auth.jwt()->>'aal'='aal2','MFA required');end if;
  if op='session' then
+  if x->>'build' ~ '^[a-z0-9-]{6,48}$' then
+   update site s set seen=now(),version=x->>'build' where s.host=x->>'host' and s.enabled and exists(select from member a join branch d on d.id=a.branch where a.uid=u and a.branch=s.branch and a.active and d.active);
+  end if;
   outcome:=jsonb_build_object('owner',r is not null and r='Super Admin','uid',u,'branches',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'org',d.org,'name',d.name,'slug',d.slug,'role',e.role,'label',e.label,'mode',d.mode,'header',d.header,'tax',d.tax,'discount',d.discount,'warning',d.warning) order by d.name),'[]') from member e join branch d on e.branch=d.id where e.uid=u and e.active and d.active));
  elsif op='logout' then outcome:='{}';
  elsif op in ('audit','create','status','site','staff','appoint','settings') then

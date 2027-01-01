@@ -7,7 +7,7 @@ import {useTranslation} from 'react-i18next'
 import {Auth,accounts} from './Auth'
 import {Brand,Language,Button,Modal} from './ui'
 import {t} from './i18n'
-import {client,local,partition,rpc,supa} from './api'
+import {BusinessError,client,local,partition,rpc,supa} from './api'
 import type {Session,Run,Props,Branch,Role,Input} from './types'
 import Platform from './Platform'
 import '@fontsource-variable/inter/standard.css'
@@ -43,7 +43,7 @@ async function login(name?:string){
 }
 function signOut(){
  epoch.current++;void rpc('logout').catch(()=>{});void supa?.auth.signOut({scope:'local'})
- partition('','');setSession(undefined);drawer(false);showHelp(false);setNotice('')
+ sessionStorage.removeItem('setup');partition('','');setSession(undefined);drawer(false);showHelp(false);setNotice('')
 }
 useEffect(()=>{
  if(local&&(pathname==='/'||root==='platform'))login('owner').catch(e=>setNotice(e.message))
@@ -62,7 +62,7 @@ useEffect(()=>{if(!session)return;const timer=setInterval(async()=>{try{
  if(JSON.stringify(fresh)!==JSON.stringify(session)){partition('','');setSession(fresh)}
  }catch{signOut()}},120000);return ()=>clearInterval(timer)},[session])
 useEffect(()=>{if(notice){const timer=setTimeout(()=>setNotice(''),5000);return()=>clearTimeout(timer)}},[notice])
-const run:Run=async<T,>(op:string,x:Input={},b:string|null=branch?.id||null)=>{
+const run:Run=async<T,>(op:string,x:Input={},b:string|null=branch?.id||null,reject?:(message:string)=>void)=>{
  if(active.current||!navigator.onLine){setNotice('Check connection and retry');return}
  const current=epoch.current
  try{
@@ -74,7 +74,7 @@ const run:Run=async<T,>(op:string,x:Input={},b:string|null=branch?.id||null)=>{
  await client.invalidateQueries();setNotice('Saved')
  }
  return result
- }catch(e){setNotice((e as Error).message)}finally{active.current=false;setBusy(false)}
+  }catch(e){if(e instanceof BusinessError)reject?.(e.message);setNotice((e as Error).message)}finally{active.current=false;setBusy(false)}
 }
 if(!session)return <><Auth login={login} slug={root==='c'?slug:''}/>{notice&&<p className="toast">{t(notice)}</p>}</>
 if(!branch)return <div className="auth"><section className="panel"><Brand/><h2>{t('No active branch')}</h2><Button onClick={signOut}>{t('Sign out')}</Button></section></div>
@@ -90,6 +90,6 @@ return <div className="shell">
 <div className="workspace"><header><button className="hamb" onClick={()=>drawer(true)} aria-label="Menu"><Menu/></button><div className="crumb"><span>{t(branch.id?branch.name:'Platform')}</span><ChevronRight size={14}/>{t(menu[page][0])}</div><div className="tools"><Language/><span className="divider"/><span className="connection">{online?<span className="dot"/>:<WifiOff size={16}/>}{t(online?'Online':'Offline')}</span></div></header>
 <main key={session.uid+branch.id+page}>{!online&&<div role="alert" className="notice">{t('Offline')}</div>}<Suspense fallback={t('Loading')}><Component {...props}/></Suspense></main>
 </div>{busy&&<div className="progress"/>}{notice&&<button className="toast" role="status" onClick={()=>setNotice('')}>{t(notice)} <X size={15}/></button>}
-{help&&<Modal title="Help & shortcuts" close={()=>showHelp(false)}><p>{t('Use the workspace menu for your role. Check the branch before saving. Sessions lock after 10 minutes of inactivity.')}</p><p>{t('At checkout use F2 to search, Enter to scan, and F8 to review payment. Use Ctrl + P on the receipt to print.')}</p><p>{t('Use synthetic data only. For access or recovery, contact your centre administrator.')}</p></Modal>}
+{help&&<Modal title="Help & shortcuts" close={()=>showHelp(false)}><p>{t('Use the workspace menu for your role. Check the branch before saving. Sessions lock after 10 minutes of inactivity.')}</p><p>{t('At checkout use F2 to search, Enter to scan, and F8 to review payment. Select Print receipt to print.')}</p><p>{t('Use synthetic data only. For access or recovery, contact your centre administrator.')}</p></Modal>}
 </div>}
 createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><BrowserRouter><App/></BrowserRouter></QueryClientProvider>)
