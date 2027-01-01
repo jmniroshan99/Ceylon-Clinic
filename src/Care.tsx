@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {parsePhoneNumberFromString} from 'libphonenumber-js/max'
 import {CalendarPlus,Plus,Printer} from 'lucide-react'
-import {useData,date,time,day,money} from './api'
+import {local,rpc,supa,client,useData,date,time,day,money} from './api'
 import {Button,Heading,Load,Tag,Form,Modal,Find,Empty,printBlock,type Field} from './ui'
 import {t} from './i18n'
 import type {Care as Data,Input,Props} from './types'
@@ -10,7 +10,19 @@ export default function Care(props:Props){
  const q=useData<Data>('care',props.branch.id)
  return <Load query={q}>{data=><Workspace {...props} data={data}/>}</Load>
 }
-function Workspace({role,run,page,data}:Props&{data:Data}){
+function Phone({phone,branch}:{phone:string;branch:string}){
+const [challenge,set]=useState(''),[test,inbox]=useState('')
+async function verify(x:Input){
+ const payload={branch,phone,challenge,code:x.code,action:challenge?'check':'request'}
+ const res=local?await rpc<{challenge?:string;verified?:boolean}>('phone',null,payload):(await supa?.functions.invoke('phone',{body:payload}))?.data
+ if(res?.verified){await client.invalidateQueries();return}
+ if(!res?.challenge)throw Error('Verification unavailable')
+ set(res.challenge)
+ if(local)inbox(await rpc('inbox',null,{challenge:res.challenge}))
+}
+return <div className="stack"><p>{phone}</p><Form fields={challenge?[['code','Verification code']]:[]} submit={challenge?'Verify':'Request code'} save={verify}/>{challenge&&<Button variant="outline" onClick={()=>{set('');inbox('')}}>{t('Resend after 60 seconds')}</Button>}{local&&test&&<small>Local test inbox · {test}</small>}</div>
+}
+function Workspace({role,run,page,data,branch}:Props&{data:Data}){
  const patient=role==='Patient',doctor=role==='Doctor',pharmacy=role==='Pharmacist',desk=role==='Receptionist'
  const [mode,show]=useState(''),[id,select]=useState(''),[q,search]=useState(''),[when,pick]=useState(doctor?day():''),[duplicate,confirm]=useState('')
  const open=(m:string,k='')=>{show(m);select(k);confirm('')}
@@ -54,7 +66,7 @@ function Workspace({role,run,page,data}:Props&{data:Data}){
  {patient&&<section className="panel stack"><h2>{t('Receipts')}</h2>{data.receipts.map(s=><div className="row" id={'bill'+s.id} key={s.id}>#{s.num} · {date(s.at)} · LKR {money(s.total)} {s.reversed&&t('Reversed')}<button className="link" onClick={async()=>{if(await run('print',{id:s.id}))printBlock('bill'+s.id)}}>{t('Print')}</button></div>)}{!data.receipts.length&&<Empty/>}</section>}
  </>}
  {mode&&<Modal title={mode} close={close}>
- {['Register patient','Profile'].includes(mode)&&<><Form fields={personal} save={x=>{const phone=mobile(String(x.phone));const key=x.name+'|'+phone;if(!patient&&duplicate!==key&&data.people.some(p=>(phone&&p.phone===phone)||p.name===x.name)){confirm(key);throw Error('Possible duplicate. Check identity and save again to register separately.')}return save(patient?'profile':'register',{...x,phone})}}/>{patient&&<p>{t(me?.verified?'Verified':'Unverified')}</p>}</>}
+ {['Register patient','Profile'].includes(mode)&&<><Form fields={personal} save={x=>{const phone=mobile(String(x.phone));const key=x.name+'|'+phone;if(!patient&&duplicate!==key&&data.people.some(p=>(phone&&p.phone===phone)||p.name===x.name)){confirm(key);throw Error('Possible duplicate. Check identity and save again to register separately.')}return save(patient?'profile':'register',{...x,phone})}}/>{patient&&<p>{t(me?.verified?'Verified':'Unverified')}</p>}{patient&&me?.phone&&!me.verified&&<Phone key={me.phone} phone={me.phone} branch={branch.id}/>}</>}
  {mode==='Link account'&&<Form fields={[['email','Verified account email','email'],['checked','Identity checked independently','checkbox']]} save={x=>save('link',{...x,id})}/>}
  {mode==='Add schedule'&&<Form fields={[['starts','Start','datetime-local'],['ends','End','datetime-local']]} save={x=>save('schedule',x)}/>}
  {mode==='Book visit'&&<>{data.slots.map(s=><small key={s.starts+s.doctor}>{data.doctors.find(d=>d.id===s.doctor)?.name} · {date(s.starts)} {time(s.starts)} – {date(s.ends)} {time(s.ends)}</small>)}<Form fields={[...(desk?[['person','Patient',data.people.map(p=>[p.id,p.name+' · '+p.id.slice(0,6)]),id] as Field]:[]),['doctor','Doctor',doctors],['at',desk?'Time (blank for walk-in)':'Time','datetime-local','',desk]]} save={x=>save('book',x)}/></>}

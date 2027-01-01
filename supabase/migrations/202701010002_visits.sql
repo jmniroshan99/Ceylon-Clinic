@@ -36,6 +36,7 @@ begin
  elsif op='register' and r='Receptionist' then
   insert into clinic.person(branch,name,phone) values(b,x->>'name',nullif(x->>'phone','')) returning id into k;
  elsif op='profile' and r='Patient' then
+  update clinic.challenge set used=true where branch=b and uid=u and recipient is distinct from nullif(x->>'phone','');
   update clinic.person set name=x->>'name',phone=nullif(x->>'phone',''),verified=verified and phone is not distinct from nullif(x->>'phone','') where branch=b and id=p;perform clinic.require(found);
  elsif op='link' and r='Receptionist' then
   perform clinic.require((x->>'checked')::boolean);a:=clinic.account(x->>'email');

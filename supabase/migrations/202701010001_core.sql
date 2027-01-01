@@ -69,8 +69,8 @@ end$$;
 create function public.centre_info(slug text,hostname text) returns jsonb language sql stable security definer set search_path=pg_catalog,clinic as $$
  select jsonb_build_object('name',b.name,'slug',b.slug,'hours',b.hours,'address',b.address,'mode',b.mode,'lang',b.lang,'logo',b.logo)
  from branch b where b.active and (case when hostname in (select host from site) then
- exists(select from site s where s.host=hostname and s.enabled and s.branch=b.id and (slug='' or slug=b.slug))
- else b.slug=slug end) limit 1
+ exists(select from site s where s.host=hostname and s.enabled and s.branch=b.id and ($1='' or $1=b.slug))
+ else b.slug=$1 end) limit 1
 $$;
 revoke all on function public.centre_info(text,text) from public;
 grant execute on function public.centre_info(text,text) to anon,authenticated;
