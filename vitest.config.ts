@@ -1,2 +1,5 @@
-import {defineConfig} from 'vitest/config'
-export default defineConfig({define:{__LOCAL__:'false'},test:{include:['tests/*.test.tsx'],environment:'jsdom'}})
+import { defineConfig } from 'vitest/config'
+export default defineConfig({
+  define: { __LOCAL__: 'false' },
+  test: { include: ['tests/*.test.tsx'], environment: 'jsdom' },
+})

@@ -1,0 +1,6 @@
+src/database.generated.ts
+dist
+.local
+test-results
+supabase/.temp
+CEYLON_CLINIC_PROMPT.md
