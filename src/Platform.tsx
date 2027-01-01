@@ -30,16 +30,38 @@ import type { Centre, Overview, Props, EventRow, Run, Input } from './types'
 // Sri Lanka Department of Census and Statistics, Census 2024, table 2.4.
 // Keep the stored value consistent when users switch languages.
 const districts = [
-  'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo',
-  'Galle', 'Gampaha', 'Hambantota', 'Jaffna', 'Kalutara',
-  'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar',
-  'Matale', 'Matara', 'Moneragala', 'Mullaitivu', 'Nuwara Eliya',
-  'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya',
+  'Ampara',
+  'Anuradhapura',
+  'Badulla',
+  'Batticaloa',
+  'Colombo',
+  'Galle',
+  'Gampaha',
+  'Hambantota',
+  'Jaffna',
+  'Kalutara',
+  'Kandy',
+  'Kegalle',
+  'Kilinochchi',
+  'Kurunegala',
+  'Mannar',
+  'Matale',
+  'Matara',
+  'Moneragala',
+  'Mullaitivu',
+  'Nuwara Eliya',
+  'Polonnaruwa',
+  'Puttalam',
+  'Ratnapura',
+  'Trincomalee',
+  'Vavuniya',
 ] as const
 
 function DistrictOptions() {
   return districts.map((district) => (
-    <option key={district} value={district}>{t(district)}</option>
+    <option key={district} value={district}>
+      {t(district)}
+    </option>
   ))
 }
 
@@ -110,7 +132,9 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
           </select>
         ) : name === 'district' ? (
           <select {...register(name)} defaultValue="" required aria-invalid={!!errors.district}>
-            <option value="" disabled>{t('Select district')}</option>
+            <option value="" disabled>
+              {t('Select district')}
+            </option>
             <DistrictOptions />
           </select>
         ) : name === 'mode' || name === 'lang' ? (
@@ -722,10 +746,14 @@ export default function Platform({ branch, role, page, run, go }: Props) {
               </div>
               {page === 'centres' && (
                 <div className="filters">
-                    <select aria-label={t('Filter by district')} value={district} onChange={(e) => setDistrict(e.target.value)}>
-                      <option value="">{t('All districts')}</option>
-                      <DistrictOptions />
-                    </select>
+                  <select
+                    aria-label={t('Filter by district')}
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                  >
+                    <option value="">{t('All districts')}</option>
+                    <DistrictOptions />
+                  </select>
                   <select aria-label="Mode" onChange={(e) => apply({ ...filter, mode: e.target.value })}>
                     <option value="">{t('All modes')}</option>
                     {['Clinic', 'Pharmacy', 'Combined'].map((m) => (
