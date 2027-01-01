@@ -3,7 +3,7 @@ import si from '../../src/si.json' with {type:'json'}
 import ta from '../../src/ta.json' with {type:'json'}
 import {mkdirSync} from 'node:fs'
 const shot=async(p:Page,name:string)=>{await p.evaluate(()=>document.fonts.ready);mkdirSync('.local/screens',{recursive:true});await p.screenshot({path:'.local/screens/'+name+'.png',fullPage:true})}
-async function role(p:Page,name:string){await p.getByLabel('Pilot account').selectOption(name);await expect(p.locator('.identity')).toBeVisible()}
+async function role(p:Page,name:string){await expect(p.locator('.identity')).toBeVisible();await p.getByLabel('Pilot account').selectOption(name);await expect(p.locator('aside select[aria-label="Pilot account"]')).toHaveValue(name)}
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true}).first()
 test('Owner creates a new pharmacy and assigns the first administrator',async({page:p})=>{
  await p.goto('/platform')
