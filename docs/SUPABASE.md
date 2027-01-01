@@ -33,6 +33,7 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 4. Run **03-verify.sql** in another query. All seven result columns should be true. If one fails, stop and inspect the matching grant, policy, bucket or account. Do not disable RLS.
 5. Create a **separate** verified account for the first centre administrator in Auth. Keep a copy of that user's email for the Add centre form.
 6. Install the [medicine catalogue](MEDICINES.md#existing-supabase-project) by running **04-medicines.sql** and then **05-medicines-finish.sql** in separate blank queries. Verify that the final result shows 6,647 entries.
+7. Run **06-inventory.sql** in a blank query, then **07-inventory-verify.sql** in another. Expect 6,647 numbered entries followed by seven true checks. See the [inventory guide](INVENTORY.md).
 
 ## 4. Connect the frontend
 
