@@ -837,6 +837,24 @@ tbody tr:hover {
 .auth .panel > p {
   margin-top: -12px;
 }
+.centre-info {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.centre-info span + span {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 8px;
+}
+@media (max-width: 460px) {
+  .centre-info {
+    flex-direction: column;
+  }
+  .centre-info span + span {
+    padding: 0;
+    border: 0;
+  }
+}
 .auth .form input,
 .auth .form select,
 .auth .btn {

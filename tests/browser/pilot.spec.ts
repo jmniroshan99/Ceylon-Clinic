@@ -280,6 +280,39 @@ test('Mobile overview and offline protection', async ({ page: p, context }) => {
   await expect(p.getByRole('alert')).toHaveText('Offline')
   await context.setOffline(false)
 })
+test('Narrow centre directory, touch menu and landscape dialog', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 640 })
+  await p.goto('/platform/centres')
+  const directory = p.locator('.centres-table')
+  await expect(directory).toBeVisible()
+  for (const lang of ['en', 'si', 'ta']) {
+    await p.getByLabel('Language').selectOption(lang)
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    expect(await directory.evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth)).toBeTruthy()
+  }
+  await p.getByLabel('Language').selectOption('en')
+  await shot(p, 'centres-phone')
+  const menu = p.getByRole('button', { name: 'Menu', exact: true })
+  await menu.click()
+  await expect(p.locator('aside')).toBeVisible()
+  await p.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await menu.click()
+  await p.locator('nav').getByRole('button', { name: 'Centres' }).click()
+  await expect(p.locator('aside')).toBeHidden()
+  await button(p, 'Add centre').click()
+  await p.setViewportSize({ width: 740, height: 360 })
+  const dialog = p.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  expect(
+    await dialog.evaluate(
+      (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().height <= innerHeight,
+    ),
+  ).toBeTruthy()
+  await dialog.locator('form .btn').last().scrollIntoViewIfNeeded()
+  await p.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
 test('Inventory dashboard, zero stock master, GRN and searchable item code', async ({ page: p }) => {
   test.setTimeout(35000)
   await p.goto('/platform/stock')

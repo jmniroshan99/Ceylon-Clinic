@@ -76,7 +76,14 @@ export function Auth({ login, slug }: { login: (name?: string) => Promise<void>;
         {centre?.logo && <img width="60" alt="" src={centre.logo} />}
         {!local && !supa && <p className="notice">{t('Configure Supabase to sign in')}</p>}
         <h1>{centre?.name || t('Welcome back')}</h1>
-        <p>{centre ? [centre.address, centre.hours].join(' · ') : t('Sign in to your workspace')}</p>
+        {centre ? (
+          <p className="centre-info">
+            {centre.address && <span>{centre.address}</span>}
+            {centre.hours && <span>{centre.hours}</span>}
+          </p>
+        ) : (
+          <p>{t('Sign in to your workspace')}</p>
+        )}
         {challenge?.qr && (
           <>
             <p>{t('Scan with an authenticator app')}</p>
