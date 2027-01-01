@@ -4,7 +4,7 @@ import {Button,Modal} from './ui'
 import {t} from './i18n'
 import {day,money} from './api'
 import {totalUnits,cents} from './stockMath'
-export function Goods({data,doc,product,run,close}:{data:Stock;doc?:StockDocument;product?:Item;run:Run;close:()=>void}){
+export function Goods({data,doc,product,run,close,canEdit}:{data:Stock;doc?:StockDocument;product?:Item;run:Run;close:()=>void;canEdit:boolean}){
  const choices=data.items.filter(i=>i.active&&!i.service)
  const line=(i?:Item):GoodsLine=>({item:i?.id||'',lot:'',expiry:'',made:'',boxes:0,strips:0,pieces:0,bonus:0,amount:0,discount:0,checked:false,strip:i?.strip||1,box:i?.box||1,unit:i?.unit||'',price:i?.price||0})
  const [head,update]=useState<DocumentData>(doc?.payload??{paid:0,invoice_date:day(),received_date:day(),method:'Cash'})
@@ -12,7 +12,7 @@ export function Goods({data,doc,product,run,close}:{data:Stock;doc?:StockDocumen
  const [error,warn]=useState(''),[busy,lock]=useState(false)
  const request=useRef(crypto.randomUUID())
  const total=lines.reduce((n,l)=>n+cents(l.amount)-cents(l.discount),0)/100
- const readOnly=!!doc&&doc.state!=='Draft'
+ const readOnly=!canEdit||!!doc&&doc.state!=='Draft'
  function edit(index:number,patch:Partial<GoodsLine>){change(lines.map((v,i)=>index===i?{...v,...patch}:v))}
  async function send(state:string){
    if(busy||readOnly)return

@@ -1,5 +1,6 @@
 export type Role = 'Super Admin' | 'Admin' | 'Cashier' | 'Receptionist' | 'Doctor' | 'Pharmacist' | 'Patient'
 export interface Branch {
+  inventory_access?:{sellAdmin?:boolean;sellPharmacy?:boolean;pricePharmacy?:boolean;approvePharmacy?:boolean}
   id: string
   name: string
   slug: string
@@ -99,6 +100,7 @@ export interface Line {
   approval?: string
 }
 export interface Sale {
+  actor?:string
   id: string
   num: number
   at: string
@@ -123,6 +125,7 @@ export interface DocumentData {
 export interface StockDocument {id:string; code:string;kind:string;state:string;at:string;actor:string;approved_by?:string;payload:DocumentData;reversal?:string}
 export interface Stock {
   inventory_version?:number
+  inventory_sales?:Pick<Sale,'id'|'at'|'reduction'|'lines'|'reversed'>[]
   movements:Movement[]
   documents:StockDocument[]
   changes:{at:string;item:string;old_price:number;new_price:number;actor:string}[]

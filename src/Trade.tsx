@@ -173,6 +173,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
     shift = data.shifts[0]
   const pharmacy = role === 'Pharmacist',
     admin = role === 'Admin'
+  const approveRefund=(id:string)=>admin&&data.sales.find(v=>v.id===id)?.actor!==session.uid
   const name = (id: string) => data.items.find((i) => i.id === id)?.name
   const matches = (i: Item) =>
     matchesItem(i,q) && i.active!==false
@@ -356,14 +357,14 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                     </span>
                     <strong>{i.name}</strong>
                     <small>
-                      {i.strength} {i.form} · {i.barcode}
+                      {i.strength} {i.form} · {i.item_no&&i.item_no!==i.barcode?i.item_no+' · ':''}{i.barcode}
                     </small>
                     <b>LKR {money(i.price*(selling[i.id]||(i.sealed?i.box*i.strip:1)))}</b>
                   </button>
                   {i.box*i.strip>1&&<select disabled={i.sealed} aria-label={i.item_no+' '+t('Selling unit')} value={selling[i.id]||(i.sealed?i.strip*i.box:1)} onChange={e=>unit({...selling,[i.id]:+e.target.value})}>
                   <option value="1">{t(i.unit)}</option>
-                  {i.strip>1&&i.box>1&&<option value={i.strip}>{t('Strip')} ? {i.strip}</option>}
-                  <option value={i.box*i.strip}>{t('Box')} ? {i.strip*i.box}</option></select>}
+                  {i.strip>1&&i.box>1&&<option value={i.strip}>{t('Strip')} × {i.strip}</option>}
+                  <option value={i.box*i.strip}>{t('Box')} × {i.strip*i.box}</option></select>}
                   </div>
                 ))}
             </div>
@@ -472,9 +473,9 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                 <strong>LKR {money(s.total)}</strong>
                 {s.reversed ? (
                   <Tag tone="red">{t('Reversed')}</Tag>
-                ) : s.requested && !admin ? (
+                ) : s.requested && !approveRefund(s.id) ? (
                   <Tag>{t('Requested')}</Tag>
-                ) : s.requested || !admin ? (
+                ) : s.requested || !approveRefund(s.id) ? (
                   <Button
                     variant="outline"
                     onClick={() => {
@@ -482,7 +483,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                       show('refund')
                     }}
                   >
-                    {t(admin ? 'Approve refund' : 'Request refund')}
+                    {t(approveRefund(s.id) ? 'Approve refund' : 'Request refund')}
                   </Button>
                 ) : (
                   <small>{t(s.method)}</small>
@@ -604,9 +605,12 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
               submit="Create order"
             />
             {data.orders.map((s) => (
-              <p key={s.id}>
-                {s.description} · {t(s.received ? 'Received' : 'Pending')}
-              </p>
+              <div className="row list" key={s.id}>
+                <div><b>{s.code} · {data.suppliers.find(v=>v.id===s.supplier)?.name}</b>
+                <p>{s.description} · {t(s.received?'Received':s.approved_by?'Approved':'Pending')}</p>
+                {s.lines?.map((l,n)=><small key={n}>{name(l.item)} × {l.qty}</small>)}</div>
+                {admin&&data.inventory_version&&!s.received&&!s.approved_by&&<Button variant="outline" onClick={()=>{if(window.confirm(t('Approve')+' '+s.code+'?'))void run('approve_order',{id:s.id})}}>{t('Approve')}</Button>}
+              </div>
             ))}
           </section>
         </div>
@@ -734,11 +738,11 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
               fields={[
                 [
                   'confirm',
-                  admin ? 'Confirm full reversal and quarantine' : 'Confirm full refund request',
+                  approveRefund(selected) ? 'Confirm full reversal and quarantine' : 'Confirm full refund request',
                   'checkbox',
                 ],
               ]}
-              save={() => save(admin ? 'reverse' : 'refund', { id: selected })}
+              save={() => save(approveRefund(selected) ? 'reverse' : 'refund', { id: selected })}
             />
           )}
           {mode === 'service' && (

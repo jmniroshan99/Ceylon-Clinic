@@ -2,6 +2,9 @@ import {useState,useEffect,type ReactNode} from 'react'
 import {ArrowUpDown,Download,Printer,Columns3} from 'lucide-react'
 import { Button,Empty,Find,printBlock,Tag } from './ui'
 import { t } from './i18n'
+import {money} from './api'
+const financial=new Set(['Cost','Price','Value','Retail','Sales','Profit','Potential profit','Paid','Outstanding','Total','expired','expiring','value'])
+function display(key:string,v:Row[string]){return typeof v==='number'&&financial.has(key)?money(v):v??'—'}
 import type {Run} from './types'
 import type {Row} from './stockMath'
 import Papa from 'papaparse'
@@ -40,7 +43,7 @@ export function Grid({rows,run,title,action,scope='stock',placeholder='Search pr
  }
  function table(list:Row[],paper=false){return <table className="stock-table"><thead><tr>{shown.map(c=><th key={c}>{paper?t(c):<button onClick={()=>{flip(sort===c&&!reverse);order(c);go(0)}}>{t(c)} {sort===c?(reverse?'↓':'↑'):<ArrowUpDown size={12}/>}</button>}</th>)}{action&&!paper&&<th/>}</tr></thead>
    <tbody>{list.map((r,n)=><tr key={String(r._id??n)}>{shown.map(c=><td key={c} data-label={t(c)}>
-    {c==='Status'?<Tag tone={r[c]==='Available'?'green':['Expired','Recalled','Critical','Out of stock'].includes(String(r[c]))?'red':'amber'}>{t(String(r[c]))}</Tag>:c==='Item No.'?<b className="item-code">{r[c]}</b>:c==='Product'?<strong>{r[c]}</strong>:c==='Unit'?t(String(r[c])):r[c]??'—'}
+    {c==='Status'?<Tag tone={r[c]==='Available'?'green':['Expired','Recalled','Critical','Out of stock'].includes(String(r[c]))?'red':'amber'}>{t(String(r[c]))}</Tag>:c==='Item No.'?<b className="item-code">{r[c]}</b>:c==='Product'?<strong>{r[c]}</strong>:c==='Unit'?t(String(r[c])):display(c,r[c])}
    </td>)}{action&&!paper&&<td className="stock-actions">{action(r)}</td>}</tr>)}</tbody></table>}
  return <div className="stack">
   <div className="inventory-tools"><Find value={q} set={s=>{change(s);go(0)}} placeholder={placeholder}/>

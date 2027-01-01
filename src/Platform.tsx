@@ -674,6 +674,12 @@ export default function Platform({ branch, role, page, run, go }: Props) {
                     ['discount', 'Approved discount (%)', 'number', branch.discount],
                     ['tax', 'Tax (%)', 'number', branch.tax],
                     ['warning', 'Expiry days', ['30', '60', '90'], branch.warning],
+                    ...(branch.inventory_access?([
+                     ['sellAdmin','Allow admin checkout','checkbox',branch.inventory_access.sellAdmin,true],
+                     ['sellPharmacy','Allow pharmacist checkout','checkbox',branch.inventory_access.sellPharmacy,true],
+                     ['pricePharmacy','Allow pharmacist price changes','checkbox',branch.inventory_access.pricePharmacy,true],
+                     ['approvePharmacy','Allow pharmacist approval of other staff counts and adjustments','checkbox',branch.inventory_access.approvePharmacy,true],
+                    ] as import('./ui').Field[]):[]),
                     ['header', 'Receipt header', 'text', branch.header],
                     ['hours', 'Opening hours', 'text', rows[0]?.hours],
                   ]}

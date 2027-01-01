@@ -31,7 +31,8 @@ alter table clinic.item
  add column details jsonb not null default '{}',
  add column supplier uuid, add foreign key(branch,supplier) references clinic.supplier,
  alter column reorder set default 20;
-alter table clinic.branch alter column warning set default 90;
+alter table clinic.branch alter column warning set default 90,
+ add column inventory_access jsonb not null default '{}';
 alter table clinic.po add column code text unique default clinic.next_code('PO',true),
  add column approved_by uuid, add column lines jsonb not null default '[]';
 alter table clinic.batch add column made date, add column received_at timestamptz;
@@ -124,18 +125,28 @@ declare
  cat text:=coalesce(x->>'category','GEN'); meta jsonb:=coalesce(x->'details','{}');
 begin
  perform clinic.require(r in ('Admin','Pharmacist','Super Admin') and cat<>'SRV' and jsonb_typeof(meta)='object');
+ perform clinic.require(coalesce(nullif(meta->>'lead','')::numeric,0)>=0 and
+   coalesce(nullif(meta->>'tax','')::numeric,0) between 0 and 100 and
+   coalesce(nullif(meta->>'discount','')::numeric,0) between 0 and 100 and
+   coalesce(nullif(meta->>'supplierDiscount','')::numeric,0) between 0 and 100,'Check product details');
  if k is not null then
    select * into strict i from clinic.item where branch=b and id=k and not service for update;
-   perform clinic.require(r<>'Pharmacist' or ((x->>'price')::numeric=i.price and nullif(x->>'ceiling','')::numeric is not distinct from i.ceiling),'Admin sets prices');
+   perform clinic.require(r<>'Pharmacist' or (select inventory_access @> '{"pricePharmacy":true}' from clinic.branch where id=b)
+       or ((x->>'price')::numeric=i.price and nullif(x->>'ceiling','')::numeric is not distinct from i.ceiling),'Admin sets prices');
    cat:=i.category;
    linked:=i.nmra_id;
  else linked:=nullif(x->>'nmra_id','');end if;
+ if nullif(x->>'ceiling','')::numeric is distinct from i.ceiling then
+   perform clinic.require((x->>'ceiling_checked')::boolean,'Verify the price ceiling');
+ end if;
  label:=trim(x->>'name');
  if linked is not null then
    select * into strict med from clinic.nmra_medicine where id=linked;
    perform clinic.require(cardinality(med.flags)=0,'Registration needs review');
    label:=coalesce(nullif(med.brand,''),med.generic)||' · '||med.reg_no;
    cat:='MED';
+   meta:=meta||jsonb_build_object('registration',med.reg_no,'schedule',med.schedule,'brand',med.brand,
+     'manufacturer',med.manufacturer,'country',med.country);
  end if;
  perform clinic.require(length(label)>0 and (x->>'price')::numeric>0 and
    coalesce((x->>'minimum')::int,10)<=coalesce((x->>'reorder')::int,20)
@@ -152,7 +163,10 @@ begin
      case when cat='MED' then true else coalesce((x->>'rx')::boolean,false) end)
    returning id into k;
  else
-   perform clinic.require(i.unit=coalesce(x->>'unit',i.unit) or not exists(select from clinic.batch where branch=b and item=k),'Cannot change a stocked base unit');
+   perform clinic.require((i.unit=coalesce(x->>'unit',i.unit) and i.strip=coalesce((x->>'strip')::int,1)
+       and i.box=coalesce((x->>'box')::int,1) and (not i.sealed or (x->>'sealed')::boolean)
+       and (linked is null or i.strength=x->>'strength'))
+       or not exists(select from clinic.batch where branch=b and item=k),'Create a separate pack variant');
  end if;
  update clinic.item set name=label, generic=coalesce(med.generic,x->>'generic'),form=coalesce(med.form,x->>'form'),
    strength=x->>'strength',price=(x->>'price')::numeric,ceiling=nullif(x->>'ceiling','')::numeric,
@@ -217,6 +231,7 @@ begin
    bonus:=(line->>'bonus')::int;
    cost:=round((line->>'amount')::numeric-(line->>'discount')::numeric,2);
    perform clinic.require((line->>'boxes')::int>=0 and (line->>'strips')::int>=0 and (line->>'pieces')::int>=0
+     and coalesce(nullif(line->>'made','')::date,(x->>'received_date')::date)<=(x->>'received_date')::date
      and bonus>=0 and n>0 and cost>=0 and (line->>'discount')::numeric>=0 and (line->>'checked')::boolean
      and (line->>'expiry')::date>=clinic.day() and (line->>'unit')=i.unit and (line->>'strip')::int=i.strip
      and (line->>'box')::int=i.box and (line->>'price')::numeric=i.price,'Check batch details');
@@ -245,6 +260,11 @@ begin
  end if;
  if op='document' then
    kind:=x->>'kind'; status:=x->>'state'; payload:=x->'payload';
+   if kind='GRN' and k is not null and payload->'attachment' is null then
+     select inventory.payload || jsonb_build_object('attachment',v.payload->'attachment','attached',true)
+       into line from clinic.inventory_document v where v.branch=b and v.id=k and v.payload ? 'attachment';
+     if found then payload:=line;end if;
+   end if;
    perform clinic.require(kind in ('GRN','Count','Adjustment','Issue','Return','Quarantine','Disposal')
      and r='Pharmacist' and status in ('Draft','Pending','Completed') and jsonb_typeof(payload)='object');
    if kind<>'GRN' then
@@ -263,7 +283,8 @@ begin
    post:=status='Completed';
  elsif op in ('approve_document','reject_document') then
    select * into strict d from clinic.inventory_document where branch=b and id=k and state='Pending' for update;
-   perform clinic.require(case when d.kind='GRN' then r='Pharmacist' else r='Admin' and d.actor<>u end);
+   perform clinic.require(case when d.kind='GRN' then r='Pharmacist'
+     else d.actor<>u and (r='Admin' or (r='Pharmacist' and (select inventory_access @> '{"approvePharmacy":true}' from clinic.branch where id=b))) end);
    if op='reject_document' then
      update clinic.inventory_document set state='Rejected',approved_by=u where branch=b and id=k;
    else post:=true;end if;
@@ -317,6 +338,8 @@ create function clinic.trade(op text,b uuid,x jsonb,r text,u uuid,m text) return
 declare
  result jsonb; row_data jsonb; line jsonb; i clinic.item; a clinic.batch;
  request_id uuid:=(x->>'inventory_request')::uuid; reference text; k uuid:=(x->>'id')::uuid;
+ can_sell boolean:=r='Cashier' or (select (r='Admin' and inventory_access @> '{"sellAdmin":true}')
+   or (r='Pharmacist' and inventory_access @> '{"sellPharmacy":true}') from clinic.branch where id=b);
 begin
  if op='stock' then
    result:=clinic.trade_base(op,b,x,r,u,m);
@@ -325,6 +348,11 @@ begin
         from jsonb_array_elements(result->'items') as items(v)));
    end if;
    return result||jsonb_build_object('inventory_version',1,
+     'approvals',case when can_sell then clinic.ready(b,'Cashier') else '[]'::jsonb end,
+     'inventory_sales',case when r='Pharmacist' then (select coalesce(jsonb_agg(jsonb_build_object(
+        'id',s.id,'at',s.at,'reduction',s.reduction,'lines',(select jsonb_agg(l-'approval'-'name')
+          from jsonb_array_elements(s.lines) as lines(l)))),'[]')
+        from clinic.sale s where s.branch=b and s.reversed is null) end,
      'movements',(select coalesce(jsonb_agg(v order by at desc),'[]') from clinic.move v where branch=b),
      'documents',(select coalesce(jsonb_agg(to_jsonb(d) #- '{payload,attachment}' order by at desc),'[]') from clinic.inventory_document d where branch=b),
      'changes',(select coalesce(jsonb_agg(p order by at desc),'[]') from clinic.price_change p where branch=b),
@@ -339,7 +367,9 @@ begin
  end if;
  perform set_config('clinic.document','',true);
  perform set_config('clinic.transfer','',true);
- if op='adjust' then
+ if op='product' and r='Super Admin' then
+   result:=jsonb_build_object('id',clinic.save_product(b,x,r));
+ elsif op='adjust' then
    raise exception 'Use Stock adjustments and request approval';
  elsif op in ('product','document','approve_document','reject_document','reverse_grn','approve_order') then
    perform clinic.require(m<>'Clinic');
@@ -353,7 +383,7 @@ begin
    insert into clinic.po(branch,supplier,description,lines) values(b,(x->>'supplier')::uuid,x->>'description',coalesce(x->'lines','[]')) returning id into k;
    result:=jsonb_build_object('id',k);
  else
-   if op='checkout' and r='Cashier' and not exists(select from clinic.sale where branch=b and id=k and actor=u) then
+   if op='checkout' and can_sell and not exists(select from clinic.sale where branch=b and id=k and actor=u) then
      for line in select value from jsonb_array_elements(x->'lines') loop
        select * into strict i from clinic.item where branch=b and id=(line->>'item')::uuid;
        perform clinic.require(i.active and (not i.sealed or (line->>'qty')::int%(i.strip*i.box)=0),'Inactive item or sealed pack');
@@ -374,7 +404,7 @@ begin
        end if;
      end loop;
    end if;
-   result:=clinic.trade_base(op,b,x,r,u,m);
+   result:=clinic.trade_base(op,b,x,case when can_sell and op in ('shift','close','checkout','refund') then 'Cashier' else r end,u,m);
    if op='recall' then
      insert into clinic.move(branch,batch,qty,actor,reason) values(b,k,0,u,'Recall');
    end if;
@@ -401,7 +431,7 @@ create function clinic.platform_stock(x jsonb) returns jsonb language sql stable
  from clinic.batch a join clinic.branch d on d.id=a.branch group by a.branch,a.item
  )
  select coalesce(jsonb_agg(jsonb_build_object('branch',d.name,'branch_id',d.id,'district',d.district,'organisation',o.name,
-   'number',i.item_no,'category',i.category,'name',i.name,'supplier',s.name,'stock',clinic.available(i.branch,i.id),
+   'number',i.item_no,'_item',i.id,'category',i.category,'name',i.name,'supplier',s.name,'stock',clinic.available(i.branch,i.id),
    'reorder',i.reorder,'value',coalesce(c.value,0),'expired',coalesce(c.expired,0),'expiring',coalesce(c.expiring,0),
    'held',coalesce(c.held,0),'sold',coalesce(f.sold,0),'removals',coalesce(f.removals,0),'transfers',coalesce(f.transfers,0))
    order by d.name,i.item_no),'[]')
@@ -428,15 +458,34 @@ begin
   if x->>'build' ~ '^[a-z0-9-]{6,48}$' then
    update site s set seen=now(),version=x->>'build' where s.host=x->>'host' and s.enabled and exists(select from member a join branch d on d.id=a.branch where a.uid=u and a.branch=s.branch and a.active and d.active);
   end if;
-  outcome:=jsonb_build_object('owner',r is not null and r='Super Admin','uid',u,'branches',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'org',d.org,'name',d.name,'slug',d.slug,'role',e.role,'label',e.label,'mode',d.mode,'header',d.header,'tax',d.tax,'discount',d.discount,'warning',d.warning) order by d.name),'[]') from member e join branch d on e.branch=d.id where e.uid=u and e.active and d.active));
+  outcome:=jsonb_build_object('owner',r is not null and r='Super Admin','uid',u,'branches',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'org',d.org,'name',d.name,'slug',d.slug,'role',e.role,'label',e.label,'mode',d.mode,'header',d.header,'tax',d.tax,'discount',d.discount,'warning',d.warning,'inventory_access',d.inventory_access) order by d.name),'[]') from member e join branch d on e.branch=d.id where e.uid=u and e.active and d.active));
  elsif op='logout' then outcome:='{}';
  elsif op in ('audit','create','status','site','staff','appoint','settings') then
   outcome:=clinic.admin(op,b,x,r,u);
+  if op='settings' and r='Admin' and x ? 'sellAdmin' then
+    update clinic.branch set inventory_access=jsonb_build_object(
+      'sellAdmin',x->'sellAdmin'='true'::jsonb,'sellPharmacy',x->'sellPharmacy'='true'::jsonb,
+      'pricePharmacy',x->'pricePharmacy'='true'::jsonb,'approvePharmacy',x->'approvePharmacy'='true'::jsonb)
+      where id=b;
+  end if;
   if op='create' then b:=(outcome->>'id')::uuid; select org into o from branch where id=b; end if;
  elsif op='platform_stock' and r='Super Admin' then
-   outcome:=clinic.platform_stock(x);
+   if b is not null and x ? 'id' then
+     select to_jsonb(i)||jsonb_build_object('stock',clinic.available(i.branch,i.id)) into strict outcome
+       from item i where i.branch=b and i.id=(x->>'id')::uuid and not i.service;
+   elsif x->>'view'='movements' then
+     select coalesce(jsonb_agg(jsonb_build_object('branch',d.name,'district',d.district,'organisation',o.name,
+       'category',i.category,'supplier',s.name,'number',i.item_no,'name',i.name,'Batch',a.lot,
+       'Reference',v.reference,'Change',v.qty,'Date',to_char(v.at at time zone 'Asia/Colombo','DD/MM/YYYY HH24:MI'))
+       order by v.at desc),'[]') into outcome
+     from move v join batch a on a.branch=v.branch and a.id=v.batch
+      join item i on i.branch=v.branch and i.id=a.item join branch d on d.id=i.branch join org o on o.id=d.org
+      left join supplier s on s.branch=i.branch and s.id=i.supplier
+     where clinic.day(v.at) between (x->>'from')::date and (x->>'to')::date
+      and (v.reference like 'STR-%' or v.reference like 'ADJ-%');
+   else outcome:=clinic.platform_stock(x);end if;
  elsif op='product' and r='Super Admin' and active_now and m<>'Clinic' then
-   outcome:=jsonb_build_object('id',clinic.save_product(b,x,r));
+   outcome:=clinic.trade(op,b,x,r,u,m);
  elsif op='export' and r in ('Pharmacist','Super Admin') then outcome:='{}';
  elsif op='print' and r='Super Admin' then outcome:='{}';
  elsif op='overview' and r in ('Admin','Super Admin') then outcome:=clinic.overview(b,x,r);

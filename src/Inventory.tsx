@@ -92,7 +92,7 @@ export function Inventory({data,props,receive,manage,initial,onBrowse}:{data:Sto
   {docs.length===0&&<small>{t('No records yet')}</small>}
   {docs.map(d=>{
     const a=data.batches.find(a=>a.id===d.payload.batch)
-    const canReview=d.state==='Pending'&&(d.kind==='GRN'?pharmacy:!pharmacy)
+    const canReview=d.state==='Pending'&&(d.kind==='GRN'?pharmacy:d.actor!==props.session.uid&&(!pharmacy||branch.inventory_access?.approvePharmacy))
     return <div className="row list" key={d.id}><div><strong>{d.code} · {t(d.kind)}</strong>
       <small>{date(d.at)} · {data.staff[d.actor]} · {d.payload.invoice||d.payload.reason} {d.reversal}</small>
       {a&&<p>{find(a.item).name} · {a.lot} · {d.payload.expected} → {d.kind==='Count'?d.payload.qty:(d.payload.expected||0)+Number(d.payload.qty)}</p>}
@@ -127,7 +127,7 @@ export function Inventory({data,props,receive,manage,initial,onBrowse}:{data:Sto
     </div>
     <div className="row"><h2>{t('Branch stock')} · {products.length}</h2><button className="link" onClick={()=>go('Stock history')}>{t('Stock history')} →</button></div>
    </>}
-   {tab==='Medicine catalogue'?<Medicines items={items} add={entry=>{connect(entry);show('product')}} receive={pharmacy?entry=>{
+   {tab==='Medicine catalogue'?<Medicines items={items} inspect={i=>{pick(i);show('info')}} add={entry=>{connect(entry);show('product')}} receive={pharmacy?entry=>{
       const current=items.filter(i=>i.nmra_id===entry.id)
       if(current.length===1){pick(current[0]);show('goods')}else if(current.length>1){go('All items');choose(entry.medicine.reg)}else receive(entry)
    }:undefined}/>:reportTab?<>
@@ -164,9 +164,9 @@ export function Inventory({data,props,receive,manage,initial,onBrowse}:{data:Sto
    ['description','Order details','text',item.item_no+' · '+item.name]
  ]} save={async x=>{if(!Number.isInteger(Number(x.qty))||Number(x.qty)<=0)throw Error('Invalid quantity')
   const ok=await run('order',{supplier:x.supplier,description:x.description,lines:[{item:item.id,qty:Number(x.qty)}]});if(ok)close();return ok}}/></Modal>}
- {modal==='product'&&<ProductForm item={item} link={link} run={run} stock={data} pharmacy={pharmacy} close={()=>go('All items')}/>}
+ {modal==='product'&&<ProductForm item={item} link={link} run={run} stock={data} pharmacy={pharmacy} canPrice={branch.inventory_access?.pricePharmacy} close={()=>go('All items')}/>}
  {modal==='label'&&item&&<Label item={item} run={run} close={close}/>}
- {modal==='goods'&&<Goods run={run} data={data} product={item} doc={doc} close={()=>go('Stock in')}/>}
+ {modal==='goods'&&<Goods run={run} data={data} product={item} doc={doc} canEdit={pharmacy&&(!doc||doc.actor===props.session.uid)} close={()=>go('Stock in')}/>}
  {modal==='move'&&batch&&<Move run={run} a={batch} i={find(batch.item)} kind={kinds[tab]||'Issue'} close={close}/>}
  {modal==='reverse'&&doc&&<Modal title="Reverse" close={close}><Form fields={ [['reason','Reason'],['confirm','Confirm','checkbox']] } save={async x=>{const ok=await run('reverse_grn',{id:doc.id,...x});if(ok)close();return ok}}/></Modal>}
  </div>
@@ -176,9 +176,14 @@ export function Monitor({run}:{run:Run}){
  const [from,start]=useState(day(new Date(Date.now()-29*86400000))),[to,end]=useState(day())
  const [filters,set]=useState<Record<string,string>>({})
  const [add,show]=useState(false),[target,select]=useState(''),[link,connect]=useState<Selection>()
+ const [editing,edit]=useState<Item>(),[view,display]=useState('All items')
  const query=useData<Row[]>('platform_stock',null,{from,to})
+ const history=useData<Row[]>('platform_stock',null,{from,to,view:'movements'},view==='Stock history')
  const centres=useData<{centres:{id:string;name:string;active:boolean;mode:string}[]}>('overview',null,{from,to})
- const rows=(query.data||[]).filter(v=>Object.entries(filters).every(([k,value])=>!value||v[k]===value))
+ const include=(v:Row)=>Object.entries(filters).every(([k,value])=>!value||v[k]===value)
+ const rows=(query.data||[]).filter(include)
+ const ranked=rows.filter(r=>Number(r.sold)>0).sort((a,b)=>Number(b.sold)-Number(a.sold))
+ const visible=view==='Fast moving'?ranked.slice(0,20):view==='Slow moving'?ranked.reverse().slice(0,20):view==='Non-moving'?rows.filter(r=>!Number(r.sold)):view==='Review activity'?rows.filter(r=>Number(r.removals)>=3):rows
  const sum=(k:string)=>rows.reduce((n,r)=>n+cents(Number(r[k]||0)),0)/100
  return <div className="stack inventory">
  <Heading title="Inventory" sub="All centres"><div className="range"><input type="date" value={from} max={to} onChange={e=>start(e.target.value)}/><input type="date" min={from} value={to} onChange={e=>end(e.target.value)}/></div></Heading>
@@ -188,13 +193,18 @@ export function Monitor({run}:{run:Run}){
  <div className="inventory-metrics">
  {Object.entries({'Total products':new Set(rows.map(v=>v.number)).size,'Inventory cost':money(sum('value')),'Low stock':rows.filter(v=>Number(v.stock)>0&&Number(v.stock)<=Number(v.reorder)).length,'Out of stock':rows.filter(v=>!v.stock).length,'Expiring soon':money(sum('expiring')),'Expired':money(sum('expired')),'Transfers':sum('transfers'),'Review activity':rows.filter(v=>Number(v.removals)>=3).length}).map(([k,v])=><div key={k}><small>{t(k)}</small><strong>{v}</strong></div>)}
  </div>
- <Load query={query}>{()=> <Grid run={run} title="Inventory" scope="owner" rows={rows.map(({branch_id,...v})=>({...v,Review:Number(v.removals)>=3?'3+ removals':'—'}))}/>}</Load>
+ <select aria-label={t('Report')} value={view} onChange={e=>display(e.target.value)}>{['All items','Fast moving','Slow moving','Non-moving','Review activity','Stock history'].map(v=><option key={v} value={v}>{t(v)}</option>)}</select>
+ {view==='Stock history'?<Load query={history}>{data=><Grid run={run} title="Stock history" scope="owner" rows={data.filter(include)}/>}</Load>:<Load query={query}>{()=> <Grid key={view} run={run} title={view} scope="owner" rows={visible.map(({branch_id,...v})=>({...v,_branch:branch_id,Review:Number(v.removals)>=3?t('3+ removals'):'—'}))} action={row=><button className="link" onClick={async()=>{
+   const branch=String(row._branch)
+   const i=await run<Item>('platform_stock',{id:row._item},branch)
+   if(i){select(branch);edit(i);show(true)}
+ }}>{t('Edit product')}</button>}/>}</Load>}
  </section>
  <section className="panel stack"><div className="row"><h2>{t('Medicine catalogue')}</h2>
  <select aria-label={t('Branch')} value={target} onChange={e=>select(e.target.value)}><option value="">{t('Select')}</option>{centres.data?.centres.filter(c=>c.active&&c.mode!=='Clinic').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
  <Button disabled={!target} onClick={()=>show(true)}>{t('Add product')}</Button></div>
  <Medicines add={target?entry=>{connect(entry);show(true)}:undefined}/>
  </section>
- {add&&<ProductForm run={run} branch={target} pharmacy={false} link={link} close={()=>{show(false);connect(undefined)}}/>}
+ {add&&<ProductForm run={run} branch={target} item={editing} pharmacy={false} link={link} close={()=>{show(false);connect(undefined);edit(undefined)}}/>}
  </div>
 }

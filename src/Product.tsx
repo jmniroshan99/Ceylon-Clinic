@@ -5,7 +5,7 @@ import type { Item,Run,Stock,Input } from './types'
 import type {Selection} from './Medicines'
 import {categories,units} from './stockMath'
 
-export function ProductForm({item:i,link,run,close,pharmacy,stock,branch}:{item?:Item;link?:Selection;run:Run;close:()=>void;pharmacy:boolean;stock?:Stock;branch?:string}){
+export function ProductForm({item:i,link,run,close,pharmacy,stock,branch,canPrice}:{item?:Item;link?:Selection;run:Run;close:()=>void;pharmacy:boolean;stock?:Stock;branch?:string;canPrice?:boolean}){
  const med=link?.medicine
  const request=useRef(crypto.randomUUID())
  const meta:Field[]=[
@@ -30,7 +30,7 @@ export function ProductForm({item:i,link,run,close,pharmacy,stock,branch}:{item?
  ...(!i&&!med?([['category','Category',Object.entries(categories).map(([k,v])=>[k,t(v)]),'GEN']] as Field[]):[]),
  ...(!i?([['barcode','Barcode','text','',true]] as Field[]):[]),
  ['strength','Strength','text',i?.strength,!linked],
- ...(!i||!pharmacy?([['price','Unit price','number',i?.price],['ceiling','Price ceiling','number',i?.ceiling,true]] as Field[]):[]),
+ ...(!i||!pharmacy||canPrice?([['price','Unit price','number',i?.price],['ceiling','Price ceiling','number',i?.ceiling,true],['ceiling_checked','Verify the price ceiling','checkbox',false,true]] as Field[]):[]),
  ['unit','Base unit',units,i?.unit||'Piece'],['strip','Units per strip','number',i?.strip??1],['box','Strips per box','number',i?.box??1],
  ['sealed','Sealed box only','checkbox',i?.sealed,true],['minimum','Minimum','number',i?.minimum??10],['maximum','Maximum','number',i?.maximum??undefined,true],
  ['reorder','Reorder level','number',i?.reorder??20],['replenish','Reorder quantity','number',i?.replenish??50],

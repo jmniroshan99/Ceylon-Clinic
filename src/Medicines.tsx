@@ -39,7 +39,7 @@ const reasons = {
   registration: 'Check registration number',
   schedule: 'Schedule requires review',
 }
-const size = 20
+const size = 25
 const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]/g, '')
 async function loadRegister(): Promise<Register> {
   const response = await fetch(registerUrl)
@@ -48,7 +48,7 @@ async function loadRegister(): Promise<Register> {
   if (!data.entries?.length || !data.snapshot) throw Error()
   return data
 }
-export function Medicines({ receive, add, items=[], initial='' }: { receive?: (selection: Selection) => void;add?:(selection:Selection)=>void;items?:Item[];initial?:string }) {
+export function Medicines({ receive, add, items=[], inspect, initial='' }: { receive?: (selection: Selection) => void;add?:(selection:Selection)=>void;items?:Item[];inspect?:(i:Item)=>void;initial?:string }) {
   const { data, isError, refetch } = useQuery({
     queryKey: ['nmra', registerUrl],
     queryFn: loadRegister,
@@ -169,6 +169,7 @@ export function Medicines({ receive, add, items=[], initial='' }: { receive?: (s
                       </span>
                       <span>
                         {m.reg}
+                        {inspect&&!linked.length&&<small>{t('Stock')} · 0</small>}
                         {linked.map(i=><small key={i.id}>{i.item_no} · {i.stock} {t(i.unit)} · {i.rack} {i.shelf}</small>)}
                         <small>
                           {t('Schedule')} {m.schedule || '—'}
@@ -203,6 +204,7 @@ export function Medicines({ receive, add, items=[], initial='' }: { receive?: (s
                     <Tag tone="amber">{t('Review only')}</Tag>
                   ) : (
                     <div className="catalogue-actions">
+                    {inspect&&linked.map(i=><button key={i.id} className="link" onClick={()=>inspect(i)}>{t('Details')} · {i.item_no}</button>)}
                     {add && <Button variant="outline" onClick={()=>add({id,medicine:m})}>{t(linked.length?'Add variant':'Add to inventory')}</Button>}
                     {receive && (
                       <Button variant="outline" onClick={() => receive({ id, medicine: m })}>

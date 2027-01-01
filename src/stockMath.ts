@@ -16,7 +16,7 @@ export type Row=Record<string,string|number|undefined|null>
 export const reportNames=['Current stock','Stock valuation','Item ledger','Batch report','Stock history','Purchases','Supplier purchases','Sales and profit','Low stock','Expiry report','Expired stock loss','Stock adjustments','Transfers','Fast moving','Slow moving','Non-moving','Stock count','Price history','User activity','Returns']
 export function inventoryRows(data:Stock,report:string,from:string,to:string,warning:number):Row[]{
  const products=data.items.filter(i=>!i.service)
- const items=new Map(products.map(i=>[i.id,i]))
+ const items=new Map(data.items.map(i=>[i.id,i]))
  const lots=new Map(data.batches.map(a=>[a.id,a]))
  const range=(at:string)=>day(new Date(at))>=from&&day(new Date(at))<=to
  const staff=(id?:string)=>id?data.staff[id]||id:''
@@ -46,7 +46,7 @@ export function inventoryRows(data:Stock,report:string,from:string,to:string,war
  const accumulate=(map:Map<string,number>,k:string,v:number)=>map.set(k,(map.get(k)||0)+v)
  for(const a of data.batches)if(a.state==='Available'&&daysLeft(a)>=0)accumulate(costs,a.item,a.qty*cents(a.cost))
  const validSales=new Set<string>()
- for(const s of data.sales)if(!s.reversed&&range(s.at)){
+ for(const s of data.inventory_sales??data.sales)if(!s.reversed&&range(s.at)){
    validSales.add(s.id)
    const subtotal=s.lines.reduce((n,l)=>n+cents(l.price)*l.qty,0)
    for(const l of s.lines)accumulate(sales,l.item,Math.round(cents(l.price)*l.qty*(1-cents(s.reduction||0)/(subtotal||1))))
