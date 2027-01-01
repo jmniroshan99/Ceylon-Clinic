@@ -1,0 +1,19 @@
+{
+  "name": "ceylon-clinic",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "db:start": "node scripts/database.mjs start",
+    "db:reset": "node scripts/database.mjs reset",
+    "db:stop": "node scripts/database.mjs stop",
+    "test:db": "node scripts/acceptance.mjs",
+    "test:e2e": "playwright test",
+    "pilot": "npm run db:start && vite --mode localpilot"
+  }
+}

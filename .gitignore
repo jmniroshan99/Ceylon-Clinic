@@ -1,0 +1,14 @@
+node_modules/
+.env*
+!.env.example
+dist/
+coverage/
+.local/
+*.log
+*.dump
+playwright-report/
+test-results/
+.netlify/
+supabase/.temp/
+supabase/.branches/
+*.tsbuildinfo
