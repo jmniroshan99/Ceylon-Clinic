@@ -10,9 +10,14 @@ Only pharmacists can choose **Receive** on eligible entries. Check the exact man
 
 ## Existing Supabase project
 
-For a project installed through the earlier SQL Editor setup, run `npm run medicines` to prepare **.local/supabase/04-medicines.sql**. It leaves the owner bootstrap file untouched. In a new SQL Editor query on the intended project, run the whole file once before receiving catalogue stock. The transaction adds a private RLS-protected reference table, a nullable item reference and receipt validation. It does not seed branch items or change existing batch counts. The final query should show **6,647 entries**, **6,635 distinct registration numbers** and **188 review-only entries**.
+For a project installed through the SQL Editor, run `npm run medicines` to prepare two files under **.local/supabase**. It leaves the owner bootstrap file untouched. If a previous query was too large, open the regenerated files from disk. Replace the old editor contents completely. The SQL Editor checks the size of each submission.
 
-For projects managed exclusively by CLI migrations, use the new migration through the existing workflow. A freshly generated 01-install.sql already includes the migration. Do not run the same migration twice. A browser publishable key cannot install the database upgrade.
+1. Run **04-medicines.sql** alone in a blank query. Expect **3,324 entries** on first import.
+2. Run **05-medicines-finish.sql** alone in another blank query. Expect **6,647 entries**, **6,635 distinct registration numbers** and **188 review-only entries**.
+
+Both parts are safe to retry. The first creates a private RLS-protected table. The second completes the import, adds a nullable item reference and activates receipt checks atomically. Neither part seeds branch items or changes batch quantities. If a checksum fails, recopy that entire file. An already completed installation reports 6,647 entries even after repeating part 1.
+
+For projects managed exclusively by CLI migrations, use the regular migration workflow. The CLI migration includes the full dataset. The SQL Editor installer keeps the dataset separate from 01-install.sql. A browser publishable key cannot install the database upgrade.
 
 The app loads a public static reference file generated from the same migration, so browsing works before upgrading. Older databases lack the item link and additional receipt checks. If an earlier item has the same barcode, check it before creating a linked receipt. The app rejects catalogue conflicts. Keep the private clinic schema unexposed.
 

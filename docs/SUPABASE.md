@@ -19,7 +19,7 @@ The setup command creates an ignored .env.local only if it is missing and genera
 
 ## 2. Install the database once
 
-In the **SQL Editor** of the new project, start a blank query, paste the entire contents of **01-install.sql** and run it once. This file combines the versioned migrations in order in a transaction. It includes the branch data model, access gateway, private storage bucket, audit trail and application functions. It contains no local users, demo credentials or sales.
+In the **SQL Editor** of the new project, start a blank query, paste the entire contents of **01-install.sql** and run it once. This file combines the base migrations in order in a transaction. It includes the branch data model, access gateway, private storage bucket, audit trail and application functions. It contains no local users, demo credentials or sales.
 
 The application tables are under the private **clinic** schema. Leave it out of the exposed schemas. Keep the Data API enabled for **public** so the app can call the restricted functions.
 
@@ -32,6 +32,7 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 3. Copy that account's **User UID**. Open **02-owner.sql** in a new SQL Editor query, replace only `REPLACE_WITH_OWNER_USER_UUID` inside the quotes and run it. The owner cannot already hold a branch role. The script will refuse to replace an existing owner.
 4. Run **03-verify.sql** in another query. All seven result columns should be true. If one fails, stop and inspect the matching grant, policy, bucket or account. Do not disable RLS.
 5. Create a **separate** verified account for the first centre administrator in Auth. Keep a copy of that user's email for the Add centre form.
+6. Install the [medicine catalogue](MEDICINES.md#existing-supabase-project) by running **04-medicines.sql** and then **05-medicines-finish.sql** in separate blank queries. Verify that the final result shows 6,647 entries.
 
 ## 4. Connect the frontend
 
