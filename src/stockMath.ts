@@ -18,10 +18,10 @@ export const units =
 export const totalUnits = (v: GoodsLine) =>
   v.boxes * v.box * v.strip + v.strips * v.strip + v.pieces + v.bonus
 export const cents = (v: number) => Math.round(v * 100)
-const searchKey=(s:string)=>s.toLowerCase().replace(/[\s-]+/g,'')
+const searchKey = (s: string) => s.toLowerCase().replace(/[\s-]+/g, '')
 export function matchesItem(i: Item, q: string) {
   if (!q.trim()) return true
-  const fields=[
+  const fields = [
     i.item_no,
     i.barcode,
     i.name,
@@ -35,21 +35,24 @@ export function matchesItem(i: Item, q: string) {
     i.details?.manufacturer,
     i.details?.registration,
   ]
-    .map(v=>searchKey(v||'')).join(' ')
-  const terms=q.trim().split(/\s+/).map(searchKey).filter(Boolean)
-  return terms.length>0 && terms.every(s=>fields.includes(s))
+    .map((v) => searchKey(v || ''))
+    .join(' ')
+  const terms = q.trim().split(/\s+/).map(searchKey).filter(Boolean)
+  return terms.length > 0 && terms.every((s) => fields.includes(s))
 }
 
 // A barcode or item code takes priority. Never guess between different products.
 export function tillSelection(items: Item[], query: string) {
-  const q=query.trim()
-  if(!q) return
-  const exact=items.filter(i=>i.barcode===q || i.item_no===q.toUpperCase())
-  if(exact.length) return exact.length===1?exact[0]:undefined
-  if(items.length!==1) return
-  const only=items[0]
-  if(/^\d+$/.test(q))return Number(only.item_no?.split('-')[1])===Number(q)?only:undefined
-  if(q.length>=2 && (only.name.toLowerCase().includes(q.toLowerCase()) || only.generic?.toLowerCase().includes(q.toLowerCase()) || only.details?.brand?.toLowerCase().includes(q.toLowerCase()) || q.includes(' ')))return only
+  const q = query.trim()
+  if (!q) return
+  const exact = items.filter((i) => i.barcode === q || i.item_no === q.toUpperCase())
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined
+  if (items.length !== 1) return
+  const only = items[0]
+  if (/^\d+$/.test(q)) return Number(only.item_no?.split('-')[1]) === Number(q) ? only : undefined
+  const names = [only.name, only.generic, only.details?.brand].map((v) => searchKey(v || ''))
+  const words = q.split(/\s+/).map(searchKey)
+  if (words.some((w) => w.length >= 2 && /\p{L}/u.test(w) && names.some((n) => n.includes(w)))) return only
 }
 export const stockState = (i: Item) =>
   i.active === false

@@ -56,22 +56,26 @@ export function useMedicineSearch(query: string, filter = '', enabled = true) {
     enabled,
   })
   const index = useMemo(
-    () => register.data?.entries.map((m) => ({
-      m,
-      text: [m.number, m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
-        .map(normalize).join(' '),
-    })) ?? [],
+    () =>
+      register.data?.entries.map((m) => ({
+        m,
+        text: [m.number, m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
+          .map(normalize)
+          .join(' '),
+      })) ?? [],
     [register.data],
   )
   const results = useMemo(() => {
     if (!enabled) return []
     const tokens = query.trim().split(/\s+/).map(normalize).filter(Boolean)
     if (query.trim() && !tokens.length) return []
-    return index.filter(({m,text}) =>
-      (!filter || (filter === 'local' ? m.country === 'SRI LANKA' : m.flags.length > 0)) &&
-      tokens.every(s=>text.includes(s)))
+    return index.filter(
+      ({ m, text }) =>
+        (!filter || (filter === 'local' ? m.country === 'SRI LANKA' : m.flags.length > 0)) &&
+        tokens.every((s) => text.includes(s)),
+    )
   }, [index, query, filter, enabled])
-  return {data:register.data,isError:register.isError,refetch:register.refetch,results}
+  return { data: register.data, isError: register.isError, refetch: register.refetch, results }
 }
 export function Medicines({
   receive,
@@ -89,7 +93,7 @@ export function Medicines({
   const [query, search] = useState(initial)
   const [filter, adjust] = useState('')
   const [page, go] = useState(0)
-  const {data,isError,refetch,results}=useMedicineSearch(query,filter)
+  const { data, isError, refetch, results } = useMedicineSearch(query, filter)
   if (isError)
     return (
       <div role="alert">

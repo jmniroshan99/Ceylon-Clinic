@@ -34,7 +34,9 @@ Search by batch to recall, record a signed count adjustment or transfer units to
 
 ## Cashier · cashier or till2
 
-Open your own shift and record the opening float. F2 focuses product search. Scan a barcode using Enter or click products. Prescription lines are available only as approved quantities. Clear or adjust ordinary items before checkout. Use F8 to open payment. For split payments enter the confirmed non-cash amount and remaining tendered cash. Card, bank and LankaQR are manual records. Confirm external settlement separately.
+Open your own shift and record the opening float. F2 focuses product search. Search by name, generic, item number or barcode. Choose the selling unit and tap **Add to bill**, or scan an exact barcode and press Enter. Check the strength, price and quantity. On a phone, **View bill** jumps to the current sale. If your shift is closed, you can open it with the bill in progress.
+
+The NMRA catalogue is for reference only. Ask the pharmacist to receive missing stock or approve a prescription, then use **Refresh stock**. Add approved quantities by choosing the correct approval token. Use F8 to open payment. For split payments enter the confirmed non-cash amount and remaining tendered cash. Card, bank and LankaQR are manual records. Confirm external settlement separately. After completing payment, print the receipt or find it under **Receipts** by number or product name.
 
 For a lost response, retry the same request before navigating away. If the browser was closed, inspect Receipts and reconcile before starting another sale. Use Print receipt to choose 58 mm, 80 mm or A4. Reprints show COPY. Request a full reversal if needed. A different administrator approves it. Close the shift using the physically counted cash.
 

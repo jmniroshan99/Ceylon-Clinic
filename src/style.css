@@ -777,25 +777,107 @@ tbody tr:hover {
 .pos {
   grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
 }
-.products {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 12px;
+.till-search .search input,
+.till-search > *,
+.till-bill > * {
+  min-width: 0;
 }
-.product {
+.till-search h2 small {
+  display: inline;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.till-results {
+  display: grid;
+  gap: 10px;
+}
+.till-item {
   background: #f9fcfc;
-  padding: 15px;
+  padding: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.till-tags {
+  margin-top: 7px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.till-actions {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  text-align: right;
   gap: 7px;
 }
-.product .row,
-.product b {
+.till-actions b {
   color: var(--accent);
-  width: 100%;
+}
+.till-register {
+  border-radius: 12px;
+  background: #f4f7fa;
+  padding: 16px;
+}
+.till-register p {
+  color: var(--mid);
+  margin: 6px 0 12px;
+}
+.till-register .list {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+.receipt-info {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+.bill-jump.btn {
+  display: none;
+}
+.till-bill {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+@media screen and (max-width: 780px) {
+  .bill-jump.btn {
+    display: inline-flex;
+    position: sticky;
+    top: 8px;
+    z-index: 3;
+  }
+  .till-bill {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    scroll-margin-top: 68px;
+  }
+  .till-search input {
+    scroll-margin-top: 78px;
+  }
+}
+@media screen and (max-width: 540px), screen and (min-width: 781px) and (max-width: 950px) {
+  .till-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .till-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .till-actions select {
+    width: auto;
+    max-width: 100%;
+  }
+  .till-search kbd {
+    display: none;
+  }
 }
 .cartLine {
   border-bottom: 1px solid var(--line);
@@ -879,7 +961,7 @@ tbody tr:hover {
 .heading,
 .modal,
 .metric,
-.product,
+.till-search,
 .cartLine,
 .crumb {
   overflow-wrap: anywhere;

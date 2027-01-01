@@ -1,14 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
-import {
-  Banknote,
-  Minus,
-  Plus,
-  Printer,
-  ShoppingCart,
-  Trash2,
-  ArrowRight,
-} from 'lucide-react'
+import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight } from 'lucide-react'
 import { useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
@@ -162,12 +154,22 @@ export default function Trade(props: Props) {
 function BranchTrade(props: Props) {
   const query = useData<Stock>('stock', props.branch.id)
   // Keep an in-progress bill mounted if a manual stock refresh fails.
-  if(query.data)return <Workspace {...props} data={query.data} refresh={async()=>!(await query.refetch()).isError}/>
-  return <Load query={query}>{()=>null}</Load>
+  if (query.data && (!query.isError || props.page === 'pos'))
+    return <Workspace {...props} data={query.data} refresh={async () => !(await query.refetch()).isError} />
+  return <Load query={query}>{() => null}</Load>
 }
-function Workspace({ data, branch, run, role, page, session, go,refresh }: Props & { data: Stock;refresh:()=>Promise<boolean> }) {
+function Workspace({
+  data,
+  branch,
+  run,
+  role,
+  page,
+  session,
+  go,
+  refresh,
+}: Props & { data: Stock; refresh: () => Promise<boolean> }) {
   const [target, route] = useState('')
-  const bill=useRef<HTMLElement>(null)
+  const bill = useRef<HTMLElement>(null)
   const [catalogue, browse] = useState(data.batches?.length === 0)
   const [selection, pick] = useState<Selection>()
   const medicine = selection?.medicine
@@ -192,12 +194,27 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
   const name = (id: string) => data.items.find((i) => i.id === id)?.name
   const matches = (i: Item) => matchesItem(i, q) && i.active !== false
   const items = data.items.filter(matches)
-  const receipts=data.sales.filter(s=>String(s.num).includes(q.trim().replace(/^#/,''))||s.lines.some(l=>l.name.toLowerCase().includes(q.trim().toLowerCase())))
-  const staleBill=lines.some(l=>{
-    const item=data.items.find(i=>i.id===l.item)
-    return !item||item.active===false||item.price!==l.price||item.rx!==!!l.approval||
-      (!!l.approval&&!data.approvals.some(a=>a.id===l.approval&&a.item===l.item&&a.qty===l.qty))||
-      (!item.service&&lines.filter(line=>line.item===l.item).reduce((sum,line)=>sum+line.qty,0)>item.stock)
+  const receiptQuery = q.trim().toLowerCase().replace(/^#/, '')
+  const receipts =
+    page === 'sales'
+      ? data.sales.filter(
+          (s) =>
+            String(s.num).includes(receiptQuery) ||
+            s.lines.some((l) => l.name.toLowerCase().includes(receiptQuery)),
+        )
+      : []
+  const staleBill = lines.some((l) => {
+    const item = data.items.find((i) => i.id === l.item)
+    return (
+      !item ||
+      item.active === false ||
+      item.price !== l.price ||
+      item.rx !== !!l.approval ||
+      (!!l.approval &&
+        !data.approvals.some((a) => a.id === l.approval && a.item === l.item && a.qty === l.qty)) ||
+      (!item.service &&
+        lines.filter((line) => line.item === l.item).reduce((sum, line) => sum + line.qty, 0) > item.stock)
+    )
   })
   const subtotal = lines.reduce((s, l) => s + Math.round(l.price * 100) * l.qty, 0),
     off = discount ? Math.round((subtotal * branch.discount) / 100) : 0,
@@ -226,15 +243,16 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
     return ok
   }
   const review = () => {
-    if(pending||staleBill||!lines.length)return
-    if(!shift){show('shift');return}
-    if (lines.length && shift) {
-      pay(String(due))
-      split('')
-      choose('Cash')
-      record(false)
-      show('pay')
+    if (pending || staleBill || !lines.length) return
+    if (!shift) {
+      show('shift')
+      return
     }
+    pay(String(due))
+    split('')
+    choose('Cash')
+    record(false)
+    show('pay')
   }
   useEffect(() => {
     if (page !== 'pos') return
@@ -253,7 +271,7 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
     return () => window.removeEventListener('keydown', hot)
   })
   function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string) {
-    if (pending||i.active===false||i.rx!==!!approval) return
+    if (pending || i.active === false || i.rx !== !!approval) return
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
     if (line && approval) return
     if (!i.service && lines.filter((l) => l.item === i.id).reduce((n, l) => n + l.qty, 0) + qty > i.stock) {
@@ -267,7 +285,7 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
         : [...lines, { item: i.id, name: i.name, price: i.price, qty, approval }],
     )
     search('')
-    if(!window.matchMedia('(pointer: coarse)').matches)focus.current?.focus()
+    if (!window.matchMedia('(pointer: coarse)').matches) focus.current?.focus()
     else focus.current?.blur()
   }
   async function checkout() {
@@ -333,65 +351,77 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
       </Heading>
       {page === 'pos' && (
         <div className="pos">
-          {!!lines.length&&<Button className="bill-jump" onClick={()=>bill.current?.scrollIntoView({block:'start'})}><ShoppingCart size={17}/>{t('View bill')} ? LKR {money(due)}</Button>}
-          <TillSearch data={data} items={items} query={q} search={v=>{search(v);warn('')}} input={focus} lines={lines} add={add} pending={!!pending} refresh={refresh}/>
+          {!!lines.length && (
+            <Button className="bill-jump" onClick={() => bill.current?.scrollIntoView({ block: 'start' })}>
+              <ShoppingCart size={17} />
+              {t('View bill')} · LKR {money(due)}
+            </Button>
+          )}
+          <TillSearch
+            data={data}
+            items={items}
+            query={q}
+            search={(v) => {
+              search(v)
+              warn('')
+            }}
+            input={focus}
+            lines={lines}
+            add={add}
+            pending={!!pending}
+            refresh={refresh}
+          />
           <section className="panel stack till-bill" ref={bill}>
             <h2 className="flex gap-2 items-center">
               <ShoppingCart size={20} />
               {t('Current sale')}
             </h2>
-            {!shift&&<p className="medicine-note">{t('Open a shift before checkout.')}</p>}
+            {!shift && <p className="medicine-note">{t('Open a shift before checkout.')}</p>}
             {!lines.length && <Empty text="Scan or select a product" />}
-            {lines.map((l, i) => (
-              <div className="cartLine" key={i}>
-                <strong>{l.name}</strong>
-                <small>{data.items.find(v=>v.id===l.item)?.item_no} ? {l.qty} ? LKR {money(l.price)}</small>
-                <div className="row">
-                  <div className="counter">
-                    {!l.approval && (
-                      <button
-                        aria-label="Decrease"
-                        disabled={!!pending}
-                        onClick={() =>
-                          add(
-                            data.items.find((i) => i.id === l.item)!,
-                            -(data.items.find((v) => v.id === l.item)?.sealed
-                              ? data.items.find((v) => v.id === l.item)!.box *
-                                data.items.find((v) => v.id === l.item)!.strip
-                              : 1),
-                          )
-                        }
-                      >
-                        <Minus size={15} />
-                      </button>
-                    )}
-                    {l.qty}
-                    {!l.approval && (
-                      <button
-                        disabled={!!pending}
-                        aria-label="Increase"
-                        onClick={() =>
-                          add(
-                            data.items.find((i) => i.id === l.item)!,
-                            data.items.find((v) => v.id === l.item)?.sealed ? undefined : 1,
-                          )
-                        }
-                      >
-                        <Plus size={15} />
-                      </button>
-                    )}
+            {lines.map((l, i) => {
+              const item = data.items.find((v) => v.id === l.item)
+              const step = item?.sealed ? item.box * item.strip : 1
+              return (
+                <div className="cartLine" key={i}>
+                  <strong>{l.name}</strong>
+                  <small>
+                    {item?.item_no && item.item_no + ' · '}
+                    {l.qty} × LKR {money(l.price)}
+                  </small>
+                  <div className="row">
+                    <div className="counter">
+                      {item && !l.approval && (
+                        <button
+                          aria-label="Decrease"
+                          disabled={!!pending || staleBill}
+                          onClick={() => add(item, -step)}
+                        >
+                          <Minus size={15} />
+                        </button>
+                      )}
+                      {l.qty}
+                      {item && !l.approval && (
+                        <button
+                          disabled={!!pending || staleBill}
+                          aria-label="Increase"
+                          onClick={() => add(item, step)}
+                        >
+                          <Plus size={15} />
+                        </button>
+                      )}
+                    </div>
+                    {money(l.qty * l.price)}
+                    <button
+                      disabled={!!pending}
+                      aria-label="Remove"
+                      onClick={() => cart(lines.filter((a) => a !== l))}
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
-                  {money(l.qty * l.price)}
-                  <button
-                    disabled={!!pending}
-                    aria-label="Remove"
-                    onClick={() => cart(lines.filter((a) => a !== l))}
-                  >
-                    <Trash2 size={16} />
-                  </button>
                 </div>
-              </div>
-            ))}
+              )
+            })}
             {branch.discount > 0 && (
               <label className="check">
                 <input
@@ -412,7 +442,11 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
               <span>LKR {money(due)}</span>
             </h2>
             {warning && <p role="alert">{t(warning)}</p>}
-            {staleBill&&!pending&&<p role="alert">{t('Stock, approval or price changed. Remove affected lines and add them again.')}</p>}
+            {staleBill && !pending && (
+              <p role="alert">
+                {t('Stock, approval or price changed. Remove affected lines and add them again.')}
+              </p>
+            )}
             {pending ? (
               <>
                 <Button onClick={checkout}>{t('Retry')}</Button>
@@ -423,7 +457,7 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
             ) : (
               <Button disabled={!lines.length || staleBill} onClick={review}>
                 <Banknote size={19} />
-                {t('Checkout')} · F8
+                {t(shift ? 'Checkout' : 'Open shift to check out')} · F8
               </Button>
             )}
           </section>
@@ -434,37 +468,43 @@ function Workspace({ data, branch, run, role, page, session, go,refresh }: Props
           <Find value={q} set={search} placeholder="Receipt number or product" />
           {!receipts.length && <Empty />}
           {receipts.map((s) => (
-              <div className="row list" key={s.id}>
-                <button
-                  className="link"
+            <div className="row list" key={s.id}>
+              <div className="receipt-info">
+                <strong>
+                  #{s.num} · {date(s.at)} {time(s.at)}
+                </strong>
+                <small>{s.lines.map((l) => l.name).join(', ')}</small>
+              </div>
+              <strong>LKR {money(s.total)}</strong>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  receipt(s)
+                  show('copy')
+                }}
+              >
+                <Printer size={16} />
+                {t('Receipt')}
+              </Button>
+              {s.reversed ? (
+                <Tag tone="red">{t('Reversed')}</Tag>
+              ) : s.requested && !approveRefund(s.id) ? (
+                <Tag>{t('Requested')}</Tag>
+              ) : s.requested || !approveRefund(s.id) ? (
+                <Button
+                  variant="outline"
                   onClick={() => {
-                    receipt(s)
-                    show('copy')
+                    select(s.id)
+                    show('refund')
                   }}
                 >
-                  #{s.num} · {date(s.at)} {time(s.at)}
-                </button>
-                <strong>LKR {money(s.total)}</strong>
-                <Button variant="outline" onClick={()=>{receipt(s);show('copy')}}><Printer size={16}/>{t('Receipt')}</Button>
-                {s.reversed ? (
-                  <Tag tone="red">{t('Reversed')}</Tag>
-                ) : s.requested && !approveRefund(s.id) ? (
-                  <Tag>{t('Requested')}</Tag>
-                ) : s.requested || !approveRefund(s.id) ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      select(s.id)
-                      show('refund')
-                    }}
-                  >
-                    {t(approveRefund(s.id) ? 'Approve refund' : 'Request refund')}
-                  </Button>
-                ) : (
-                  <small>{t(s.method)}</small>
-                )}
-              </div>
-            ))}
+                  {t(approveRefund(s.id) ? 'Approve refund' : 'Request refund')}
+                </Button>
+              ) : (
+                <small>{t(s.method)}</small>
+              )}
+            </div>
+          ))}
         </section>
       )}
       {page === 'stock' && data.inventory_version && (

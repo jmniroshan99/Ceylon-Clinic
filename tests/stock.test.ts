@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { totalUnits, batchState, inventoryRows, matchesItem } from '../src/stockMath'
+import { totalUnits, batchState, inventoryRows, matchesItem, tillSelection } from '../src/stockMath'
 import { day } from '../src/api'
 import type { GoodsLine, Batch, Stock, Item } from '../src/types'
 
@@ -9,6 +9,25 @@ it('counts boxes, strips, loose units and bonus quantities', () => {
 it('matches product numbers and manufacturer codes', () => {
   const i = { item_no: 'GEN-000216', barcode: 'EXAMPLE' } as Item
   for (const q of ['GEN-000216', '216', 'example']) expect(matchesItem(i, q)).toBe(true)
+})
+it('selects exact scans or a single matching product without guessing between similar items', () => {
+  const a = {
+    item_no: 'GEN-000216',
+    barcode: '10015',
+    name: 'Test roll',
+    generic: 'Cotton',
+    strength: '50 g',
+  } as Item
+  const b = { ...a, item_no: 'GEN-000217', barcode: '100156', strength: '100 g' }
+  expect(matchesItem(a, 'cotTon 50g')).toBe(true)
+  expect(matchesItem(b, 'cotTon 50g')).toBe(false)
+  expect(tillSelection([a, b], '10015')).toEqual(a)
+  expect(tillSelection([a, b], 'gen-000217')).toEqual(b)
+  expect(tillSelection([a, b], 'roll')).toBeUndefined()
+  expect(tillSelection([a], 'cotton')).toEqual(a)
+  expect(tillSelection([a], '216')).toEqual(a)
+  expect(tillSelection([a], '1001')).toBeUndefined()
+  expect(tillSelection([], 'missing')).toBeUndefined()
 })
 it('uses Colombo expiry bands and gives held stock priority', () => {
   const lot = (n: number) =>

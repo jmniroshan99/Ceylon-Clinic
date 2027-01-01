@@ -165,16 +165,6 @@
   align-items: stretch;
   width: 148px;
 }
-.sale-option {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.sale-option .product {
-  flex: 1;
-  width: 100%;
-}
 .modal fieldset {
   min-width: 0;
 }
