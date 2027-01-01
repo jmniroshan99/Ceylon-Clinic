@@ -719,8 +719,13 @@ export default function Platform({ branch, role, page, run, go }: Props) {
         if (page === 'team')
           return (
             <>
-              <Heading title="Team" />
-              <section className="panel">
+              <Heading title="Team" sub={branch.name} />
+              <section className="panel stack">
+                <p>
+                  {t(
+                    'To give staff access to this branch, enter their verified sign-in email and name, select a role and leave Active checked.',
+                  )}
+                </p>
                 <Form
                   fields={[
                     ['email', 'Verified account email', 'email'],

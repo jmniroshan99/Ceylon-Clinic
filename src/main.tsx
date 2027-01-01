@@ -83,6 +83,14 @@ const platform: Branch = {
   tax: 0,
   discount: 0,
 }
+function branchFor(session: Session, slug: string) {
+  if (session.owner) return platform
+  return (
+    session.branches.find((d) => d.slug === slug) ??
+    session.branches.find((d) => d.slug === 'lotus') ??
+    session.branches[0]
+  )
+}
 function App() {
   useTranslation()
   const { pathname } = useLocation(),
@@ -116,18 +124,23 @@ function App() {
       if (media.matches) menuToggle.current?.focus({ preventScroll: true })
     }
   }, [open])
-  const branch = session?.owner
-    ? platform
-    : (session?.branches.find((d) => d.slug === slug) ??
-      session?.branches.find((d) => d.slug === 'lotus') ??
-      session?.branches[0])
+  const branch = session && branchFor(session, root === 'c' ? slug : '')
   const role = branch?.role ?? 'Patient'
   const pages = navigation[role].filter((p) => branch?.mode !== 'Clinic' || !['stock', 'orders'].includes(p))
   if (role === 'Admin' && branch?.inventory_access?.sellAdmin) pages.push('pos')
   if (role === 'Pharmacist' && branch?.inventory_access?.sellPharmacy) pages.push('pos', 'sales')
-  const requested = (root === 'platform' ? slug : path) as Page
+  const requested = (session?.owner ? slug : root === 'c' && branch?.slug === slug ? path : '') as Page
   const page = pages.includes(requested) ? requested : pages[0]
   const base = branch?.id ? '/c/' + branch.slug : '/platform'
+  // Membership can change while the user waits on a platform or branch URL.
+  useEffect(() => {
+    if (!session || !branch) return
+    if (session.owner) {
+      if (root !== 'platform') navigate('/platform', { replace: true })
+    } else if (root !== 'c' || branch.slug !== slug || (path || 'overview') !== page) {
+      navigate(base + '/' + page, { replace: true })
+    }
+  }, [session, branch, root, slug, path, page, base, navigate])
   function go(p: string) {
     drawer(false)
     navigate(base + (p === 'overview' ? '' : '/' + p))
@@ -135,16 +148,39 @@ function App() {
   async function login(name?: string) {
     if (local) await rpc('login', null, { name })
     const data = await rpc<Session>('session')
-    const match = data.branches.find((d) => d.slug === slug)
-    const next = match ?? data.branches.find((d) => d.slug === 'lotus') ?? data.branches[0]
+    const next = branchFor(data, root === 'c' ? slug : '')
+    const account = local ? name : !next ? (await supa?.auth.getSession())?.data.session?.user.email : ''
     partition(data.uid, next?.id || 'platform')
+    setUser(account || '')
     setSession(data)
-    setUser(name || '')
     setNotice('')
-    if (data.owner) {
-      if (root !== 'platform') navigate('/platform', { replace: true })
-    } else if (next && (!match || !path))
-      navigate('/c/' + next.slug + '/' + navigation[next.role][0], { replace: true })
+  }
+  async function retryAccess() {
+    if (active.current || !session) return
+    const current = epoch.current
+    active.current = true
+    setBusy(true)
+    setNotice('')
+    try {
+      const fresh = await rpc<Session>('session')
+      if (current !== epoch.current) return
+      if (fresh.uid !== session.uid) {
+        signOut()
+        return
+      }
+      const next = branchFor(fresh, root === 'c' ? slug : '')
+      if (!next) {
+        setNotice('No active assignment found yet.')
+        return
+      }
+      partition(fresh.uid, next.id || 'platform')
+      setSession(fresh)
+    } catch (err) {
+      if (current === epoch.current) setNotice((err as Error).message)
+    } finally {
+      active.current = false
+      setBusy(false)
+    }
   }
   function signOut() {
     epoch.current++
@@ -153,6 +189,7 @@ function App() {
     sessionStorage.removeItem('setup')
     partition('', '')
     setSession(undefined)
+    setUser('')
     drawer(false)
     showHelp(false)
     setNotice('')
@@ -192,7 +229,8 @@ function App() {
         const fresh = await rpc<Session>('session')
         if (!live || checkEpoch !== epoch.current) return
         if (JSON.stringify(fresh) !== JSON.stringify(session)) {
-          partition(fresh.uid, branch?.id || 'platform')
+          partition(fresh.uid, branchFor(fresh, root === 'c' ? slug : '')?.id || 'platform')
+          setNotice('')
           setSession(fresh)
         }
       } catch {
@@ -203,7 +241,7 @@ function App() {
       live = false
       clearInterval(timer)
     }
-  }, [session, branch?.id])
+  }, [session, branch?.id, root, slug])
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => setNotice(''), 5000)
@@ -256,9 +294,26 @@ function App() {
     return (
       <div className="auth">
         <section className="panel">
-          <Brand />
+          <div className="row">
+            <Brand />
+            <Language />
+          </div>
           <h2>{t('No active branch')}</h2>
-          <Button onClick={signOut}>{t('Sign out')}</Button>
+          <p>
+            {t('Signed in as')} <strong>{local ? accounts[user] : user}</strong>
+          </p>
+          <div className="medicine-note">
+            {t(
+              'Ask your branch admin to open Team, enter your verified email, select your role and tick Active. Then check access again.',
+            )}
+          </div>
+          <Button disabled={busy} onClick={retryAccess}>
+            {t(busy ? 'Loading' : 'Check access again')}
+          </Button>
+          {notice && <div role="status">{t(notice)}</div>}
+          <Button variant="outline" onClick={signOut}>
+            {t('Sign out')}
+          </Button>
         </section>
       </div>
     )

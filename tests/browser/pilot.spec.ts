@@ -13,6 +13,32 @@ async function role(p: Page, name: string) {
   await expect(p.locator('aside select[aria-label="Pilot account"]')).toHaveValue(name)
 }
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first()
+test('A waiting user can enter POS only after the branch admin assigns an active cashier role', async ({
+  page: cashier,
+  context,
+}) => {
+  await cashier.goto('/platform/stock')
+  await cashier.locator('aside select[aria-label="Pilot account"]').selectOption('spare')
+  await expect(cashier.getByRole('heading', { name: 'No active branch' })).toBeVisible()
+  await cashier.setViewportSize({ width: 360, height: 740 })
+  await button(cashier, 'Check access again').click()
+  await expect(cashier.getByRole('status')).toHaveText('No active assignment found yet.')
+  await expect(cashier.locator('nav')).toHaveCount(0)
+  const admin = await context.newPage()
+  await admin.goto('/c/lotus/team')
+  await admin.getByLabel('Pilot account').selectOption('admin')
+  await admin.locator('form .btn').click()
+  await admin.locator('[name=email]').fill('spare@example.invalid')
+  await admin.locator('[name=label]').fill('Test cashier')
+  await admin.locator('[name=role]').selectOption('Cashier')
+  await expect(admin.locator('[name=active]')).toBeChecked()
+  await button(admin, 'Update staff').click()
+  await expect(admin.locator('main .event').filter({ hasText: 'Test cashier' })).toContainText('Active')
+  await button(cashier, 'Check access again').click()
+  await expect(cashier).toHaveURL(/\/c\/lotus\/pos$/)
+  await expect(cashier.locator('h1')).toHaveText('Point of sale')
+  await expect(cashier.locator('nav')).not.toContainText('Inventory')
+})
 test('Centre directory filters by district across languages', async ({ page: p }) => {
   await p.goto('/platform/centres')
   const filter = p.getByLabel('Filter by district')
