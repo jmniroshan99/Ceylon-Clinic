@@ -61,7 +61,7 @@ begin
   return jsonb_build_object('id',h);
  elsif op in ('adjust','recall','transfer') and r='Pharmacist' then
   select * into strict lot from clinic.batch where branch=b and id=k for update;
-  if op='recall' then update clinic.batch set state='Recalled' where branch=b and item=lot.item and lot=lot.lot;
+  if op='recall' then update clinic.batch set state='Recalled' where branch=b and item=lot.item and batch.lot=lot.lot;
   else
    perform clinic.require(lot.state='Available' and length(trim(x->>'reason'))>=3);
    n:=(x->>'qty')::int;
