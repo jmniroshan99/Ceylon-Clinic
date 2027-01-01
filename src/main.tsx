@@ -1,0 +1,95 @@
+import {createRoot} from 'react-dom/client'
+import {useState,useEffect,lazy,Suspense,useRef} from 'react'
+import {BrowserRouter,useLocation,useNavigate} from 'react-router-dom'
+import {QueryClientProvider} from '@tanstack/react-query'
+import {Activity,Building2,ClipboardList,ChartNoAxesCombined,FileClock,Globe,LayoutDashboard,LogOut,Menu,PackageOpen,ShoppingCart,UserRound,Users,Settings,WifiOff,ShieldCheck,CalendarDays,Pill,ChevronRight,ChevronsUpDown,CircleHelp,X,ChevronDown} from 'lucide-react'
+import {useTranslation} from 'react-i18next'
+import {Auth,accounts} from './Auth'
+import {Brand,Language,Button,Modal} from './ui'
+import {t} from './i18n'
+import {client,local,partition,rpc,supa} from './api'
+import type {Session,Run,Props,Branch,Role,Input} from './types'
+import Platform from './Platform'
+import '@fontsource-variable/inter/standard.css'
+import '@fontsource-variable/noto-sans-sinhala'
+import '@fontsource-variable/noto-sans-tamil'
+import './style.css'
+const Trade=lazy(()=>import('./Trade')),Care=lazy(()=>import('./Care')),Reports=lazy(()=>import('./Reports'))
+const menu={overview:['Overview',LayoutDashboard],centres:['Centres',Building2],sites:['Deployments',Globe],audit:['Audit log',FileClock],team:['Team',Users],settings:['Settings',Settings],reports:['Reports',ChartNoAxesCombined],pos:['Point of sale',ShoppingCart],sales:['Receipts',ClipboardList],stock:['Inventory',PackageOpen],orders:['Purchasing',ClipboardList],queue:['Appointments',CalendarDays],patients:['Patients',Users],doctor:['Consultations',Activity],dispense:['Prescriptions',Pill],patient:['My health',UserRound]} as const
+type Page=keyof typeof menu
+const navigation:Record<Role,Page[]>={'Super Admin':['overview','centres','sites','audit'],Admin:['overview','team','stock','orders','sales','reports','audit','settings'],Pharmacist:['dispense','stock','orders'],Cashier:['pos','sales'],Doctor:['doctor'],Receptionist:['queue','patients'],Patient:['patient']}
+const platform:Branch={id:'',org:'',slug:'',name:'All centres',label:'Platform owner',role:'Super Admin',mode:'',header:'',warning:60,tax:0,discount:0}
+function App(){
+useTranslation()
+const {pathname}=useLocation(),navigate=useNavigate()
+const [,root,slug='',path]=pathname.split('/')
+const [session,setSession]=useState<Session>(),[user,setUser]=useState('owner'),[open,drawer]=useState(false),[help,showHelp]=useState(false),[notice,setNotice]=useState(''),[online,network]=useState(navigator.onLine),[busy,setBusy]=useState(false)
+const active=useRef(false),epoch=useRef(0)
+const branch=session?.owner?platform:session?.branches.find(d=>d.slug===slug)??session?.branches.find(d=>d.slug==='lotus')??session?.branches[0]
+const role=branch?.role??'Patient'
+const pages=navigation[role].filter(p=>branch?.mode!=='Clinic'||!['stock','orders'].includes(p))
+const requested=(root==='platform'?slug:path) as Page
+const page=pages.includes(requested)?requested:pages[0]
+const base=branch?.id?'/c/'+branch.slug:'/platform'
+function go(p:string){drawer(false);navigate(base+(p==='overview'?'':'/'+p))}
+async function login(name?:string){
+ if(local)await rpc('login',null,{name})
+ const data=await rpc<Session>('session')
+ const match=data.branches.find(d=>d.slug===slug)
+ const next=match??data.branches.find(d=>d.slug==='lotus')??data.branches[0]
+ partition(data.uid,next?.id||'platform');setSession(data);setUser(name||'');setNotice('')
+ if(data.owner){if(root!=='platform')navigate('/platform',{replace:true})}
+ else if(next&&(!match||!path))navigate('/c/'+next.slug+'/'+navigation[next.role][0],{replace:true})
+}
+function signOut(){
+ epoch.current++;void rpc('logout').catch(()=>{});void supa?.auth.signOut({scope:'local'})
+ partition('','');setSession(undefined);drawer(false);showHelp(false);setNotice('')
+}
+useEffect(()=>{
+ if(local&&(pathname==='/'||root==='platform'))login('owner').catch(e=>setNotice(e.message))
+ const check=()=>network(navigator.onLine)
+ window.addEventListener('online',check);window.addEventListener('offline',check)
+ return ()=>{window.removeEventListener('online',check);window.removeEventListener('offline',check)}
+},[])
+useEffect(()=>{if(!session)return
+ let timer:number
+ function reset(){clearTimeout(timer);timer=window.setTimeout(signOut,600000)}
+ reset();window.addEventListener('pointerdown',reset);window.addEventListener('keydown',reset)
+ return ()=>{clearTimeout(timer);window.removeEventListener('pointerdown',reset);window.removeEventListener('keydown',reset)}
+},[session])
+useEffect(()=>{if(!session)return;const timer=setInterval(async()=>{try{
+ const fresh=await rpc<Session>('session')
+ if(JSON.stringify(fresh)!==JSON.stringify(session)){partition('','');setSession(fresh)}
+ }catch{signOut()}},120000);return ()=>clearInterval(timer)},[session])
+useEffect(()=>{if(notice){const timer=setTimeout(()=>setNotice(''),5000);return()=>clearTimeout(timer)}},[notice])
+const run:Run=async<T,>(op:string,x:Input={},b:string|null=branch?.id||null)=>{
+ if(active.current||!navigator.onLine){setNotice('Check connection and retry');return}
+ const current=epoch.current
+ try{
+ active.current=true;setBusy(true);setNotice('')
+ const result=await rpc<T>(op,b,x)
+ if(epoch.current!==current)return
+ if(!['print','export','search'].includes(op)){
+ if(op==='settings')setSession(await rpc<Session>('session'))
+ await client.invalidateQueries();setNotice('Saved')
+ }
+ return result
+ }catch(e){setNotice((e as Error).message)}finally{active.current=false;setBusy(false)}
+}
+if(!session)return <><Auth login={login} slug={root==='c'?slug:''}/>{notice&&<p className="toast">{t(notice)}</p>}</>
+if(!branch)return <div className="auth"><section className="panel"><Brand/><h2>{t('No active branch')}</h2><Button onClick={signOut}>{t('Sign out')}</Button></section></div>
+const props:Props={branch,role,session,page,run,go}
+const Component=['pos','stock','orders','sales'].includes(page)?Trade:page==='reports'?Reports:['patient','queue','patients','dispense','doctor'].includes(page)?Care:Platform
+return <div className="shell">
+{open&&<button aria-label="Close menu" className="shade" onClick={()=>drawer(false)}/>}
+<aside className={open?'visible':''}><Brand/><div className="context"><span className="avatar"><ShieldCheck size={19}/></span><div><strong>{t(role)}</strong><small>{branch.name}</small></div>{session.branches.length>1&&<><ChevronsUpDown size={16}/><select aria-label="Branch" value={branch.slug} onChange={e=>{partition(session.uid,e.target.value);drawer(false);navigate('/c/'+e.target.value)}}>{session.branches.map(d=><option key={d.id} value={d.slug}>{d.name}</option>)}</select></>}</div>
+<nav><small>{t('Workspace')}</small>{pages.map(p=>{const [label,Icon]=menu[p];return <button key={p} aria-current={page===p?'page':undefined} onClick={()=>go(p)}><Icon size={19}/>{t(label)}</button>})}</nav>
+<div className="sideBottom">{local&&<label className="pilot"><span className="flex items-center gap-2"><span className="dot"/>{t('Synthetic data only')}</span><span className="row">{t('Switch role')}<ChevronDown size={15}/></span><select aria-label="Pilot account" value={user} onChange={async e=>{const name=e.target.value;signOut();try{await login(name)}catch(e){setNotice((e as Error).message)}}}>{Object.entries(accounts).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
+<button onClick={()=>showHelp(true)}><CircleHelp size={18}/>{t('Help & shortcuts')}</button>
+<div className="identity"><span className="avatar">{branch.label.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</span><div><strong>{branch.label}</strong><small>{t(role)}</small></div><button title={t('Sign out')} aria-label={t('Sign out')} onClick={signOut}><LogOut size={17}/></button></div></div></aside>
+<div className="workspace"><header><button className="hamb" onClick={()=>drawer(true)} aria-label="Menu"><Menu/></button><div className="crumb"><span>{t(branch.id?branch.name:'Platform')}</span><ChevronRight size={14}/>{t(menu[page][0])}</div><div className="tools"><Language/><span className="divider"/><span className="connection">{online?<span className="dot"/>:<WifiOff size={16}/>}{t(online?'Online':'Offline')}</span></div></header>
+<main key={session.uid+branch.id+page}>{!online&&<div role="alert" className="notice">{t('Offline')}</div>}<Suspense fallback={t('Loading')}><Component {...props}/></Suspense></main>
+</div>{busy&&<div className="progress"/>}{notice&&<button className="toast" role="status" onClick={()=>setNotice('')}>{t(notice)} <X size={15}/></button>}
+{help&&<Modal title="Help & shortcuts" close={()=>showHelp(false)}><p>{t('Use the workspace menu for your role. Check the branch before saving. Sessions lock after 10 minutes of inactivity.')}</p><p>{t('At checkout use F2 to search, Enter to scan, and F8 to review payment. Use Ctrl + P on the receipt to print.')}</p><p>{t('Use synthetic data only. For access or recovery, contact your centre administrator.')}</p></Modal>}
+</div>}
+createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><BrowserRouter><App/></BrowserRouter></QueryClientProvider>)
