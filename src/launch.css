@@ -1,4 +1,4 @@
-/* Starts while the main bundle downloads. The outer fade sets the full launch duration. */
+/* One five-second timeline, starting while the application bundle downloads. */
 #launch {
   --duration: 5s;
   position: fixed;
@@ -8,11 +8,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  padding-bottom: min(9vh, 80px);
+  color: #f7fffd;
   background:
-    radial-gradient(ellipse at 50% 44%, #fff 15%, transparent 62%),
-    radial-gradient(ellipse at 86% 14%, #d4f5ec, transparent 54%),
-    radial-gradient(ellipse at 8% 100%, #def5f2, transparent 50%), #f5f9fa;
-  color: #112e42;
+    radial-gradient(ellipse at 50% 40%, #0d6a695c, transparent 50%),
+    radial-gradient(ellipse 90% 53% at 50% 105%, #1a9f88 0%, transparent 95%),
+    linear-gradient(155deg, #061a30, #063642 58%, #07343b);
   font:
     500 14px/1.5 'Inter Variable',
     'Noto Sans Sinhala Variable',
@@ -20,127 +22,224 @@
     sans-serif;
   animation: launch-fade var(--duration) ease;
 }
-#launch svg {
-  width: min(560px, 135vw, 125dvh);
-  height: auto;
+.launch-hills {
+  position: absolute;
+  bottom: -1px;
+  width: max(100%, 760px);
   max-width: none;
+  height: min(24dvh, 18vw + 54px);
+  animation: launch-rise var(--duration) ease-out both;
+}
+.launch-emblem {
+  width: min(360px, 94vw, 75dvh);
+  height: auto;
   overflow: visible;
+  filter: drop-shadow(0 5px 17px #05d2a944);
 }
-.launch-trace {
-  stroke-dasharray: 22 100;
-  animation: launch-sweep 1.6s linear 3;
+.launch-turn {
+  opacity: 0;
+  animation: launch-align var(--duration) ease-in-out both;
 }
-.launch-progress {
-  stroke-dasharray: 100;
-  animation: launch-fill var(--duration) linear;
+.launch-cap {
+  --side: -1;
+  animation: launch-join var(--duration) cubic-bezier(0.36, 0, 0.2, 1) both;
 }
-.launch-orbit,
-.launch-mark {
-  transform-origin: center;
+.right-cap {
+  --side: 1;
 }
-.launch-orbit {
-  animation: launch-turn var(--duration) linear;
+.launch-arm {
+  animation: launch-open var(--duration) cubic-bezier(0.32, 0, 0.21, 1) both;
 }
-.launch-mark {
-  filter: drop-shadow(0 7px 7px #006b6036);
-  animation: launch-beat 1.6s ease-in-out 3;
+.launch-cross {
+  animation: launch-merge var(--duration) ease-in-out both;
 }
 .launch-leaf {
-  transform-origin: 295px 91px;
-  animation: launch-grow 0.65s 0.12s ease-out backwards;
+  animation: launch-sprout var(--duration) ease both;
+}
+.launch-stars {
+  animation: launch-glimmer var(--duration) ease both;
 }
 .launch-name {
-  font-size: clamp(28px, 5vw, 38px);
-  font-weight: 740;
-  letter-spacing: -0.055em;
-  margin-top: clamp(2px, 1.5vh, 16px);
-  line-height: 1.25;
+  font-size: clamp(29px, 5vw, 40px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  animation: launch-title 0.8s ease-out both;
 }
 .launch-name span {
-  color: #007d70;
+  color: #77edc6;
+}
+.launch-track {
+  margin: clamp(16px, 4vh, 30px) 0 12px;
+  width: min(174px, 45vw);
+  height: 3px;
+  border-radius: 5px;
+  background: #b4fff02e;
+}
+.launch-track::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  background: linear-gradient(90deg, #1adbb2, #b6ffd0);
+  box-shadow: 0 0 10px #29ecbf6e;
+  animation: launch-fill var(--duration) linear both;
 }
 .launch-label {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  margin-top: 10px;
-  color: #4b6273;
-}
-.launch-label i {
-  width: 4px;
-  height: 4px;
-  background: #008477;
-  border-radius: 50%;
-  box-shadow:
-    7px 0 #008477,
-    14px 0 #008477;
-  margin-right: 14px;
-  animation: launch-dots 1.2s ease-in-out 4;
+  color: #b0d8d9;
+  font-size: 13px;
+  letter-spacing: 0.04em;
 }
 @keyframes launch-fade {
   0%,
-  94% {
+  93% {
     opacity: 1;
   }
   100% {
     opacity: 0;
   }
 }
-@keyframes launch-fill {
+@keyframes launch-rise {
   from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
+    transform: translateY(22%);
   }
 }
-@keyframes launch-turn {
-  to {
-    transform: rotate(1turn);
+@keyframes launch-join {
+  0% {
+    transform: translateX(calc(var(--side) * 66px));
+    opacity: 0;
   }
-}
-@keyframes launch-sweep {
-  from {
-    stroke-dashoffset: 22;
+  7% {
+    opacity: 1;
   }
-  to {
-    stroke-dashoffset: -100;
+  20% {
+    transform: translateX(0);
   }
-}
-@keyframes launch-grow {
-  from {
-    transform: scale(0) rotate(-32deg);
+  24% {
+    transform: translateX(calc(var(--side) * 3px));
   }
-}
-@keyframes launch-beat {
-  0%,
-  32%,
-  60%,
+  28%,
   100% {
-    transform: scale(1);
+    transform: translateX(0);
   }
-  44% {
-    transform: scale(1.065);
+}
+@keyframes launch-align {
+  0%,
+  54% {
+    opacity: 1;
   }
-  52% {
-    transform: scale(0.99);
+  57%,
+  100% {
+    opacity: 0;
+  }
+  0% {
+    transform: rotate(-18deg) scale(0.85);
+  }
+  18%,
+  29% {
+    transform: rotate(-36deg);
+  }
+  53%,
+  100% {
+    transform: rotate(0) scale(0.74, 0.6);
+  }
+}
+@keyframes launch-open {
+  0%,
+  30% {
+    opacity: 0;
+    transform: rotate(0);
+  }
+  34% {
+    opacity: 1;
+  }
+  54%,
+  100% {
+    transform: rotate(90deg) scale(1.233, 0.81);
+  }
+}
+@keyframes launch-merge {
+  0%,
+  46% {
+    opacity: 0;
+  }
+  56%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes launch-sprout {
+  0%,
+  54% {
+    transform: rotate(-25deg) scale(0);
+  }
+  69% {
+    transform: rotate(4deg) scale(1.1);
+  }
+  78%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+}
+@keyframes launch-glimmer {
+  0%,
+  15%,
+  38% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  24% {
+    transform: scale(1.16);
+    opacity: 1;
   }
   57% {
-    transform: scale(1.025);
+    transform: scale(0.92);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.08);
+    opacity: 0.5;
+  }
+  94%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }
-@keyframes launch-dots {
-  0%,
-  100% {
-    opacity: 0.3;
+@keyframes launch-title {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
   }
-  50% {
-    opacity: 1;
+}
+@keyframes launch-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  92%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@media (max-height: 430px) {
+  #launch {
+    padding-bottom: 0;
+  }
+  .launch-hills {
+    height: 12dvh;
+  }
+  .launch-emblem {
+    width: 64dvh;
+  }
+  .launch-name {
+    font-size: 26px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   #launch,
-  #launch * {
+  #launch *,
+  .launch-track::before {
     animation: none;
   }
 }
