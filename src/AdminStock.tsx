@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react'
 import { CheckCircle2, PackagePlus } from 'lucide-react'
-import { day, money } from './api'
+import { date, day, money } from './api'
 import { t } from './i18n'
 import { Button, Find, Modal, Tag } from './ui'
 import { useMedicineSearch, type Selection } from './Medicines'
 import { matchesItem, units } from './stockMath'
+import { catalogueDefaults, previousReceipt } from './stockDefaults'
 import type { Item, Run, Stock } from './types'
 
 type Target = { item: Item } | { entry: Selection }
-type Result = { number: string; reference: string; stock: number }
+type Result = { item: string; number: string; reference: string; stock: number }
 type Props = { data: Stock; run: Run; branch: string; initial?: Target; close: () => void }
 
 export function AdminStock({ data, run, branch, initial, close }: Props) {
@@ -19,6 +20,7 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
   const q = query.trim()
   const lookup = useMedicineSearch(q, '', !target && q.length >= 2)
   const items = data.items.filter((i) => !i.service)
+  const received = saved && items.find(i => i.id === saved.item && i.active && !data.blocked.includes(i.item_no))
   const linked = new Set(items.map((i) => i.nmra_id))
   const hits = new Set(lookup.results.map(({ m }) => lookup.data?.snapshot + ':' + m.rows[0]))
   const existing = items.filter(
@@ -75,7 +77,13 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
             <p>
               {t('Available units')} · {saved.stock}
             </p>
-            <Button onClick={reset}>{t('Add another batch')}</Button>
+            {received && (
+              <Button onClick={() => {
+                pick({item:received})
+                setSaved(undefined)
+              }}>{t('Same product, new batch')}</Button>
+            )}
+            <Button variant="outline" onClick={reset}>{t('Add another product')}</Button>
             <Button variant="outline" onClick={close}>
               {t('Done')}
             </Button>
@@ -162,7 +170,7 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
                 {!variants.some((i) => i.active) && <p>{t('Inactive')}</p>}
               </div>
             ) : (
-              <BatchForm target={target} run={run} saved={setSaved} busy={busy} lock={setBusy} />
+              <BatchForm target={target} data={data} run={run} saved={setSaved} busy={busy} lock={setBusy} />
             )}
             <Button disabled={busy} variant="ghost" onClick={() => pick(undefined)}>
               {t('Change product')}
@@ -176,12 +184,14 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
 
 function BatchForm({
   target,
+  data,
   run,
   saved,
   busy,
   lock,
 }: {
   target: Target
+  data: Stock
   run: Run
   saved: (v: Result) => void
   busy: boolean
@@ -190,10 +200,12 @@ function BatchForm({
   const item = 'item' in target ? target.item : undefined
   const entry = 'entry' in target ? target.entry : undefined
   const med = entry?.medicine
+  const defaults = catalogueDefaults(med)
+  const [previous] = useState(() => item && previousReceipt(data, item.id))
   const [quantity, setQuantity] = useState('')
-  const [unit, pickUnit] = useState(item?.unit || '')
+  const [unit, pickUnit] = useState(item?.unit || defaults.unit)
   const [factor, setFactor] = useState(item?.sealed ? item.strip * item.box : 1)
-  const [cost, setCost] = useState('')
+  const [cost, setCost] = useState(previous?.cost.toFixed(2) ?? '')
   const [error, warn] = useState('')
   const request = useRef(crypto.randomUUID())
   const count = Number(quantity) * factor
@@ -201,6 +213,7 @@ function BatchForm({
   return (
     <form
       className="stack"
+      autoComplete="off"
       onSubmit={async (e) => {
         e.preventDefault()
         if (busy) return
@@ -255,13 +268,15 @@ function BatchForm({
           </p>
         )}
         {(!item || item.rx) && <Tag tone="amber">{t('Pharmacist approval required for sale')}</Tag>}
+        {(defaults.unit || defaults.strength) && <small>{t('Check the suggested values against the label.')}</small>}
+        {previous && <small>{t('Last unit cost')} · LKR {money(previous.cost)} · {previous.reference} · {date(previous.at)}</small>}
       </div>
       <fieldset className="quick-fields" disabled={busy}>
         {med && (
           <>
             <label>
               {t('Strength')}
-              <input name="strength" required maxLength={160} />
+              <input name="strength" defaultValue={defaults.strength} required maxLength={160} />
             </label>
             <label>
               {t('Unit')}
@@ -350,7 +365,7 @@ function BatchForm({
       )}
       <label className="check">
         <input type="checkbox" name="checked" disabled={busy} required />
-        {t('I checked the product, batch, quantity, expiry and applicable price limits.')}
+        {t('I verified the strength, unit, batch, expiry, quantity, cost and price limits.')}
       </label>
       {error && <p role="alert">{t(error)}</p>}
       <Button disabled={busy}>
