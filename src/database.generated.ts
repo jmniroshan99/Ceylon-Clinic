@@ -10,6 +10,8 @@ export interface Tables {
     cost: number
     state: string | null
     purchase: string | null
+    made: string | null
+    received_at: string | null
   }
   branch: {
     id: string
@@ -65,6 +67,31 @@ export interface Tables {
     sale: string | null
     handed: string | null
   }
+  inventory_counter: {
+    prefix: string
+    last_no: number
+  }
+  inventory_document: {
+    branch: string
+    id: string
+    code: string
+    kind: string
+    state: string
+    payload: unknown
+    actor: string
+    approved_by: string | null
+    reversed_by: string | null
+    reversal: string | null
+    at: string
+    completed: string | null
+  }
+  inventory_request: {
+    branch: string
+    actor: string
+    request: string
+    operation: string | null
+    result: unknown | null
+  }
   item: {
     branch: string
     id: string
@@ -79,6 +106,20 @@ export interface Tables {
     service: boolean
     reorder: number | null
     nmra_id: string | null
+    item_no: string
+    category: string
+    active: boolean
+    unit: string
+    strip: number
+    box: number
+    sealed: boolean
+    minimum: number
+    maximum: number | null
+    replenish: number
+    rack: string | null
+    shelf: string | null
+    details: unknown
+    supplier: string | null
   }
   member: {
     branch: string
@@ -95,6 +136,10 @@ export interface Tables {
     reason: string | null
     at: string | null
     sale: string | null
+    reference: string | null
+    before_qty: number | null
+    after_qty: number | null
+    approved_by: string | null
   }
   nmra_medicine: {
     id: string
@@ -114,6 +159,7 @@ export interface Tables {
     kind: string
     dossier: string
     flags: string[]
+    item_no: string
   }
   note: {
     branch: string
@@ -148,6 +194,17 @@ export interface Tables {
     description: string
     at: string | null
     received: boolean | null
+    code: string | null
+    approved_by: string | null
+    lines: unknown
+  }
+  price_change: {
+    branch: string | null
+    item: string | null
+    actor: string | null
+    at: string | null
+    old_price: number | null
+    new_price: number | null
   }
   rx: {
     branch: string
