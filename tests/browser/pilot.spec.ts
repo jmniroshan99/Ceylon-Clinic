@@ -306,7 +306,7 @@ test('Inventory dashboard, zero stock master, GRN and searchable item code',asyn
   await p.getByRole('searchbox').fill(code)
   await row.getByText('Details').click()
   await button(p,'Receive').click()
-  await p.getByLabel('Supplier',{exact:true}).selectOption({label:'Inventory sample'})
+  await p.getByRole('combobox',{name:'Supplier',exact:true}).selectOption({label:'Inventory sample'})
   await p.getByLabel('Invoice',{exact:true}).fill('INV-TEST')
   await p.getByLabel('Batch',{exact:true}).fill('LOT-TEST')
   await p.getByLabel('Expiry',{exact:true}).fill('2040-12-31')
