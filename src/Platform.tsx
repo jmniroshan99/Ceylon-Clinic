@@ -506,7 +506,7 @@ function Events({
 function CentreTable({ rows, choose }: { rows: Centre[]; choose: (c: Centre) => void }) {
   return rows.length ? (
     <div className="scroll">
-      <table>
+      <table className="centres-table">
         <thead>
           <tr>
             {['Centre', 'Mode', 'Status', 'Staff', 'Visits', 'Sales', 'Net receipts (LKR)', ''].map((s) => (
@@ -537,10 +537,10 @@ function CentreTable({ rows, choose }: { rows: Centre[]; choose: (c: Centre) => 
                     {t(c.active ? 'Active' : 'Suspended')}
                   </Tag>
                 </td>
-                <td>{c.staff}</td>
-                <td>{c.visits}</td>
-                <td>{c.sales}</td>
-                <td>
+                <td data-label={t('Staff')}>{c.staff}</td>
+                <td data-label={t('Visits')}>{c.visits}</td>
+                <td data-label={t('Sales')}>{c.sales}</td>
+                <td data-label={t('Net receipts (LKR)')}>
                   <strong>{money(c.net)}</strong>
                 </td>
                 <td>

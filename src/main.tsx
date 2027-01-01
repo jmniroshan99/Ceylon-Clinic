@@ -97,6 +97,25 @@ function App() {
     [busy, setBusy] = useState(false)
   const active = useRef(false),
     epoch = useRef(0)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const media = window.matchMedia('(max-width: 980px)')
+    const closeOnDesktop = () => {
+      if (!media.matches) drawer(false)
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) drawer(false)
+    }
+    document.querySelector<HTMLButtonElement>('aside button[aria-current]')?.focus()
+    media.addEventListener('change', closeOnDesktop)
+    window.addEventListener('keydown', escape)
+    return () => {
+      media.removeEventListener('change', closeOnDesktop)
+      window.removeEventListener('keydown', escape)
+      if (media.matches) menuToggle.current?.focus({ preventScroll: true })
+    }
+  }, [open])
   const branch = session?.owner
     ? platform
     : (session?.branches.find((d) => d.slug === slug) ??
@@ -254,7 +273,7 @@ function App() {
   return (
     <div className="shell">
       {open && <button aria-label="Close menu" className="shade" onClick={() => drawer(false)} />}
-      <aside className={open ? 'visible' : ''}>
+      <aside id="workspace-menu" className={open ? 'visible' : ''}>
         <Brand />
         <div className="context">
           <span className="avatar">
@@ -353,9 +372,16 @@ function App() {
           </div>
         </div>
       </aside>
-      <div className="workspace">
+      <div className="workspace" inert={open}>
         <header>
-          <button className="hamb" onClick={() => drawer(true)} aria-label="Menu">
+          <button
+            ref={menuToggle}
+            className="hamb"
+            aria-controls="workspace-menu"
+            aria-expanded={open}
+            onClick={() => drawer(true)}
+            aria-label="Menu"
+          >
             <Menu />
           </button>
           <div className="crumb">

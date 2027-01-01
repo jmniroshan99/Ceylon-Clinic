@@ -187,11 +187,60 @@
   }
 }
 @media (max-width: 850px) {
+  .stock-tabs button,
+  .stock-quick button,
+  .inventory-tools .btn,
+  .inventory-tools summary,
+  .inventory .link,
+  .inventory select,
+  .catalogue-actions .btn {
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .catalogue-actions {
+    width: 100%;
+    flex-direction: row;
+  }
+  .catalogue-actions > * {
+    flex: 1 1 120px;
+  }
   .inventory-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 650px) {
+@media screen and (max-width: 780px) {
+  .stock-tabs + .flex {
+    width: 100%;
+  }
+  .stock-tabs + .flex > * {
+    flex: 1 1 130px;
+  }
+  .stock-quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stock-quick button,
+  .stock-tabs button {
+    padding: 8px 6px;
+    align-self: stretch;
+    min-width: 0;
+  }
+  .inventory-tools > select {
+    flex: 1 1 136px;
+  }
+  .inventory-tools .btn {
+    flex: 1 1 auto;
+    padding-inline: 9px;
+  }
+  .inventory .row > .flex {
+    flex-wrap: wrap;
+  }
+  .inventory-tools .search {
+    flex-basis: 100%;
+  }
+}
+@media screen and (max-width: 650px) {
   .inventory-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
@@ -238,9 +287,6 @@
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
-  }
-  .inventory-tools .search {
-    flex-basis: 100%;
   }
   .columns > div {
     left: 0;
