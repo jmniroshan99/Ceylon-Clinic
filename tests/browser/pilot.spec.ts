@@ -28,7 +28,7 @@ test('A waiting user can enter POS only after the branch admin assigns an active
   const admin = await context.newPage()
   await admin.goto('/c/lotus/team')
   await admin.getByLabel('Pilot account').selectOption('admin')
-  await button(admin,'Update staff').click()
+  await admin.locator('form .btn').click()
   await admin.locator('[name=email]').fill('spare@example.invalid')
   await admin.locator('[name=label]').fill('Test cashier')
   await admin.locator('[name=role]').selectOption('Cashier')
