@@ -1,0 +1,74 @@
+# Ceylon Clinic
+
+A trilingual Sri Lankan clinic and pharmacy pilot. Run it with the supplied fictional branches, test the counter and dispensing workflows, and review the operational controls before connecting any hosted services. **Use synthetic data only.** No live payment processing, clinical advice, automatic purchases or real SMS are enabled.
+
+[Role guides](docs/ROLES.md) · [Hosting and recovery](docs/OPERATIONS.md) · [Original specification](CEYLON_CLINIC_PROMPT.md) · [Verification and limits](docs/VERIFICATION.md)
+
+![Platform overview with synthetic accounts](docs/screens/platform.png)
+
+## Start the pilot
+
+Use Node 24.19.0, npm and PostgreSQL 17 or 18 with the PostgreSQL bin directory on PATH. Run as an ordinary user. The local profile needs no Docker, cloud login, card, external SMS, email or existing database credentials.
+
+```sh
+git clone -b feature/clinic-pilot https://github.com/jmniroshan99/Ceylon-Clinic.git
+cd Ceylon-Clinic
+npm ci
+npm run pilot
+```
+
+Open [the local dashboard](http://127.0.0.1:5173/). Follow the Vite terminal URL if that port was occupied. Use **Switch role** at the bottom left or in the mobile menu. The local pilot automatically opens the platform owner at the root. A centre deep link first shows a local account selector. Do not expose this dev server through a tunnel or a public network. All local accounts are simulations, including the AAL2 claim. The local shim is compiled out of the hosted build.
+
+For an immediate sale, switch to Cashier, open a zero-float shift, scan or type 1001 three times with Enter, press F8, then tender LKR 500. The receipt shows LKR 376.50 and LKR 123.50 change. The stock count falls from 10 to 7. No patient registration is needed.
+
+![Cashier view](docs/screens/checkout.png)
+
+### Local database lifecycle
+
+The first start initializes a loopback PostgreSQL cluster under `.local/pg` with a generated password in `.local/password`, bound to port 56432. A different port can be chosen with CLINIC_PG_PORT before initialization. Stop the Vite terminal with Ctrl+C, then run `npm run db:stop`. Use `npm run db:start` to resume. To apply changed migrations from scratch, **npm run db:reset replaces the local pilot database and its demo edits**. It checks the running cluster's data directory first. It never connects to a hosted project.
+
+### Verify locally
+
+```sh
+npm run db:start
+npx playwright install chromium
+npm run verify
+```
+
+The verification command builds, runs Vitest, resets only disposable test databases, checks access and transaction invariants, runs the isolated restore drill, runs Chromium journeys, tests SPA headers locally and scans tracked text and build artifacts for selected credential patterns. See `tests/browser` and `scripts`. Screenshots go to `.local/screens`. The GitHub workflow can be run on a PR or manually. Run `npm run types` against a freshly migrated pilot to regenerate the database row types.
+
+## Design
+
+```mermaid
+erDiagram
+  ORG ||--o{ BRANCH : has
+  BRANCH ||--o{ SITE : maps
+  BRANCH ||--o{ MEMBER : authorizes
+  MEMBER o|--o| PERSON : links
+  PERSON ||--o{ VISIT : attends
+  VISIT ||--o| NOTE : releases
+  VISIT ||--o{ RX : signs
+  RX ||--o{ FILL : approves
+  SALE o|--o{ FILL : pays
+  SHIFT ||--o{ SALE : records
+  ITEM ||--o{ BATCH : stocks
+  SUPPLIER ||--o{ PO : supplies
+  PO o|--o{ BATCH : receives
+  BATCH ||--o{ MOVE : tracks
+  SALE o|--o{ MOVE : posts
+  BRANCH o|--o{ EVENT : audits
+```
+
+React and Vite serve public assets. TanStack Query keeps authenticated results in memory and separates users and branches. Only a language preference and a limited, non-clinical branch setup draft use browser storage. Branch staff sign in individually. A branch ID, role selector or hostname cannot authorize a hosted request. The database resolves the caller via Supabase Auth, checks membership and admin MFA, and restricts every supported operation in the gateway. Tables are in an unexposed schema with RLS and no grants to app roles. The definer functions are the security boundary and require review when adding operations.
+
+The public endpoints return approved branch details and current queue numbers only. User sessions check authorization on each database operation. UI session refresh is every two minutes with a ten-minute idle lock. Database transactions serialize changes by branch. Sales use a client request UUID for retry, fixed-point server pricing, earliest eligible expiry and a single deduction at checkout. Pharmacist handover verifies payment without another deduction. Refunds retain the original sale, approver, timestamp and quarantine movements. The private bucket denies direct object access. Released documents in this version are rendered from scoped database rows.
+
+## Milestones
+
+- [x] Foundation with PostgreSQL migrations, synthetic identities, access tests, i18n, CI and local setup
+- [x] Platform onboarding, inventory receipt, checkout, thermal print CSS, cash shifts and immutable application audit events
+- [x] Scheduling, clinical notes, prescription release, partial dispensing, patient access and local OTP tests
+- [x] Purchase orders, adjustments, inter-branch transfers, reporting, site registry and redacted audit filtering
+- [x] Local build, responsive browser checks and synthetic PostgreSQL restore
+- [ ] Run the real Supabase Auth, Storage and Edge integration in a connected project and verify two Netlify sites
+- [ ] Complete owner, clinical, translation, accessibility, legal, privacy, reliability and security reviews before live use

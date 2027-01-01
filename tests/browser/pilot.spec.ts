@@ -77,7 +77,24 @@ for (const lang of ['en', 'si', 'ta']) {
     await p.keyboard.press('F8')
     await p.getByLabel(tr('Cash tendered')).fill('500')
     await expect(p.locator('.modal')).toContainText('123.50')
+    if (lang === 'en') {
+      let dropped = false
+      await p.route('**/__pilot', async (route) => {
+        if (!dropped && route.request().postDataJSON()?.op === 'checkout') {
+          dropped = true
+          const response = await route.fetch()
+          expect((await response.json()).data.total).toEqual(376.5)
+          await new Promise((resolve) => setTimeout(resolve, 350))
+          return route.abort('connectionreset')
+        }
+        return route.continue()
+      })
+    }
     await button(p, tr('Complete sale')).click()
+    if (lang === 'en') {
+      await expect(p.locator('.modal')).toContainText('Retry uses the same request.')
+      await p.locator('.modal').getByRole('button', { name: 'Retry' }).click()
+    }
     await expect(p.locator('#receipt')).toContainText('376.50')
     await expect(p.locator('#receipt')).toContainText(tr('Change'))
     await shot(p, 'receipt-' + lang)
@@ -95,10 +112,7 @@ for (const lang of ['en', 'si', 'ta']) {
     await expect(p.locator('#print-area')).toBeVisible()
     await expect(p.locator('#root')).toBeHidden()
     expect(await p.locator('#print-area').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBeTruthy()
-    await p.screenshot({
-      path: '.local/screens/print-' + lang + '.png',
-      clip: { x: 0, y: 0, width: 320, height: 420 },
-    })
+    await p.locator('#print-area').screenshot({ path: '.local/screens/print-' + lang + '.png' })
   })
 }
 test('Mobile deep link, phone inbox and idle-safe controls', async ({ page: p }) => {

@@ -81,4 +81,12 @@ assert.ok((await ok('admin', 'audit')).some((e) => e.action === 'checkout' && e.
 b = null
 assert.equal((await ok('owner', 'overview')).centres.length, 3)
 console.log('Clinical permissions, signing, release, partial fill, handover, reports and audit passed')
+const drift = await db.query(
+  "select count(*) from clinic.event where fields && array['password','code','token','otp','secret'] or reason like '%private%'",
+)
+assert.equal(drift.rows[0].count, '0')
+assert.equal(
+  (await db.query("select clinic.day('2027-01-01 18:30:00+00'::timestamptz)::text d")).rows[0].d,
+  '2027-01-02',
+)
 await db.end()

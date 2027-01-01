@@ -123,7 +123,7 @@ function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pi
             </div>
           ),
         )}
-        <p>{branch.header}</p>
+        <p>{branch.header === 'Thank you for visiting' ? t(branch.header) : branch.header}</p>
       </article>
       <Button
         onClick={async () => {
