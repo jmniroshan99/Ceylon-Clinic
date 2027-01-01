@@ -332,7 +332,7 @@ export function TillSearch({
                 ? 'No matching product in this branch.'
                 : 'No products have been added to this branch.',
           )}{' '}
-          {!filter && !servicesOnly && t('A pharmacist can receive stock.')}
+          {!filter && !servicesOnly && t('A Centre Admin or pharmacist can receive stock.')}
         </p>
       )}
       {showRegister && isError && (
@@ -351,7 +351,7 @@ export function TillSearch({
               {t('NMRA snapshot')} · {date(register.snapshot)}
             </small>
           </div>
-          <p>{t('Reference only. A pharmacist must receive stock before billing.')}</p>
+          <p>{t('Reference only. Receive stock before billing.')}</p>
           {references.slice(0, referenceLimit).map(({ m }) => (
             <div className="list" key={m.number}>
               <b className="item-code">

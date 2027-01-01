@@ -12,6 +12,8 @@ Use **Add centre**, choose a new organisation or existing parent, enter branch d
 
 ## Centre Admin · admin or other
 
+In a pharmacy or combined centre, use **Inventory → Add stock** to [receive one batch](INVENTORY.md#centre-admin-deliveries) from the register or an existing product. Check the branch name before confirming.
+
 Use the top left branch selector to choose Lotus Medical Centre or Lakeside Clinic. Fern Admin belongs only to Fern Pharmacy. Under Team, provision a preverified account such as spare@example.invalid, choose a role, and keep Active checked. To disable staff, submit the same email with Active cleared. Use a separate account for patients. Only the platform owner can appoint another administrator.
 
 Under Settings, set approved discounts, tax, warning threshold, hours and receipt header. Zero is the pilot tax default. Verify local rules before any live configuration. Under Receipts add or update consultation fees by service code, or approve a different cashier's full refund after reviewing it. Under Reports choose a date range and a report, then print or export. Keep exports private. Cash variance is counted cash minus expected cash. Review late reversals against their original shifts.
@@ -38,7 +40,7 @@ Search by batch to recall, record a signed count adjustment or transfer units to
 
 Open your own shift and record the opening float. F2 focuses product search. Search by name, generic, item number or barcode. Choose the selling unit and tap **Add to bill**, or scan an exact barcode and press Enter. Check the strength, price and quantity. On a phone, **View bill** opens the current sale. If your shift is closed, you can open it with the bill in progress.
 
-Use **Add to pending cart** for a reference item and **Request stock** to alert the pharmacist. Pending rows are excluded from payment. Ask the pharmacist to receive missing stock or approve a prescription, then use **Refresh stock**. Add approved quantities by choosing the correct approval token. Use F8 to open payment. For split payments enter the confirmed non-cash amount and remaining tendered cash. Card, bank and LankaQR are manual records. Confirm external settlement separately. After completing payment, print the receipt or find it under **Receipts** by number or product name.
+Use **Add to pending cart** for a reference item and **Request stock** to alert the pharmacist. Pending rows are excluded from payment. Ask a Centre Admin or pharmacist to receive missing stock. Ask a pharmacist for prescription approval, then use **Refresh stock**. Add approved quantities by choosing the correct approval token. Use F8 to open payment. For split payments enter the confirmed non-cash amount and remaining tendered cash. Card, bank and LankaQR are manual records. Confirm external settlement separately. After completing payment, print the receipt or find it under **Receipts** by number or product name.
 
 For a lost response, retry the same request before navigating away. If the browser was closed, inspect Receipts and reconcile before starting another sale. Use Print receipt to choose 58 mm, 80 mm or A4. Reprints show COPY. Request a full reversal if needed. A different administrator approves it. Close the shift using the physically counted cash.
 

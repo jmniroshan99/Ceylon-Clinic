@@ -213,6 +213,59 @@ try {
   await ok('admin', 'reject_document', { id: adj.id })
   assert.equal((await ok('cashier', 'stock')).movements, undefined)
   assert.ok((await ok('admin', 'audit')).some((row) => row.action === 'approve_document'))
+  const fresh = entries.find((e) => e.number === 'MED-004163')
+  const quick = {
+    quick: true,
+    checked: true,
+    nmra_id: '2026-12-16:' + fresh.rows[0],
+    strength: '500 mg',
+    unit: 'Tablet',
+    qty: 24,
+    lot: 'ADM-1',
+    expiry: '2040-10-31',
+    cost: 3,
+    price: 5,
+    inventory_request: randomUUID(),
+  }
+  assert.equal((await ok('admin', 'stock')).admin_stock, true)
+  for (const role of ['cashier', 'patient', 'owner', 'reception', 'doctor', 'other'])
+    await deny(role, 'receive', quick)
+  await deny('admin', 'receive', { ...quick, checked: false })
+  await deny('admin', 'receive', { ...quick, qty: -1 })
+  await deny('admin', 'receive', { ...quick, expiry: '2000-01-01' })
+  await deny('admin', 'receive', { ...quick, nmra_id: 'missing' })
+  await deny('admin', 'receive', { ...quick, ceiling: 4 })
+  assert.equal(
+    (await stock()).items.some((i) => i.nmra_id === quick.nmra_id),
+    false,
+  )
+  const first = await ok('admin', 'receive', { ...quick, rx: false })
+  assert.equal(first.stock, 24)
+  assert.equal(first.number, fresh.number)
+  assert.deepEqual(await ok('admin', 'receive', { ...quick, rx: false }), first)
+  await deny('admin', 'receive', { ...quick, qty: 50 })
+  const restock = { ...quick, lot: 'ADM-2', item: first.item, qty: 6, inventory_request: randomUUID() }
+  await deny('admin', 'receive', { ...restock, lot: 'adm-1' })
+  await deny('admin', 'receive', { ...restock, price: 1 })
+  await deny('admin', 'receive', { ...restock, unit: 'Box' })
+  await deny('admin', 'receive', { ...restock, item: randomUUID() })
+  await deny('admin', 'receive', { ...restock, item: undefined })
+  await deny('admin', 'receive', { ...restock, item: sealed.id, unit: sealed.unit, price: sealed.price })
+  await ok('owner', 'catalogue', { number: fresh.number, hold: true })
+  await deny('admin', 'receive', restock)
+  await ok('owner', 'catalogue', { number: fresh.number, hold: false })
+  const second = await ok('admin', 'receive', restock)
+  assert.equal(second.stock, 30)
+  const visible = (await ok('cashier', 'stock')).items.find((i) => i.id === first.item)
+  assert.equal(visible.rx, true)
+  assert.equal(visible.stock, 30)
+  assert.equal(visible.barcode, fresh.number)
+  assert.equal((await stock()).movements.find((v) => v.batch === second.id).reference, second.reference)
+  assert.ok(
+    (await ok('admin', 'audit')).some(
+      (e) => e.action === 'receive' && e.role === 'Admin' && e.entity === second.id,
+    ),
+  )
   await assert.rejects(db.query('update clinic.move set qty=0'), /Permanent stock movement/)
   console.log(
     'Inventory numbering, zero stock, approvals, multi-line GRN, units, count, quarantine, ownership and ledger passed',

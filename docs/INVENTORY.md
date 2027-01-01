@@ -10,7 +10,16 @@
 
 Do not repeat the base installation, owner bootstrap or catalogue import for an existing completed setup. Projects using CLI migrations instead should apply the reviewed `20270101001100_inventory.sql` after the catalogue migration through the same CLI workflow. Avoid mixing dashboard and CLI migration histories.
 
-## First receipt
+## Centre Admin deliveries
+
+After [billing verification](BILLING.md) through 09, run `node scripts/admin-stock.mjs`. Apply `.local/supabase/10-admin-stock.sql` in a new SQL Editor query and check all three results are true. CLI installations use the corresponding migration after billing.
+
+1. Sign in as the Centre Admin of a pharmacy or combined centre. Check the branch name. In **Inventory**, select **Add stock** or press **F4**. You can also select **Add stock** beside a medicine or existing item.
+2. Search by name, item number or barcode. For a first delivery from the register, check the exact registration and label, enter strength, base unit and selling price per unit, and add a barcode and applicable price ceiling. New register products require pharmacist approval for sale. For special pack sizes or sealed boxes, set up the product and pack factors first.
+3. Enter the batch, expiry, quantity and cost per base unit in LKR. Check the before and after counts, confirm the details and select **Confirm stock**. Save the receipt reference. Each batch needs its own number.
+4. Select **Add another batch** or **Done**. Cashiers can use **Refresh stock** in Point of sale. Stock receipt leaves prescription approvals and catalogue holds in effect.
+
+## Pharmacist receiving
 
 - In **Purchasing**, add a supplier. In **Inventory → Medicine catalogue**, search for a registration, product or item number. Expand the row to see the source. Flagged entries remain review-only. Use **Add to inventory** for an eligible product, or **Add product** for an independent product. Adding a product creates zero units.
 - Enter the verified strength, base unit, price per base unit and pack factors. Use the smallest whole unit you count. One box of 10 strips of 10 pieces is 100 pieces. Create a separate variant for a different pack. Mark a sealed pack before receiving it. Changing the base unit or pack factors after receiving requires another variant.
@@ -25,11 +34,11 @@ Set branch expiry warnings in Settings. A product can override the warning perio
 
 The Super Admin can choose Purchase orders or Stock history from the inventory report selector. Orders and movements use the selected date range. Adjustments remain with an authorized branch approver to keep the owner account separate from branch staff.
 
-The owner monitors products, sales volumes, stock valuation, adjustments and transfers across centres, and can maintain product records. Receipt and batch operations require an assigned pharmacist. Branch admins can enable checkout for admins or pharmacists, pharmacist price changes and separate pharmacist approval of adjustments in Settings. These switches default off. A seller cannot approve their own refund. Cashiers have no purchasing cost or inventory export access.
+The owner monitors products, sales volumes, stock valuation, adjustments and transfers across centres, and can maintain product records. Centre Admins can receive a single batch in their own branch. Pharmacists handle supplier invoices, multi-line goods received notes and prescription approvals. Branch admins can enable checkout for admins or pharmacists, pharmacist price changes and separate pharmacist approval of adjustments in Settings. These switches default off. A seller cannot approve their own refund. Cashiers have no purchasing cost or inventory export access.
 
 Stock lists show current balances. Period reports default to the last 30 Colombo calendar days. The sales and profit report estimates gross profit using allocated batch cost and proportional discounts, excluding reversed sales and tax. Supplier purchase totals cover completed GRNs. A review flag marks three or more non-sale removals in the selected period for human investigation. The stock history on the owner screen covers transfers and adjustments. Branch users can check the full movement history. The audit log also records failed actions. Older movements may lack before and after balances.
 
-The grid supports CSV, Excel and Print / PDF using the browser's Save as PDF option. Columns and category selection persist locally. F2 focuses search, F3 adds a product, F4 opens pharmacist receiving, F6 opens batches and F8 reviews a sale. Escape closes dialogs. Receipt paper options are 58 mm, 80 mm and A4.
+The grid supports CSV, Excel and Print / PDF using the browser's Save as PDF option. Columns and category selection persist locally. F2 focuses search, F3 adds a product, F4 opens Add stock for Centre Admins or receiving for pharmacists, F6 opens batches and F8 reviews a sale. Escape closes dialogs. Receipt paper options are 58 mm, 80 mm and A4.
 
 ## Pilot scope
 

@@ -16,7 +16,7 @@ Use synthetic records for the pilot. The bundled NMRA snapshot is a dated refere
 | Account | Branch access | Billing and cash | Additional responsibilities |
 | --- | --- | --- | --- |
 | Super Admin | All centres, aggregate data | Revenue, payment totals, outstanding credit | Plan labels, credit availability, catalogue holds, deployments, status and audit |
-| Admin | Own branch | Receipts, settings, independent refunds and cash approvals, optional POS | Team, suppliers, purchases, inventory, prices, reports and audit |
+| Admin | Own branch | Receipts, settings, independent refunds and cash approvals, optional POS | Team, suppliers, purchases, inventory, [single-batch receiving](INVENTORY.md#centre-admin-deliveries), prices, reports and audit |
 | Pharmacist | Assigned branch | Optional POS | Requests, stock receipt, prescription approval and handover |
 | Cashier | Assigned branch | Own shift, carts, receipts, payments and refund requests | Stock and prescription review requests |
 | Receptionist | Assigned branch | Add a consultation fee, optional service-only POS | Appointments, patient registration, queue and appointment slips |

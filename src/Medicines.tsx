@@ -78,12 +78,18 @@ export function useMedicineSearch(query: string, filter = '', enabled = true) {
   return { data: register.data, isError: register.isError, refetch: register.refetch, results }
 }
 export function Medicines({
+  quick,
+  blocked,
+  platform,
   receive,
   add,
   items = [],
   inspect,
   initial = '',
 }: {
+  quick?: (selection: Selection) => void
+  blocked?: string[]
+  platform?: boolean
   receive?: (selection: Selection) => void
   add?: (selection: Selection) => void
   items?: Item[]
@@ -148,7 +154,7 @@ export function Medicines({
       </div>
       <p className="medicine-note">
         {t('Reference only. Verify current registration, label and recalls before use.')}{' '}
-        {!receive && t('A pharmacist can receive stock.')}
+        {!receive && !quick && !platform && t('A pharmacist can receive stock.')}
       </p>
       {results.length ? (
         <>
@@ -231,6 +237,15 @@ export function Medicines({
                           <button key={i.id} className="link" onClick={() => inspect(i)}>
                             {t('Details')} · {i.item_no}
                           </button>
+                        ))}
+                      {quick &&
+                        (blocked?.includes(m.number) ? (
+                          <Tag tone="amber">{t('Catalogue hold')}</Tag>
+                        ) : (
+                          <Button onClick={() => quick({ id, medicine: m })}>
+                            <Plus size={15} />
+                            {t('Add stock')}
+                          </Button>
                         ))}
                       {add && (
                         <Button variant="outline" onClick={() => add({ id, medicine: m })}>

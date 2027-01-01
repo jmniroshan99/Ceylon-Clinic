@@ -1,3 +1,4 @@
+import { AdminStock } from './AdminStock'
 import { useState, useEffect, useRef } from 'react'
 import { Boxes, Plus, PackageCheck, ClipboardList, AlertTriangle, ArrowRightLeft } from 'lucide-react'
 import { t } from './i18n'
@@ -187,6 +188,11 @@ export function Inventory({
 }) {
   const { run, role, branch } = props,
     pharmacy = role === 'Pharmacist'
+  const quick = role === 'Admin' && !!data.admin_stock
+  function stockFor(i: Item) {
+    pick(i)
+    show('quick')
+  }
   const [tab, open] = useState(initial || 'Overview'),
     [filter, choose] = useState(''),
     [cat, category] = useState(() => localStorage.getItem('stock-category:' + branch.id) || '')
@@ -226,9 +232,10 @@ export function Inventory({
         e.preventDefault()
         show('product')
       }
-      if (e.key === 'F4' && pharmacy) {
+      if (e.key === 'F4' && (pharmacy || quick)) {
         e.preventDefault()
-        receive()
+        if (quick) show('quick')
+        else receive()
       }
       if (e.key === 'F6') {
         e.preventDefault()
@@ -295,15 +302,22 @@ export function Inventory({
   const actions = (row: Row) => {
     const i = find(String(row._id))
     return (
-      <button
-        className="link"
-        onClick={() => {
-          pick(i)
-          show('info')
-        }}
-      >
-        {t('Details')}
-      </button>
+      <div className="till-tools">
+        {quick && i.active && !data.blocked.includes(i.item_no) && (
+          <button className="link" onClick={() => stockFor(i)}>
+            {t('Add stock')}
+          </button>
+        )}
+        <button
+          className="link"
+          onClick={() => {
+            pick(i)
+            show('info')
+          }}
+        >
+          {t('Details')}
+        </button>
+      </div>
     )
   }
   const handleBatch = (row: Row) => {
@@ -452,12 +466,23 @@ export function Inventory({
                 </option>
               ))}
             </select>
-            <Button onClick={() => show('product')}>
+            {quick && (
+              <Button onClick={() => show('quick')}>
+                <PackageCheck size={17} />
+                {t('Add stock')}
+              </Button>
+            )}
+            <Button variant={quick ? 'outline' : 'default'} onClick={() => show('product')}>
               <Plus size={16} />
               {t('Add product')}
             </Button>
           </div>
         </div>
+        {!pharmacy && !quick && (
+          <p className="medicine-note">
+            {t('Run 10-admin-stock.sql to enable Add stock for Centre Admins.')}
+          </p>
+        )}
         {tab === 'Overview' && (
           <>
             <Metrics data={data} warning={branch.warning} navigate={go} />
@@ -493,6 +518,19 @@ export function Inventory({
         )}
         {tab === 'Medicine catalogue' ? (
           <Medicines
+            quick={
+              quick
+                ? (entry) => {
+                    const variants = items.filter((i) => i.nmra_id === entry.id)
+                    if (variants.length === 1 && variants[0].active) stockFor(variants[0])
+                    else {
+                      connect(entry)
+                      show('quick')
+                    }
+                  }
+                : undefined
+            }
+            blocked={data.blocked}
             key={filter}
             initial={filter}
             items={items}
@@ -581,7 +619,6 @@ export function Inventory({
                   </option>
                 ))}
               </select>
-              {!pharmacy && <small>{t('A pharmacist can receive stock.')}</small>}
             </div>
             {['Overview', 'All items', 'Low stock', 'Out of stock', 'Stock in'].includes(tab) ? (
               <Grid key={tab + filter} {...gridProps} rows={products} action={actions} />
@@ -591,6 +628,15 @@ export function Inventory({
           </>
         )}
       </section>
+      {modal === 'quick' && quick && (
+        <AdminStock
+          branch={branch.name}
+          data={data}
+          run={run}
+          initial={item ? { item } : link ? { entry: link } : undefined}
+          close={close}
+        />
+      )}
       {modal === 'info' && item && (
         <Modal title="Product details" close={close}>
           <h2>
@@ -619,6 +665,9 @@ export function Inventory({
             ))}
           <div className="stock-quick">
             <Button onClick={() => show('product')}>{t('Edit product')}</Button>
+            {quick && item.active && !data.blocked.includes(item.item_no) && (
+              <Button onClick={() => stockFor(item)}>{t('Add stock')}</Button>
+            )}
             {pharmacy && item.active && <Button onClick={() => show('goods')}>{t('Receive')}</Button>}
             <Button variant="outline" onClick={() => show('label')}>
               {t('Print barcode')}
@@ -841,7 +890,7 @@ export function Monitor({ run }: { run: Run }) {
         <div className="row">
           <h2>{t('Medicine catalogue')}</h2>
           <select aria-label={t('Branch')} value={target} onChange={(e) => select(e.target.value)}>
-            <option value="">{t('Select')}</option>
+            <option value="">{t('Select a centre')}</option>
             {centres.data?.centres
               .filter((c) => c.active && c.mode !== 'Clinic')
               .map((c) => (
@@ -854,7 +903,11 @@ export function Monitor({ run }: { run: Run }) {
             {t('Add product')}
           </Button>
         </div>
+        <p className="medicine-note">
+          {t('Select a centre to add products. Its Centre Admin can record delivered stock in Inventory.')}
+        </p>
         <Medicines
+          platform
           add={
             target
               ? (entry) => {

@@ -1,3 +1,4 @@
+import { stockInstall, stockVerify } from './admin-stock.mjs'
 import { billingInstall, billingVerify } from './billing.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -65,6 +66,9 @@ try {
   await db.query(billingInstall)
   await db.query(billingInstall)
   assert.ok(Object.values((await db.query(billingVerify)).rows[0]).every(Boolean))
+  await db.query(stockInstall)
+  await db.query(stockInstall)
+  assert.ok(Object.values((await db.query(stockVerify)).rows[0]).every(Boolean))
   const template = readFileSync('scripts/supabase/02-owner.sql', 'utf8')
   await assert.rejects(db.query(template), /No owner assigned/)
   await assert.rejects(
