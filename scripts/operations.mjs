@@ -13,6 +13,9 @@ async function ok(who,op,x={},id=b){
 await ok('owner','site',{host:'test.invalid',enabled:true})
 assert.equal((await db.query("select public.centre_info('lotus','test.invalid')->>'slug' s")).rows[0].s,'lotus')
 assert.equal((await db.query("select public.centre_info('fern','test.invalid') s")).rows[0].s,null)
+await ok('cashier','session',{host:'test.invalid',build:'abc123'},null)
+assert.equal((await ok('owner','overview')).centres[0].sites[0].version,'abc123')
+assert.ok((await call(db,'cashier','export',b)).error)
 await ok('admin','supplier',{name:'Test supplies'})
 const supplier=(await ok('admin','stock')).suppliers[0].id
 await ok('pharmacy','order',{supplier,description:'Synthetic'})

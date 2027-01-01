@@ -25,7 +25,8 @@ begin
   outcome:=clinic.admin(op,b,x,r,u);
   if op='create' then b:=(outcome->>'id')::uuid; select org into o from branch where id=b; end if;
  elsif op='overview' and r in ('Admin','Super Admin') then outcome:=clinic.overview(b,x,r);
- elsif op in ('print','export') and b is not null and r is not null then outcome:='{}';
+ elsif op='export' and b is not null and r='Admin' then outcome:='{}';
+ elsif op='print' and b is not null and r in ('Doctor','Patient','Pharmacist','Cashier','Admin') then outcome:='{}';
  elsif b is not null and r is not null and r<>'Super Admin' then
   if op in ('care','register','link','schedule','book','visit','sign','release','approve','handover','profile','search') then
    perform clinic.require(m<>'Pharmacy' or op in ('care','approve','handover','profile'));

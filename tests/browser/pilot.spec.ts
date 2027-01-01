@@ -46,9 +46,19 @@ for(const lang of ['en','si','ta']){
  await expect(p.locator('#receipt')).toContainText('376.50')
  await expect(p.locator('#receipt')).toContainText(tr('Change'))
  await shot(p,'receipt-'+lang)
- await p.evaluate(()=>{window.print=()=>document.body.dataset.print=document.querySelector('#print-area')?.textContent||''})
+ await p.evaluate(()=>{window.print=()=>{
+ const node=document.querySelector('#print-area')!
+ document.body.dataset.print=node.textContent||''
+ const copy=node.cloneNode(true) as HTMLElement
+ document.body.append(copy)
+ }})
  await button(p,tr('Print receipt')).click()
  await expect(p.locator('body')).toHaveAttribute('data-print',/123.50/)
+ await p.emulateMedia({media:'print'})
+ await expect(p.locator('#print-area')).toBeVisible()
+ await expect(p.locator('#root')).toBeHidden()
+ expect(await p.locator('#print-area').evaluate(n=>n.scrollWidth<=n.clientWidth)).toBeTruthy()
+ await p.screenshot({path:'.local/screens/print-'+lang+'.png',clip:{x:0,y:0,width:320,height:420}})
  })
 }
 test('Mobile deep link, phone inbox and idle-safe controls',async({page:p})=>{

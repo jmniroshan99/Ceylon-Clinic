@@ -57,10 +57,11 @@ useEffect(()=>{if(!session)return
  reset();window.addEventListener('pointerdown',reset);window.addEventListener('keydown',reset)
  return ()=>{clearTimeout(timer);window.removeEventListener('pointerdown',reset);window.removeEventListener('keydown',reset)}
 },[session])
-useEffect(()=>{if(!session)return;const timer=setInterval(async()=>{try{
+useEffect(()=>{if(!session)return;const checkEpoch=epoch.current;let live=true;const timer=setInterval(async()=>{try{
  const fresh=await rpc<Session>('session')
- if(JSON.stringify(fresh)!==JSON.stringify(session)){partition('','');setSession(fresh)}
- }catch{signOut()}},120000);return ()=>clearInterval(timer)},[session])
+ if(!live||checkEpoch!==epoch.current)return
+ if(JSON.stringify(fresh)!==JSON.stringify(session)){partition(fresh.uid,branch?.id||'platform');setSession(fresh)}
+ }catch{if(live&&epoch.current===checkEpoch)signOut()}},120000);return ()=>{live=false;clearInterval(timer)}},[session,branch?.id])
 useEffect(()=>{if(notice){const timer=setTimeout(()=>setNotice(''),5000);return()=>clearTimeout(timer)}},[notice])
 const run:Run=async<T,>(op:string,x:Input={},b:string|null=branch?.id||null,reject?:(message:string)=>void)=>{
  if(active.current||!navigator.onLine){setNotice('Check connection and retry');return}
@@ -70,11 +71,11 @@ const run:Run=async<T,>(op:string,x:Input={},b:string|null=branch?.id||null,reje
  const result=await rpc<T>(op,b,x)
  if(epoch.current!==current)return
  if(!['print','export','search'].includes(op)){
- if(op==='settings')setSession(await rpc<Session>('session'))
+ if(op==='settings'){const fresh=await rpc<Session>('session');if(epoch.current!==current)return;setSession(fresh)}
  await client.invalidateQueries();setNotice('Saved')
  }
  return result
-  }catch(e){if(e instanceof BusinessError)reject?.(e.message);setNotice((e as Error).message)}finally{active.current=false;setBusy(false)}
+  }catch(e){if(e instanceof BusinessError)reject?.(e.message);if(epoch.current===current)setNotice((e as Error).message)}finally{active.current=false;setBusy(false)}
 }
 if(!session)return <><Auth login={login} slug={root==='c'?slug:''}/>{notice&&<p className="toast">{t(notice)}</p>}</>
 if(!branch)return <div className="auth"><section className="panel"><Brand/><h2>{t('No active branch')}</h2><Button onClick={signOut}>{t('Sign out')}</Button></section></div>
@@ -82,7 +83,7 @@ const props:Props={branch,role,session,page,run,go}
 const Component=['pos','stock','orders','sales'].includes(page)?Trade:page==='reports'?Reports:['patient','queue','patients','dispense','doctor'].includes(page)?Care:Platform
 return <div className="shell">
 {open&&<button aria-label="Close menu" className="shade" onClick={()=>drawer(false)}/>}
-<aside className={open?'visible':''}><Brand/><div className="context"><span className="avatar"><ShieldCheck size={19}/></span><div><strong>{t(role)}</strong><small>{branch.name}</small></div>{session.branches.length>1&&<><ChevronsUpDown size={16}/><select aria-label="Branch" value={branch.slug} onChange={e=>{partition(session.uid,e.target.value);drawer(false);navigate('/c/'+e.target.value)}}>{session.branches.map(d=><option key={d.id} value={d.slug}>{d.name}</option>)}</select></>}</div>
+<aside className={open?'visible':''}><Brand/><div className="context"><span className="avatar"><ShieldCheck size={19}/></span><div><strong>{t(role)}</strong><small>{branch.name}</small></div>{session.branches.length>1&&<><ChevronsUpDown size={16}/><select aria-label="Branch" value={branch.slug} onChange={e=>{epoch.current++;partition(session.uid,e.target.value);drawer(false);navigate('/c/'+e.target.value)}}>{session.branches.map(d=><option key={d.id} value={d.slug}>{d.name}</option>)}</select></>}</div>
 <nav><small>{t('Workspace')}</small>{pages.map(p=>{const [label,Icon]=menu[p];return <button key={p} aria-current={page===p?'page':undefined} onClick={()=>go(p)}><Icon size={19}/>{t(label)}</button>})}</nav>
 <div className="sideBottom">{local&&<label className="pilot"><span className="flex items-center gap-2"><span className="dot"/>{t('Synthetic data only')}</span><span className="row">{t('Switch role')}<ChevronDown size={15}/></span><select aria-label="Pilot account" value={user} onChange={async e=>{const name=e.target.value;signOut();try{await login(name)}catch(e){setNotice((e as Error).message)}}}>{Object.entries(accounts).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
 <button onClick={()=>showHelp(true)}><CircleHelp size={18}/>{t('Help & shortcuts')}</button>
