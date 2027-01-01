@@ -9,6 +9,7 @@
     "dev": "vite",
     "types": "node scripts/types.mjs",
     "scan": "node scripts/scan.mjs",
+    "verify": "npm run build && npm test && npm run test:db && npm run test:e2e && node scripts/hosting.mjs && npm run scan",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "db:start": "node scripts/database.mjs start",
