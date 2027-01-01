@@ -4,6 +4,7 @@ import { t } from './i18n'
 import type { Item, Run, Stock, Input } from './types'
 import type { Selection } from './Medicines'
 import { categories, units } from './stockMath'
+import { catalogueDefaults } from './stockDefaults'
 
 export function ProductForm({
   item: i,
@@ -25,6 +26,7 @@ export function ProductForm({
   canPrice?: boolean
 }) {
   const med = link?.medicine
+  const defaults = catalogueDefaults(med)
   const request = useRef(crypto.randomUUID())
   const meta: Field[] = [
     ['brand', 'Brand', 'text', i?.details?.brand || med?.brand, true],
@@ -36,7 +38,7 @@ export function ProductForm({
     ['storage', 'Storage', 'text', i?.details?.storage, true],
     ['location', 'Location', 'text', i?.details?.location, true],
     ['purchaseUnit', 'Purchase unit', units, i?.details?.purchaseUnit || 'Box'],
-    ['saleUnit', 'Selling unit', units, i?.details?.saleUnit || 'Piece'],
+    ['saleUnit', 'Selling unit', units, i?.details?.saleUnit || i?.unit || defaults.unit || 'Piece'],
     ['lead', 'Lead time (days)', 'number', i?.details?.lead || 0],
     ['warning', 'Expiry days', 'number', i?.details?.warning, true],
     ['critical', 'Critical expiry days', 'number', i?.details?.critical || 30],
@@ -60,7 +62,7 @@ export function ProductForm({
       ? ([['category', 'Category', Object.entries(categories).map(([k, v]) => [k, t(v)]), 'GEN']] as Field[])
       : []),
     ...(!i ? ([['barcode', 'Barcode', 'text', '', true]] as Field[]) : []),
-    ['strength', 'Strength', 'text', i?.strength, !linked],
+    ['strength', 'Strength', 'text', i?.strength ?? defaults.strength, !linked],
     ...(!i || !pharmacy || canPrice
       ? ([
           ['price', 'Unit price', 'number', i?.price],
@@ -68,7 +70,7 @@ export function ProductForm({
           ['ceiling_checked', 'Verify the price ceiling', 'checkbox', false, true],
         ] as Field[])
       : []),
-    ['unit', 'Base unit', units, i?.unit || 'Piece'],
+    ['unit', 'Base unit', units, i?.unit || defaults.unit || 'Piece'],
     ['strip', 'Units per strip', 'number', i?.strip ?? 1],
     ['box', 'Strips per box', 'number', i?.box ?? 1],
     ['sealed', 'Sealed box only', 'checkbox', i?.sealed, true],
@@ -90,6 +92,7 @@ export function ProductForm({
       <div className="medicine-note">
         <b>{i?.item_no || med?.number || t('Automatic item number')}</b> ·{' '}
         {i?.name || med?.generic || t('Opening stock is zero')}
+        {(defaults.unit || defaults.strength) && <small>{t('Check the suggested values against the label.')}</small>}
         {i && (
           <p>
             {i.barcode} · {t('Stock')} {i.stock} {t(i.unit)}

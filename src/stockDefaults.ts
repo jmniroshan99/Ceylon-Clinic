@@ -6,15 +6,15 @@ type Label = Pick<Medicine, 'generic' | 'form' | 'container'>
 // Use only explicit label text. Never infer a strength from the brand, pack size or container.
 function labelStrength(text: string) {
   const label = text.toUpperCase().trim()
-  const match = /\b(\d+(?:\.\d+)?)\s*(MG|MCG|ΜG|G|IU|%)(?![A-Z])(?:\s*(?:\/|PER\b)\s*(?:(\d+(?:\.\d+)?)\s*)?(ML|G|L|DOSE|ACTUATION)\b|\s*([WV])\s*\/\s*([WV])\b)?/.exec(label)
+  const match = /\b(\d+(?:\.\d+)?)\s*(MG|MCG|ΜG|G|IU|%)(?:\s*(?:\/|PER\b|IN\b)\s*(?:(\d+(?:\.\d+)?)\s*)?(ML|G|L|DOSE|ACTUATION)\b|\s*([WV])\s*\/\s*([WV])\b)?(?![A-Z0-9])/.exec(label)
   if (!match) return ''
   const [full, number, unit, amount, per, top, bottom] = match
   const rest = label.replace(full, ' ')
   // Multiple components, ranges and incomplete concentrations require manual review.
-  if (/[\d+&%/,]|\b(?:AND|WITH|PER|PLUS|TO)\b/.test(rest) ||
+  if (/[\d+&%/,'’]|\b(?:AND|WITH|PER|PLUS|TO)\b/.test(rest) ||
       /[.-]\s*$/.test(label.slice(0,match.index)) ||
       !Number(number) || (amount && !Number(amount)) || (top && unit !== '%')) return ''
-  const base = number + (unit === '%' ? '%' : ' ' + (unit === 'IU' ? 'IU' : unit.toLowerCase()))
+  const base = number + (unit === '%' ? '%' : ' ' + (unit === 'IU' ? 'IU' : unit === 'ΜG' ? 'mcg' : unit.toLowerCase()))
   if (top) return base + ' ' + top.toLowerCase() + '/' + bottom.toLowerCase()
   if (!per) return base
   const denominator = per === 'ML' ? 'mL' : per === 'L' ? 'L' : per.toLowerCase()
@@ -23,7 +23,7 @@ function labelStrength(text: string) {
 
 function labelUnit({form,container}: Label) {
   const kind = form.toUpperCase().trim()
-  if (/[+&/]|(\bAND\b)/.test(kind)) return ''
+  if (/[+&/]|\bAND\b/.test(kind)) return ''
   if (/\bTABLETS?$/.test(kind)) return 'Tablet'
   if (/\bCAPSULES?$/.test(kind)) return 'Capsule'
   if (/\bINHALERS?$/.test(kind)) return 'Inhaler'

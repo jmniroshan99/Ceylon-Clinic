@@ -1,4 +1,9 @@
 {
+  "Same product, new batch": "அதே பொருளின் புதிய தொகுதி",
+  "Add another product": "வேறொரு பொருளைச் சேர்க்கவும்",
+  "Last unit cost": "கடந்த முறை அலகுக்கான செலவு",
+  "Check the suggested values against the label.": "பரிந்துரைக்கப்பட்ட மதிப்புகளை லேபிளுடன் சரிபார்க்கவும்.",
+  "I verified the strength, unit, batch, expiry, quantity, cost and price limits.": "வலிமை, அலகு, தொகுதி, காலாவதி, அளவு, செலவு மற்றும் விலை வரம்புகளைச் சரிபார்த்தேன்.",
   "Pharmacist approval required for sale": "விற்பனைக்கு மருந்தாளரின் ஒப்புதல் தேவை",
   "Optional": "விருப்பத்தேர்வு",
   "A Centre Admin or pharmacist can receive stock.": "மைய நிர்வாகி அல்லது மருந்தாளர் சரக்கைப் பெறலாம்.",

@@ -10,6 +10,7 @@ import { t } from './i18n'
 import { Inventory, Monitor } from './Inventory'
 import { TillSearch } from './TillSearch'
 import { matchesItem } from './stockMath'
+import { catalogueDefaults } from './stockDefaults'
 import { Medicines, recallUrl, type Selection } from './Medicines'
 import type { Input, Stock, Sale, Line, Props, Item } from './types'
 const batchFields: Field[] = [
@@ -1065,7 +1066,9 @@ function Workspace({
                 fields={[
                   ...batchFields.filter(
                     ([key]) => !medicine || !['name', 'generic', 'form', 'rx'].includes(key),
-                  ),
+                  ).map((field): Field => medicine && field[0]==='strength'
+                    ? ['strength', 'Strength', 'text', catalogueDefaults(medicine).strength]
+                    : field),
                   ['ceiling_checked', 'Verify the price ceiling', 'checkbox', false, true],
                   ...(medicine && ['I', 'IIA'].includes(medicine.schedule.replaceAll(' ', ''))
                     ? [['rx', 'Prescription only', 'checkbox', true, true] as Field]

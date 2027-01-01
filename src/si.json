@@ -1,4 +1,9 @@
 {
+  "Same product, new batch": "එම නිෂ්පාදනයේ නව කාණ්ඩයක්",
+  "Add another product": "වෙනත් නිෂ්පාදනයක් එක් කරන්න",
+  "Last unit cost": "පසුගිය ඒකක පිරිවැය",
+  "Check the suggested values against the label.": "යෝජිත අගයන් ලේබලය සමඟ සසඳා බලන්න.",
+  "I verified the strength, unit, batch, expiry, quantity, cost and price limits.": "මම ඖෂධයේ ප්‍රබලතාව, ඒකකය, කාණ්ඩය, කල් ඉකුත් වීම, ප්‍රමාණය, පිරිවැය සහ මිල සීමා තහවුරු කළෙමි.",
   "Pharmacist approval required for sale": "විකිණීම සඳහා ඖෂධවේදී අනුමැතිය අවශ්‍යයි",
   "Optional": "විකල්ප",
   "A Centre Admin or pharmacist can receive stock.": "මධ්‍යස්ථාන පරිපාලකයෙකුට හෝ ඖෂධවේදියෙකුට තොග භාර ගත හැකිය.",
