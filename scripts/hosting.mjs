@@ -17,7 +17,7 @@ try{
  const page=await browser.newPage()
  const errors=[]
  page.on('pageerror',err=>errors.push(err.message))
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,140))})
  for(const path of ['/platform','/c/lotus','/c/lotus/pos','/c/lotus/patient']){
  const response=await page.goto('http://127.0.0.1:'+server.address().port+path)
  assert.equal(response.status(),200)

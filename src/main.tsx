@@ -9,12 +9,12 @@ import {Brand,Language,Button,Modal} from './ui'
 import {t} from './i18n'
 import {BusinessError,client,local,partition,rpc,supa} from './api'
 import type {Session,Run,Props,Branch,Role,Input} from './types'
-import Platform from './Platform'
+
 import '@fontsource-variable/inter/standard.css'
 import '@fontsource-variable/noto-sans-sinhala'
 import '@fontsource-variable/noto-sans-tamil'
 import './style.css'
-const Trade=lazy(()=>import('./Trade')),Care=lazy(()=>import('./Care')),Reports=lazy(()=>import('./Reports'))
+const Platform=lazy(()=>import('./Platform')), Trade=lazy(()=>import('./Trade')),Care=lazy(()=>import('./Care')),Reports=lazy(()=>import('./Reports'))
 const menu={overview:['Overview',LayoutDashboard],centres:['Centres',Building2],sites:['Deployments',Globe],audit:['Audit log',FileClock],team:['Team',Users],settings:['Settings',Settings],reports:['Reports',ChartNoAxesCombined],pos:['Point of sale',ShoppingCart],sales:['Receipts',ClipboardList],stock:['Inventory',PackageOpen],orders:['Purchasing',ClipboardList],queue:['Appointments',CalendarDays],patients:['Patients',Users],doctor:['Consultations',Activity],dispense:['Prescriptions',Pill],patient:['My health',UserRound]} as const
 type Page=keyof typeof menu
 const navigation:Record<Role,Page[]>={'Super Admin':['overview','centres','sites','audit'],Admin:['overview','team','stock','orders','sales','reports','audit','settings'],Pharmacist:['dispense','stock','orders'],Cashier:['pos','sales'],Doctor:['doctor'],Receptionist:['queue','patients'],Patient:['patient']}

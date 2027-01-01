@@ -28,6 +28,6 @@ async function auth(x:Input){
  set({id:data.id,qr:data.totp.qr_code})
  }
 }
-return <main className="auth"><section className="panel"><div className="row"><Brand/><Language/></div>{centre?.logo&&<img width="60" alt="" src={centre.logo}/>}<h1>{centre?.name||t('Welcome back')}</h1><p>{centre?[centre.address,centre.hours].join(' · '):t('Sign in to your workspace')}</p>{challenge?.qr&&<><p>{t('Scan with an authenticator app')}</p><img width="200" alt="Authenticator QR" src={challenge.qr}/></>}
+return <main className="auth"><section className="panel"><div className="row"><Brand/><Language/></div>{centre?.logo&&<img width="60" alt="" src={centre.logo}/>}{!local&&!supa&&<p className="notice">{t('Configure Supabase to sign in')}</p>}<h1>{centre?.name||t('Welcome back')}</h1><p>{centre?[centre.address,centre.hours].join(' · '):t('Sign in to your workspace')}</p>{challenge?.qr&&<><p>{t('Scan with an authenticator app')}</p><img width="200" alt="Authenticator QR" src={challenge.qr}/></>}
 {tokens.length>0&&<p>{t('Now serving')} · {tokens.map(n=>'#'+n).join(' · ')}</p>}<Form key={challenge?.id||'login'} submit={centre?'Sign in to book':'Sign in'} fields={local?[['account','Pilot account',Object.entries(accounts),'owner']]:challenge?[['code','Authenticator code']]:[['email','Email','email'],['password','Password','password']]} save={auth}/>{challenge&&<Button variant="ghost" onClick={()=>set(undefined)}>{t('Back')}</Button>}<small>{t('Synthetic data only')}</small></section></main>
 }
