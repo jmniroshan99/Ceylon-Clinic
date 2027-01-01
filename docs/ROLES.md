@@ -28,7 +28,7 @@ Use Complete visit to record allergies, vital signs with units, internal notes, 
 
 ## Pharmacist · pharmacy
 
-Under Purchasing create a supplier and order. Under Inventory choose Receive stock. Enter the catalogue fields, pack count, base units per pack, unit cost, selling price, optional ceiling, batch, expiry and reorder point. Reuse matching product details for a new batch. For CSV imports use the downloadable header, ISO dates and true or false for prescription-only. Preview up to 100 rows. A rejected transaction rolls back the entire import.
+Under Purchasing create a supplier and request an order. An admin must approve the order before receipt. Use [Inventory → Stock in](INVENTORY.md) for a supplier invoice and multiple batches. For direct receipts use Receive stock. Reuse matching product details for a new batch. For CSV imports use the downloadable header, ISO dates and true or false for prescription-only. Enter a ceiling only after verifying it and set `ceiling_checked` to true for that row. Preview up to 100 rows. A rejected transaction rolls back the entire import.
 
 Search by batch to recall, record a signed count adjustment or transfer units to another authorised branch. Inventory excludes expired, recalled and quarantined lots from available units. In Prescriptions, review the signed medicine and directions, approve 4 of 10 and confirm the 6 remaining. Wait for the cashier to collect payment. Check recipient and batch before Hand over. Print the instructions from the prescription. Do not hand over on a failed check.
 
@@ -36,7 +36,7 @@ Search by batch to recall, record a signed count adjustment or transfer units to
 
 Open your own shift and record the opening float. F2 focuses product search. Scan a barcode using Enter or click products. Prescription lines are available only as approved quantities. Clear or adjust ordinary items before checkout. Use F8 to open payment. For split payments enter the confirmed non-cash amount and remaining tendered cash. Card, bank and LankaQR are manual records. Confirm external settlement separately.
 
-For a lost response, retry the same request before navigating away. If the browser was closed, inspect Receipts and reconcile before starting another sale. Use Print receipt to choose 80 mm roll or A4. Reprints show COPY. Request a full reversal if needed. A different administrator approves it. Close the shift using the physically counted cash.
+For a lost response, retry the same request before navigating away. If the browser was closed, inspect Receipts and reconcile before starting another sale. Use Print receipt to choose 58 mm, 80 mm or A4. Reprints show COPY. Request a full reversal if needed. A different administrator approves it. Close the shift using the physically counted cash.
 
 ## Patient · patient or second
 

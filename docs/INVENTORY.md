@@ -21,6 +21,10 @@ Do not repeat the base installation, owner bootstrap or catalogue import for an 
 
 ## Access and reporting
 
+Set branch expiry warnings in Settings. A product can override the warning period and critical period. A blank warning uses the branch setting. Newly created branches default to 90 days and products default to 30 critical days. The overview uses eligible stock to calculate available units, cost and potential profit.
+
+The Super Admin can choose Purchase orders or Stock history from the inventory report selector. Orders and movements use the selected date range. Adjustments remain with an authorized branch approver to keep the owner account separate from branch staff.
+
 The owner monitors products, sales volumes, stock valuation, adjustments and transfers across centres, and can maintain product records. Receipt and batch operations require an assigned pharmacist. Branch admins can enable checkout for admins or pharmacists, pharmacist price changes and separate pharmacist approval of adjustments in Settings. These switches default off. A seller cannot approve their own refund. Cashiers have no purchasing cost or inventory export access.
 
 Stock lists show current balances. Period reports default to the last 30 Colombo calendar days. The sales and profit report estimates gross profit using allocated batch cost and proportional discounts, excluding reversed sales and tax. Supplier purchase totals cover completed GRNs. A review flag marks three or more non-sale removals in the selected period for human investigation. The stock history on the owner screen covers transfers and adjustments. Branch users can check the full movement history. The audit log also records failed actions. Older movements may lack before and after balances.
