@@ -22,102 +22,104 @@
         </svg>
         <div class="launch-canopy"></div>
       </div>
-      <svg class="launch-emblem" viewBox="0 0 200 200" aria-hidden="true" width="200" height="200">
-        <defs>
-          <linearGradient id="rim" x1=".2" x2=".65" y2="1">
-            <stop stop-color="#ccfff7" />
-            <stop offset=".22" stop-color="#52dacd" />
-            <stop offset=".6" stop-color="#008b87" />
-            <stop offset=".85" stop-color="#0ea59d" />
-            <stop offset="1" stop-color="#92fce0" />
-          </linearGradient>
-          <linearGradient id="enamel" x1="0" y1=".06" x2=".8" y2="1">
-            <stop stop-color="#43e4c7" />
-            <stop offset=".28" stop-color="#11bda9" />
-            <stop offset=".64" stop-color="#00867f" />
-            <stop offset="1" stop-color="#004957" />
-          </linearGradient>
-          <radialGradient id="glow" cx=".9" cy="1.08" r=".78">
-            <stop stop-color="#37ffcb" stop-opacity=".85" />
-            <stop offset=".5" stop-color="#00eabd" stop-opacity=".15" />
-            <stop offset="1" stop-color="#28edcd" stop-opacity="0" />
-          </radialGradient>
-          <linearGradient id="light" x1=".1" y1="0" x2=".5" y2=".68">
-            <stop stop-color="#fff" stop-opacity=".65" />
-            <stop offset=".4" stop-color="#c4fff6" stop-opacity=".16" />
-            <stop offset="1" stop-color="#bcfffa" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient id="pearl" x2=".38" y2="1">
-            <stop stop-color="#fff" />
-            <stop offset=".55" stop-color="#f5fffe" />
-            <stop offset="1" stop-color="#b7e9e7" />
-          </linearGradient>
-          <linearGradient id="jade" x2="0" y2="1">
-            <stop stop-color="#ccffbe" />
-            <stop offset=".36" stop-color="#7fffb9" />
-            <stop offset="1" stop-color="#16cd9c" />
-          </linearGradient>
-          <linearGradient id="sheen">
-            <stop stop-color="white" stop-opacity="0" />
-            <stop offset=".5" stop-color="white" stop-opacity=".4" />
-            <stop offset="1" stop-color="white" stop-opacity="0" />
-          </linearGradient>
-          <path
-            id="tile"
-            d="M100 19C132 19 147 19 161 30Q181 44 181 83V117Q181 156 161 170C147 181 132 181 100 181S53 181 39 170Q19 156 19 117V83Q19 44 39 30C53 19 68 19 100 19Z"
-          />
-          <clipPath id="tile-clip"><use href="#tile" /></clipPath>
-          <path
-            id="cross"
-            d="M89 51Q84 51 84 56V84H56Q51 84 51 89V111Q51 116 56 116H84V144Q84 149 89 149H111Q116 149 116 144V116H144Q149 116 149 111V89Q149 84 144 84H116V56Q116 51 111 51Z"
-          />
-        </defs>
-        <g class="launch-tile">
-          <use href="#tile" y="3" fill="#004054" stroke="#003946" stroke-width="3" />
-          <use href="#tile" fill="url(#enamel)" stroke="url(#rim)" stroke-width="3" />
-          <use href="#tile" fill="url(#glow)" />
-          <g clip-path="url(#tile-clip)">
-            <path d="M14 127Q62 58 184 66V10H12Z" fill="url(#light)" />
-            <path d="M15 45Q74 8 159 26" fill="none" stroke="white" opacity=".52" stroke-width="2" />
-          </g>
-          <use
-            href="#tile"
-            transform="translate(4 4) scale(.96)"
-            fill="none"
-            stroke="url(#light)"
-            stroke-width="1.5"
-          />
-        </g>
-        <g class="launch-pill">
-          <g class="launch-half">
-            <path fill="url(#pearl)" d="M99 80H67a20 20 0 0 0 0 40h32Z" />
+      <div class="launch-icon" aria-hidden="true">
+        <svg class="launch-emblem" viewBox="0 0 200 200" aria-hidden="true" width="200" height="200">
+          <defs>
+            <linearGradient id="rim" x1=".2" x2=".65" y2="1">
+              <stop stop-color="#ccfff7" />
+              <stop offset=".22" stop-color="#52dacd" />
+              <stop offset=".6" stop-color="#008b87" />
+              <stop offset=".85" stop-color="#0ea59d" />
+              <stop offset="1" stop-color="#92fce0" />
+            </linearGradient>
+            <linearGradient id="enamel" x1="0" y1=".06" x2=".8" y2="1">
+              <stop stop-color="#43e4c7" />
+              <stop offset=".28" stop-color="#11bda9" />
+              <stop offset=".64" stop-color="#00867f" />
+              <stop offset="1" stop-color="#004957" />
+            </linearGradient>
+            <radialGradient id="glow" cx=".9" cy="1.08" r=".78">
+              <stop stop-color="#37ffcb" stop-opacity=".85" />
+              <stop offset=".5" stop-color="#00eabd" stop-opacity=".15" />
+              <stop offset="1" stop-color="#28edcd" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="light" x1=".1" y1="0" x2=".5" y2=".68">
+              <stop stop-color="#fff" stop-opacity=".65" />
+              <stop offset=".4" stop-color="#c4fff6" stop-opacity=".16" />
+              <stop offset="1" stop-color="#bcfffa" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="pearl" x2=".38" y2="1">
+              <stop stop-color="#fff" />
+              <stop offset=".55" stop-color="#f5fffe" />
+              <stop offset="1" stop-color="#b7e9e7" />
+            </linearGradient>
+            <linearGradient id="jade" x2="0" y2="1">
+              <stop stop-color="#ccffbe" />
+              <stop offset=".36" stop-color="#7fffb9" />
+              <stop offset="1" stop-color="#16cd9c" />
+            </linearGradient>
+            <linearGradient id="sheen">
+              <stop stop-color="white" stop-opacity="0" />
+              <stop offset=".5" stop-color="white" stop-opacity=".4" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
+            </linearGradient>
             <path
-              d="M54 94Q58 85 69 85H88"
-              stroke="#fff"
+              id="tile"
+              d="M100 19C132 19 147 19 161 30Q181 44 181 83V117Q181 156 161 170C147 181 132 181 100 181S53 181 39 170Q19 156 19 117V83Q19 44 39 30C53 19 68 19 100 19Z"
+            />
+            <clipPath id="tile-clip"><use href="#tile" /></clipPath>
+            <path
+              id="cross"
+              d="M89 51Q84 51 84 56V84H56Q51 84 51 89V111Q51 116 56 116H84V144Q84 149 89 149H111Q116 149 116 144V116H144Q149 116 149 111V89Q149 84 144 84H116V56Q116 51 111 51Z"
+            />
+          </defs>
+          <g class="launch-tile">
+            <use href="#tile" y="3" fill="#004054" stroke="#003946" stroke-width="3" />
+            <use href="#tile" fill="url(#enamel)" stroke="url(#rim)" stroke-width="3" />
+            <use href="#tile" fill="url(#glow)" />
+            <g clip-path="url(#tile-clip)">
+              <path d="M14 127Q62 58 184 66V10H12Z" fill="url(#light)" />
+              <path d="M15 45Q74 8 159 26" fill="none" stroke="white" opacity=".52" stroke-width="2" />
+            </g>
+            <use
+              href="#tile"
+              transform="translate(4 4) scale(.96)"
               fill="none"
-              stroke-linecap="round"
-              stroke-width="3"
+              stroke="url(#light)"
+              stroke-width="1.5"
             />
           </g>
-          <g class="launch-half launch-right">
-            <path fill="url(#jade)" d="M101 80H133a20 20 0 0 1 0 40H101Z" />
-            <path d="M109 85H131" stroke="#fff" opacity=".62" stroke-linecap="round" stroke-width="3" />
+          <g class="launch-pill">
+            <g class="launch-half">
+              <path fill="url(#pearl)" d="M99 80H67a20 20 0 0 0 0 40h32Z" />
+              <path
+                d="M54 94Q58 85 69 85H88"
+                stroke="#fff"
+                fill="none"
+                stroke-linecap="round"
+                stroke-width="3"
+              />
+            </g>
+            <g class="launch-half launch-right">
+              <path fill="url(#jade)" d="M101 80H133a20 20 0 0 1 0 40H101Z" />
+              <path d="M109 85H131" stroke="#fff" opacity=".62" stroke-linecap="round" stroke-width="3" />
+            </g>
           </g>
-        </g>
-        <g class="launch-symbol">
-          <use href="#cross" y="4" fill="#025b61" opacity=".46" />
-          <use href="#cross" y="2" fill="#83ccc8" />
-          <use href="#cross" fill="url(#pearl)" stroke="#fff" stroke-width="1.2" />
-        </g>
-        <g class="launch-leaf">
-          <path d="M125 75Q122 45 157 44Q156 76 125 75" fill="url(#jade)" />
-          <path d="M125 75Q138 55 157 44Q148 72 125 75" fill="#41e8a9" />
-          <path d="M125 75Q132 62 149 51Q136 62 125 75" fill="#f2ffdb" />
-        </g>
-        <g clip-path="url(#tile-clip)">
-          <path class="launch-sheen" d="M0 0H73L-20 200H-93Z" fill="url(#sheen)" />
-        </g>
-      </svg>
+          <g class="launch-symbol">
+            <use href="#cross" y="4" fill="#025b61" opacity=".46" />
+            <use href="#cross" y="2" fill="#83ccc8" />
+            <use href="#cross" fill="url(#pearl)" stroke="#fff" stroke-width="1.2" />
+          </g>
+          <g class="launch-leaf">
+            <path d="M125 75Q122 45 157 44Q156 76 125 75" fill="url(#jade)" />
+            <path d="M125 75Q138 55 157 44Q148 72 125 75" fill="#41e8a9" />
+            <path d="M125 75Q132 62 149 51Q136 62 125 75" fill="#f2ffdb" />
+          </g>
+          <g clip-path="url(#tile-clip)">
+            <path class="launch-sheen" d="M0 0H73L-20 200H-93Z" fill="url(#sheen)" />
+          </g>
+        </svg>
+      </div>
       <div class="launch-name">Ceylon <span>Clinic</span></div>
       <div class="launch-track" aria-hidden="true"></div>
       <div class="launch-label"><span>Loading</span></div>

@@ -35,14 +35,21 @@
   width: clamp(32px, calc(var(--land) * 0.205), 96px);
   aspect-ratio: 1;
   left: 72.5%;
-  top: 38%;
+  top: 29%;
   border-radius: 50%;
-  background: linear-gradient(#fffedf, #ffdf99);
+
   box-shadow:
     0 0 14px #ffe59add,
     0 0 48px 12px #ffd077ad;
   transform: translate(-50%, -50%);
   animation: launch-dawn var(--duration) cubic-bezier(0.2, 0.58, 0.35, 1) both;
+}
+.launch-sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(#fffde5, #ffe094);
 }
 .launch-sun::before {
   content: '';
@@ -69,19 +76,34 @@
 .launch-birds {
   position: absolute;
   width: clamp(68px, 9%, 190px);
-  left: 78%;
-  top: 1%;
+  left: 72%;
+  top: -4%;
   fill: #123848;
   opacity: 0.85;
   animation: launch-flight var(--duration) linear both;
 }
-.launch-emblem {
+.launch-icon {
   width: clamp(110px, min(40vw, 24dvh), 190px);
-  height: auto;
+  position: relative;
   flex: none;
-  overflow: visible;
-  filter: drop-shadow(0 10px 18px #000e2244) drop-shadow(0 0 40px #26f8cd2b);
 }
+.launch-icon::before {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  border-radius: 30%;
+  box-shadow:
+    0 12px 22px #000e2244,
+    0 0 68px 4px #26f8cd24;
+  animation: launch-title 0.9s ease-out both;
+}
+.launch-emblem {
+  position: relative;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
 .launch-emblem > g {
   transform-origin: 100px 100px;
 }
@@ -288,7 +310,7 @@
     --land: 24dvh;
     padding-bottom: 10dvh;
   }
-  .launch-emblem {
+  .launch-icon {
     width: 28dvh;
   }
   .launch-name {
@@ -302,6 +324,7 @@
 @media (prefers-reduced-motion: reduce) {
   #launch,
   #launch *,
+  .launch-icon::before,
   .launch-track::before {
     animation: none;
   }
