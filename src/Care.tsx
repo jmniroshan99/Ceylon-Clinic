@@ -524,7 +524,11 @@ function Workspace({ role, run, page, data, branch, go }: Props & { data: Data }
               {paidOptions.length > 0 && (
                 <label>
                   {t('Paid receipt')}
-                  <select value={paidSale} onChange={(e) => selectPaid(e.target.value)}>
+                  <select
+                    aria-label={t('Paid receipt')}
+                    value={paidSale}
+                    onChange={(e) => selectPaid(e.target.value)}
+                  >
                     <option value="">{t('Awaiting payment')}</option>
                     {paidOptions.map((v) => (
                       <option key={v.sale} value={v.sale}>

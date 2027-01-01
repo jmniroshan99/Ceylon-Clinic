@@ -333,7 +333,7 @@ test('Cashier records QR payment first, pharmacist matches the paid receipt once
   await role(p, 'pharmacy')
   await expect(p.getByText('Paid reservations (1)')).toBeVisible()
   await button(p, 'Approve quantity').click()
-  await p.getByLabel('Paid receipt', { exact: true }).selectOption({ index: 1 })
+  await p.getByRole('combobox', { name: 'Paid receipt' }).selectOption({ index: 1 })
   await p.locator('[name=verified]').check()
   await p.locator('[name=confirm]').check()
   await p.locator('.modal .btn').click()
