@@ -18,7 +18,7 @@ test('A waiting user can enter POS only after the branch admin assigns an active
   context,
 }) => {
   test.setTimeout(45000) // First navigation can include Vite's cold dependency build.
-  await cashier.goto('/platform/stock', {waitUntil:'domcontentloaded'})
+  await cashier.goto('/platform/stock', { waitUntil: 'domcontentloaded' })
   await cashier.locator('aside select[aria-label="Pilot account"]').selectOption('spare')
   await expect(cashier.getByRole('heading', { name: 'No active branch' })).toBeVisible()
   await cashier.setViewportSize({ width: 360, height: 740 })
@@ -39,6 +39,12 @@ test('A waiting user can enter POS only after the branch admin assigns an active
   await expect(cashier).toHaveURL(/\/c\/lotus\/pos$/)
   await expect(cashier.locator('h1')).toHaveText('Point of sale')
   await expect(cashier.locator('nav')).not.toContainText('Inventory')
+  const access = admin.locator('details').filter({ hasText: 'Test cashier' })
+  await access.locator('summary').click()
+  await access.getByLabel('Print', { exact: true }).uncheck()
+  await button(admin, 'Save permissions').click()
+  await expect(access.locator('summary')).toBeVisible()
+  await expect(access.getByLabel('Print', { exact: true })).not.toBeChecked()
 })
 test('Centre directory filters by district across languages', async ({ page: p }) => {
   await p.goto('/platform/centres')
@@ -462,12 +468,19 @@ test('Catalogue request, held bill and split checkout', async ({ page: p, contex
   await p.setViewportSize({ width: 320, height: 700 })
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await shot(p, 'request-mobile')
+  for (const lang of ['si', 'ta', 'en']) {
+    await p.getByLabel('Language').selectOption(lang)
+    await expect(p.locator('.waiting')).toContainText('MAXIGRA')
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  }
   await p.setViewportSize({ width: 1366, height: 768 })
   const pharmacy = await context.newPage()
   await pharmacy.goto('/')
   await role(pharmacy, 'pharmacy')
   await pharmacy.locator('nav').getByText('Inventory', { exact: true }).click()
   await expect(pharmacy.getByText('Cashier requests', { exact: false })).toBeVisible()
+  await button(pharmacy, 'Review product').click()
+  await expect(pharmacy.getByRole('searchbox')).toHaveValue('MED-004740')
   await button(pharmacy, 'Mark reviewed').click()
   await expect(button(pharmacy, 'Mark reviewed')).toHaveCount(0)
   await pharmacy.close()
@@ -476,6 +489,10 @@ test('Catalogue request, held bill and split checkout', async ({ page: p, contex
     await p.locator('.modal .btn').click()
     await expect(p.locator('.heading')).toContainText('Shift open')
   }
+  await p.keyboard.press('F6')
+  await p.locator('.modal [name=label]').fill('Pilot customer')
+  await button(p, 'Add customer').click()
+  await expect(button(p, 'Pilot customer · F6')).toBeVisible()
   await search.fill('1004')
   await search.press('Enter')
   await p.getByLabel('Quantity', { exact: true }).fill('2')
@@ -491,6 +508,7 @@ test('Catalogue request, held bill and split checkout', async ({ page: p, contex
   await p.getByLabel('Payment confirmed separately').check()
   await button(p, 'Complete sale').click()
   await expect(p.locator('#receipt')).toContainText('INV-LOTUS')
+  await expect(p.locator('#receipt')).toContainText('Pilot customer')
   await expect(p.locator('#receipt')).toContainText('350.00')
   await expect(p.locator('#receipt')).not.toContainText('MAXIGRA')
   await p.keyboard.press('Escape')

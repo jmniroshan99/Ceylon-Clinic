@@ -4,7 +4,7 @@ import './billing.css'
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
 import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight } from 'lucide-react'
-import { BusinessError,useData, money, date, time, day } from './api'
+import { BusinessError, useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
 import { Inventory, Monitor } from './Inventory'
@@ -190,7 +190,7 @@ export default function Trade(props: Props) {
 function BranchTrade(props: Props) {
   const query = useData<Stock>('stock', props.branch.id)
   // Keep an in-progress bill mounted if a manual stock refresh fails.
-  if (query.data && (!query.isError || (props.page === 'pos'&&!(query.error instanceof BusinessError))))
+  if (query.data && (!query.isError || (props.page === 'pos' && !(query.error instanceof BusinessError))))
     return <Workspace {...props} data={query.data} refresh={async () => !(await query.refetch()).isError} />
   return <Load query={query}>{() => null}</Load>
 }
@@ -292,7 +292,7 @@ function Workspace({
       : discount
         ? Math.round((subtotal * branch.discount) / 100)
         : 0,
-    fee = Math.round(((subtotal - off) * Math.round(branch.tax*100)) / 10000),
+    fee = Math.round(((subtotal - off) * Math.round(branch.tax * 100)) / 10000),
     due = (subtotal - off + fee) / 100
   const amount = method === 'Cash' ? 0 : Number(other),
     change = (Math.round(Number(cash) * 100) + Math.round(amount * 100) - Math.round(due * 100)) / 100
@@ -318,8 +318,11 @@ function Workspace({
     return ok
   }
   const review = () => {
-    const invalid=document.querySelector<HTMLInputElement>('.cartLine input:invalid')
-    if(invalid){invalid.reportValidity();return}
+    const invalid = document.querySelector<HTMLInputElement>('.cartLine input:invalid')
+    if (invalid) {
+      invalid.reportValidity()
+      return
+    }
     if (pending || staleBill || !lines.length) return
     bills.toggle(false)
     if (!shift) {
@@ -350,7 +353,7 @@ function Workspace({
       if (e.key === 'F2') {
         e.preventDefault()
         bills.toggle(false)
-        requestAnimationFrame(()=>focus.current?.focus())
+        requestAnimationFrame(() => focus.current?.focus())
       }
       if (e.key === 'F8' || e.key === 'F9') {
         e.preventDefault()
@@ -360,7 +363,7 @@ function Workspace({
     window.addEventListener('keydown', hot)
     return () => window.removeEventListener('keydown', hot)
   })
-  function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string,fromSearch=true) {
+  function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string, fromSearch = true) {
     if (pending || data.blocked?.includes(i.item_no) || i.active === false || i.rx !== !!approval) return
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
     if (line && approval) return
@@ -377,7 +380,7 @@ function Workspace({
         ? lines.map((l) => (l === line ? { ...l, qty: l.qty + qty } : l)).filter((l) => l.qty > 0)
         : [...lines, { item: i.id, name: i.name, price: i.price, qty, approval }],
     )
-    if(!fromSearch)return
+    if (!fromSearch) return
     search('')
     if (!window.matchMedia('(pointer: coarse)').matches) focus.current?.focus()
     else focus.current?.blur()
@@ -496,7 +499,7 @@ function Workspace({
                   <strong>{l.name}</strong>
                   <small>
                     {item?.item_no && item.item_no + ' · '}
-                    {l.qty} × LKR {money(l.price)} {item?.unit&&' · '+t(item.unit)}
+                    {l.qty} × LKR {money(l.price)} {item?.unit && ' · ' + t(item.unit)}
                   </small>
                   {data.billing && branch.discount > 0 && (
                     <label className="check">
@@ -517,7 +520,7 @@ function Workspace({
                         <button
                           aria-label="Decrease"
                           disabled={!!pending || staleBill}
-                          onClick={() => add(item, -step,undefined,false)}
+                          onClick={() => add(item, -step, undefined, false)}
                         >
                           <Minus size={15} />
                         </button>
@@ -528,7 +531,7 @@ function Workspace({
                           step={step}
                           max={item.service ? undefined : item.stock}
                           disabled={!!pending || staleBill}
-                          change={(n) => add(item, n - l.qty,undefined,false)}
+                          change={(n) => add(item, n - l.qty, undefined, false)}
                         />
                       ) : (
                         l.qty
@@ -537,7 +540,7 @@ function Workspace({
                         <button
                           disabled={!!pending || staleBill}
                           aria-label="Increase"
-                          onClick={() => add(item, step,undefined,false)}
+                          onClick={() => add(item, step, undefined, false)}
                         >
                           <Plus size={15} />
                         </button>
@@ -896,7 +899,11 @@ function Workspace({
               }}
             >
               <h2>LKR {money(due)}</h2>
-              {!!bills.waiting.length&&<p className="medicine-note">{t('Excluded from total')} · {bills.waiting.map(v=>v.name).join(', ')}</p>}
+              {!!bills.waiting.length && (
+                <p className="medicine-note">
+                  {t('Excluded from total')} · {bills.waiting.map((v) => v.name).join(', ')}
+                </p>
+              )}
               <label>
                 {t('Payment method')}
                 <select
@@ -1001,7 +1008,9 @@ function Workspace({
                 <span>LKR {money(Math.abs(change))}</span>
               </h2>
               {warning && <p>{t(warning)}</p>}
-              <Button disabled={change < -0.001||(!pending&&!!staleBill)}>{t(pending ? 'Retry' : 'Complete sale')}</Button>
+              <Button disabled={change < -0.001 || (!pending && !!staleBill)}>
+                {t(pending ? 'Retry' : 'Complete sale')}
+              </Button>
             </form>
           )}
           {['receipt', 'copy'].includes(mode) && sale && (

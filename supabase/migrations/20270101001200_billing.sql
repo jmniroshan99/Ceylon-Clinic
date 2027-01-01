@@ -266,8 +266,16 @@ select jsonb_build_object('centres',(select coalesce(jsonb_agg(summary order by 
 'team',case when r='Admin' then (select jsonb_agg(m) from clinic.member m where branch=b and role<>'Patient') end)
 $$;
 create or replace function clinic.report(b uuid,x jsonb) returns jsonb language sql stable as $$
-with dates as (select (x->>'from')::date f,(x->>'to')::date t)
+with dates as (select (x->>'from')::date f,(x->>'to')::date t),
+daily as (
+ select clinic.day(s.at) as dt,s.actor,s.total as billed,0::numeric as returned,1 as bill from clinic.sale s,dates where s.branch=b and clinic.day(s.at) between f and t
+ union all select clinic.day(s.reversed),s.actor,0,s.total,0 from clinic.sale s,dates where s.branch=b and clinic.day(s.reversed) between f and t
+ union all select clinic.day(j.decided),j.actor,0,j.amount,0 from clinic.journal j,dates where j.branch=b and j.accepted and kind='Partial refund' and clinic.day(j.decided) between f and t
+)
 select jsonb_build_object(
+'Revenue',(select jsonb_agg(q) from (select granularity as "Period",date_trunc(granularity,dt::timestamp)::date as "Date",sum(bill) as "Receipts",sum(billed) as "Total",sum(returned) as "Refunded",sum(billed-returned) as "Net receipts" from daily cross join (values ('day'),('week'),('month')) periods(granularity) group by 1,2 order by 1,2 desc) q),
+'Cashier performance',(select jsonb_agg(q) from (select m.label as "Cashier",sum(bill) as "Receipts",sum(billed) as "Total",sum(returned) as "Refunded",sum(billed-returned) as "Net receipts" from daily join clinic.member m on m.branch=b and m.uid=daily.actor group by daily.actor,m.label) q),
+'Outstanding credit',(select jsonb_agg(q) from (select label as "Customer",credit_limit as "Credit limit",clinic.debt(b,id) as "Outstanding" from clinic.buyer where branch=b and clinic.debt(b,id)>0) q),
 'Shifts',(select jsonb_agg(q) from (select s.opened,s.closed,s.actor,s.float,s.counted,s.float+clinic.drawer(b,s.id)+coalesce(sum(p.cash) filter(where p.reversed is null),0) expected,s.counted-s.float-clinic.drawer(b,s.id)-coalesce(sum(p.cash) filter(where p.reversed is null),0) variance from clinic.shift s left join clinic.sale p on p.branch=s.branch and p.shift=s.id cross join dates where s.branch=b and clinic.day(s.opened) between f and t group by s.branch,s.id) q),
 'Cash journal',(select jsonb_agg(q) from (select at,kind,amount,actor,accepted,decided,approved_by from clinic.journal,dates where branch=b and clinic.day(at) between f and t) q),
 'Payments',(select jsonb_agg(q) from (select num,at,actor,method,cash,other,credit,total,reversed from clinic.sale,dates where branch=b and (clinic.day(at) between f and t or clinic.day(reversed) between f and t) order by at desc) q),

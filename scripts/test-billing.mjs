@@ -123,6 +123,12 @@ try {
   await deny('cashier', 'refund', { id: cash.id })
   await ok('cashier', 'close', { counted: 582 })
   assert.equal((await stock()).closed[0].counted, 582)
+  const reports=await ok('admin','report',{from:'2000-01-01',to:'2099-01-01'})
+  assert.equal(reports['Outstanding credit'][0].Outstanding,151)
+  assert.ok(reports['Cashier performance'].some(c=>c.Cashier==='Amal Perera'&&c.Refunded===20))
+  assert.ok(reports.Revenue.some(row=>row.Period==='month'))
+  const summary=await ok('owner','overview',{from:'2000-01-01',to:'2099-01-01'})
+  assert.equal(summary.centres[0].breakdown['Debit card'],100)
   assert.ok(Object.values((await db.query(billingVerify)).rows[0]).every(Boolean))
   console.log(
     'Billing, requests, held bill isolation, revisions, split tender, credit, journal, service charges and permissions passed',

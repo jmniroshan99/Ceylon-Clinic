@@ -484,7 +484,11 @@ function App() {
               'At checkout use F2 to search, Enter to scan, and F8 to review payment. Select Print receipt to print.',
             )}
           </p>
-          {page==='pos'&&<p>F4 · {t('Hold bill')} / F6 · {t('Customer')} / F9 · {t('Payment')} / F10 · {t('Print receipt')}</p>}
+          {page === 'pos' && (
+            <p>
+              F4 · {t('Hold bill')} / F6 · {t('Customer')} / F9 · {t('Payment')} / F10 · {t('Print receipt')}
+            </p>
+          )}
           <p>{t('Use synthetic data only. For access or recovery, contact your centre administrator.')}</p>
         </Modal>
       )}

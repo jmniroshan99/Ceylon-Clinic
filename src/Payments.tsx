@@ -122,8 +122,16 @@ export function TillSummary({ data, uid, run }: Ledger) {
               #{v.num} · {time(v.at)} · {t(paymentStatus(v))} · {money(v.total)}
             </small>
           ))}
-          {!!data.attempts?.length&&<details><summary>{t('Recent attempts')}</summary>
-           {data.attempts.map((v,i)=><small key={i}>{date(v.at)} · {time(v.at)} · {t(v.status)} · {v.entity?.slice(0,8)}</small>)}</details>}
+          {!!data.attempts?.length && (
+            <details>
+              <summary>{t('Recent attempts')}</summary>
+              {data.attempts.map((v, i) => (
+                <small key={i}>
+                  {date(v.at)} · {time(v.at)} · {t(v.status)} · {v.entity?.slice(0, 8)}
+                </small>
+              ))}
+            </details>
+          )}
           {requests.map((q) => (
             <small key={q.id}>
               {q.number} · {q.name} · {t(q.kind === 'review' ? 'Request review' : 'Request stock')}

@@ -88,7 +88,9 @@ export function TillSearch({
     : items
   const products = hits.filter(
     (i) =>
-      !filter ||i.item_no===q.toUpperCase()||i.barcode===q||
+      !filter ||
+      i.item_no === q.toUpperCase() ||
+      i.barcode === q ||
       (filter === 'Favourites'
         ? favorites.includes(i.id)
         : filter === 'Recent' || filter === 'Frequent'

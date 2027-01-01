@@ -45,8 +45,11 @@ export function useBills(
     holdKey.current = crypto.randomUUID()
   }
   async function hold() {
-    const invalid=document.querySelector<HTMLInputElement>('.cartLine input:invalid')
-    if(invalid){invalid.reportValidity();return}
+    const invalid = document.querySelector<HTMLInputElement>('.cartLine input:invalid')
+    if (invalid) {
+      invalid.reportValidity()
+      return
+    }
     if (locked || busy.current || !(lines.length + waiting.length) || !data.billing) return
     busy.current = true
     try {
@@ -307,7 +310,17 @@ export function BillFrame({
   )
 }
 
-export function Requests({ data, run, go,route }: {route:(v:string)=>void; data: Stock; run: Run; go: (s: string) => void }) {
+export function Requests({
+  data,
+  run,
+  go,
+  route,
+}: {
+  route: (v: string) => void
+  data: Stock
+  run: Run
+  go: (s: string) => void
+}) {
   const open = data.requests?.filter((v) => !v.completed) || []
   if (!open.length) return null
   return (
@@ -325,7 +338,14 @@ export function Requests({ data, run, go,route }: {route:(v:string)=>void; data:
             </small>
           </div>
           <div className="till-tools">
-            {v.kind==='stock'&&<Button variant="outline" onClick={()=>route((v.item?'All items':'Medicine catalogue')+':'+v.number)}>{t('Review product')}</Button>}
+            {v.kind === 'stock' && (
+              <Button
+                variant="outline"
+                onClick={() => route((v.item ? 'All items' : 'Medicine catalogue') + ':' + v.number)}
+              >
+                {t('Review product')}
+              </Button>
+            )}
             {v.kind === 'review' && (
               <Button variant="outline" onClick={() => go('dispense')}>
                 {t('Prescriptions')}
@@ -371,7 +391,9 @@ export function Quantity({
         set(input.value)
         if (input.value && input.validity.valid) change(Number(input.value))
       }}
-      onBlur={e=>{if(!e.currentTarget.validity.valid)e.currentTarget.reportValidity()}}
+      onBlur={(e) => {
+        if (!e.currentTarget.validity.valid) e.currentTarget.reportValidity()
+      }}
     />
   )
 }
