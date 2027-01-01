@@ -1,19 +1,105 @@
-.till-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;grid-column:1/-1}
-.till-tools>*{max-width:100%;min-width:0;width:auto}
-.till-summary{background:white;border:1px solid var(--line);border-radius:12px;padding:12px 18px;overflow-wrap:anywhere}
-.till-summary .two{margin-top:14px}
-summary{cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0}
-.till-description .star{float:right;color:var(--mid);padding:6px}
-.star[aria-pressed=true]{color:#ae6700}
-.till-bill .counter,.mobile-cart .counter{gap:4px}
-.counter input{width:74px;padding:6px;text-align:center}
-.waiting{background:#fff7eb;padding:12px;border-radius:12px;overflow-wrap:anywhere}
-.till-item>.till-tools{border-top:1px solid var(--line);padding-top:10px}
-.till-register .till-tools{margin-top:8px}
-.cash-keys .btn{flex:1 1 74px}
-.till-tools .btn,.till-search .btn,.till-bill .btn,.mobile-cart .btn{white-space:normal;overflow-wrap:anywhere}
-.modal:has(.mobile-cart){width:100%;height:100dvh;max-height:none;border-radius:0;overflow-y:auto;align-content:start}
-.mobile-cart>h2:first-child{display:none}
-.mobile-cart>*{min-width:0}
-.permissions{display:flex;gap:12px;flex-wrap:wrap}
-@media(max-width:540px){.till-tools .btn{flex-grow:1}.till-summary{padding:8px 12px}.till-tags .tag{white-space:normal}.till-actions{max-width:100%;flex-wrap:wrap}.counter button{min-width:32px}}
+.till-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1/-1;
+}
+.till-tools > * {
+  max-width: 100%;
+  min-width: 0;
+  width: auto;
+}
+.till-summary {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 18px;
+  overflow-wrap: anywhere;
+}
+.till-summary .two {
+  margin-top: 14px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 6px 0;
+}
+.till-description .star {
+  float: right;
+  color: var(--mid);
+  padding: 6px;
+}
+.star[aria-pressed='true'] {
+  color: #ae6700;
+}
+.till-bill .counter,
+.mobile-cart .counter {
+  gap: 4px;
+}
+.counter input {
+  width: 74px;
+  padding: 6px;
+  text-align: center;
+}
+.waiting {
+  background: #fff7eb;
+  padding: 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.till-item > .till-tools {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.till-register .till-tools {
+  margin-top: 8px;
+}
+.cash-keys .btn {
+  flex: 1 1 74px;
+}
+.till-tools .btn,
+.till-search .btn,
+.till-bill .btn,
+.mobile-cart .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.modal:has(.mobile-cart) {
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.mobile-cart > h2:first-child {
+  display: none;
+}
+.mobile-cart > * {
+  min-width: 0;
+}
+.permissions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  .till-tools .btn {
+    flex-grow: 1;
+  }
+  .till-summary {
+    padding: 8px 12px;
+  }
+  .till-tags .tag {
+    white-space: normal;
+  }
+  .till-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .counter button {
+    min-width: 32px;
+  }
+}

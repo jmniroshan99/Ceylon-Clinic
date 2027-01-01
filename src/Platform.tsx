@@ -1,4 +1,4 @@
-import {BillingSettings,RegisterControls,Plan,Breakdown} from './Access'
+import { BillingSettings, RegisterControls, Plan, Breakdown } from './Access'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -669,7 +669,7 @@ export default function Platform({ branch, role, page, run, go }: Props) {
           return (
             <>
               <Heading title="Settings" />
-              {branch.billing&&<BillingSettings branch={branch.id} run={run}/>} 
+              {branch.billing && <BillingSettings branch={branch.id} run={run} />}
               <section className="panel">
                 <Form
                   fields={[
@@ -746,14 +746,14 @@ export default function Platform({ branch, role, page, run, go }: Props) {
                   </div>
                 ))}
               </section>
-              {branch.billing&&<BillingSettings branch={branch.id} run={run} team/>}
+              {branch.billing && <BillingSettings branch={branch.id} run={run} team />}
             </>
           )
         if (page === 'sites')
           return (
             <>
               <Heading title="Deployments" sub="Deployments and user activity are tracked separately." />
-              {rows[0]?.plan&&<RegisterControls run={run}/>}
+              {rows[0]?.plan && <RegisterControls run={run} />}
               <div className="panel">
                 <Form
                   fields={[
@@ -903,10 +903,10 @@ export default function Platform({ branch, role, page, run, go }: Props) {
                     ? date(focus.last_activity) + ' ' + time(focus.last_activity)
                     : t('Unknown')}
                 </p>
-                <Breakdown centre={focus}/>
+                <Breakdown centre={focus} />
                 {owner && (
                   <>
-                    {focus.plan&&<Plan centre={focus} run={run}/>}
+                    {focus.plan && <Plan centre={focus} run={run} />}
                     <Form
                       fields={[
                         [

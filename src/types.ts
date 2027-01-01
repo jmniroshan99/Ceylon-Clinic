@@ -1,8 +1,8 @@
 export type Role = 'Super Admin' | 'Admin' | 'Cashier' | 'Receptionist' | 'Doctor' | 'Pharmacist' | 'Patient'
 export interface Branch {
-  billing?:boolean
-  denied?:string[]
-  take_payment?:boolean
+  billing?: boolean
+  denied?: string[]
+  take_payment?: boolean
   inventory_access?: {
     sellAdmin?: boolean
     sellPharmacy?: boolean
@@ -27,10 +27,10 @@ export interface Session {
   branches: Branch[]
 }
 export interface Centre extends Branch {
- plan?:string
- credit_feature?:boolean
- breakdown?:Record<string,number>
- outstanding?:number
+  plan?: string
+  credit_feature?: boolean
+  breakdown?: Record<string, number>
+  outstanding?: number
   organisation: string
   active: boolean
   staff: number
@@ -109,16 +109,23 @@ export interface Line {
   name: string
   price: number
   qty: number
-  discount?:boolean
-  discountAmount?:number
-  unit?:string
+  discount?: boolean
+  discountAmount?: number
+  unit?: string
   approval?: string
 }
 export interface Sale {
-  credit?:number
-  balance?:number
-  returned?:number
-  receipt_info?:{cashier:string;customer?:string;invoice:string;address:string;footer:string;header:string}
+  credit?: number
+  balance?: number
+  returned?: number
+  receipt_info?: {
+    cashier: string
+    customer?: string
+    invoice: string
+    address: string
+    footer: string
+    header: string
+  }
   actor?: string
   id: string
   num: number
@@ -193,21 +200,36 @@ export interface StockDocument {
   payload: DocumentData
   reversal?: string
 }
-export type Waiting={number:string;name:string;kind:'stock'|'review'}
-export type Draft={id:string;changed:string;revision:number;contents:{lines:Line[];waiting:Waiting[];buyer?:string;discount:boolean;ticket?:string}}
-export type Entry={id:string;actor:string;at:string;kind:string;shift:string;sale?:string;amount:number;reason:string;accepted:boolean|null}
+export type Waiting = { number: string; name: string; kind: 'stock' | 'review' }
+export type Draft = {
+  id: string
+  changed: string
+  revision: number
+  contents: { lines: Line[]; waiting: Waiting[]; buyer?: string; discount: boolean; ticket?: string }
+}
+export type Entry = {
+  id: string
+  actor: string
+  at: string
+  kind: string
+  shift: string
+  sale?: string
+  amount: number
+  reason: string
+  accepted: boolean | null
+}
 export interface Stock {
-  billing?:boolean
-  logo?:string
-  drafts:Draft[]
-  requests:(Waiting & {id:string;at:string;completed?:string;actor:string;item?:string})[]
-  methods:string[]
-  blocked:string[]
-  reasons:Record<string,string[]>
-  buyers:{id:string;label:string;cap:number;debt:number}[]
-  tickets:{visit:string;token:number;item:string;at:string}[]
-  closed:{id:string;float:number;counted:number;closed:string;opened:string}[]
-  journal:Entry[]
+  billing?: boolean
+  logo?: string
+  drafts: Draft[]
+  requests: (Waiting & { id: string; at: string; completed?: string; actor: string; item?: string })[]
+  methods: string[]
+  blocked: string[]
+  reasons: Record<string, string[]>
+  buyers: { id: string; label: string; cap: number; debt: number }[]
+  tickets: { visit: string; token: number; item: string; at: string }[]
+  closed: { id: string; float: number; counted: number; closed: string; opened: string }[]
+  journal: Entry[]
   inventory_version?: number
   inventory_sales?: Pick<Sale, 'id' | 'at' | 'reduction' | 'lines' | 'reversed'>[]
   movements: Movement[]
@@ -261,8 +283,8 @@ export interface Rx {
   superseded: boolean
 }
 export interface Care {
-  services?:{id:string;name:string;price:number}[]
-  extras?:{visit:string;diagnosis:string;lab:string;service:string;sale:string}[]
+  services?: { id: string; name: string; price: number }[]
+  extras?: { visit: string; diagnosis: string; lab: string; service: string; sale: string }[]
   people: Person[]
   visits: Visit[]
   doctors: { id: string; name: string }[]
