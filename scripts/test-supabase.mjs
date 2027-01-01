@@ -5,7 +5,7 @@ import pg from 'pg'
 import { config, reset } from './database.mjs'
 import { installer } from './supabase-setup.mjs'
 import { medicineParts } from './medicines.mjs'
-import {installInventory,verifyInventory} from './inventory.mjs'
+import { installInventory, verifyInventory } from './inventory.mjs'
 import { checkProject, projectSettings } from './supabase-config.mjs'
 
 const env = {
@@ -37,7 +37,7 @@ try {
   await assert.rejects(db.query(sql), /already exists/)
   await db.query('rollback')
   const [first, last] = medicineParts()
-  await assert.rejects(db.query(installInventory),/Complete 04/)
+  await assert.rejects(db.query(installInventory), /Complete 04/)
   assert.ok(Buffer.byteLength(sql) < 850000)
   await assert.rejects(db.query(last), /Run 04-medicines.sql first/)
   await assert.rejects(db.query(first.replace('M018518', 'X018518')), /Incomplete medicine data/)

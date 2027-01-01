@@ -30,6 +30,7 @@ export interface Tables {
     tax: number
     warning: number | null
     next_number: number | null
+    inventory_access: unknown
   }
   challenge: {
     id: string

@@ -25,7 +25,7 @@ await ok('admin', 'supplier', { name: 'Test supplies' })
 const supplier = (await ok('admin', 'stock')).suppliers[0].id
 await ok('pharmacy', 'order', { supplier, description: 'Synthetic' })
 const purchase = (await ok('pharmacy', 'stock')).orders[0].id
-await ok('admin','approve_order',{id:purchase})
+await ok('admin', 'approve_order', { id: purchase })
 const sample = {
   name: 'Sterile pad',
   barcode: '2000',
@@ -69,9 +69,15 @@ assert.equal(byLot('Expired').qty, 10)
 await ok('pharmacy', 'transfer', { id: byLot('First').id, dest: lake, reason: 'Restock', qty: 3 })
 assert.equal((await ok('pharmacy', 'stock', {}, lake)).items[0].stock, 3)
 await ok('pharmacy', 'recall', { id: byLot('Last').id })
-assert.ok((await call(db,'pharmacy','adjust',b,{id:byLot('First').id,qty:-2,reason:'Count'})).error)
-const adjustment=await ok('pharmacy','document',{kind:'Adjustment',state:'Pending',payload:{batch:byLot('First').id,expected:5,qty:-2,reason:'Count'}})
-await ok('admin','approve_document',{id:adjustment.id})
+assert.ok(
+  (await call(db, 'pharmacy', 'adjust', b, { id: byLot('First').id, qty: -2, reason: 'Count' })).error,
+)
+const adjustment = await ok('pharmacy', 'document', {
+  kind: 'Adjustment',
+  state: 'Pending',
+  payload: { batch: byLot('First').id, expected: 5, qty: -2, reason: 'Count' },
+})
+await ok('admin', 'approve_document', { id: adjustment.id })
 assert.equal((await get()).items.find((v) => v.id === item).stock, 3)
 await ok('cashier', 'close', { counted: 108.9 })
 const a = await ok('reception', 'register', { name: 'Demo patient' })

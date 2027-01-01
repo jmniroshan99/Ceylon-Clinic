@@ -14,8 +14,8 @@ import {
 import { useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
-import { Inventory,Monitor } from './Inventory'
-import {matchesItem} from './stockMath'
+import { Inventory, Monitor } from './Inventory'
+import { matchesItem } from './stockMath'
 import { Medicines, recallUrl, type Selection } from './Medicines'
 import type { Input, Stock, Sale, Line, Props, Item } from './types'
 const batchFields: Field[] = [
@@ -91,11 +91,20 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
   )
 }
 function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pick<Props, 'branch' | 'run'>) {
-  const [paper,size]=useState(localStorage.getItem('receipt-size')||'80mm')
+  const [paper, size] = useState(localStorage.getItem('receipt-size') || '80mm')
   return (
     <>
-      <select aria-label={t('Receipt size')} value={paper} onChange={e=>{size(e.target.value);localStorage.setItem('receipt-size',e.target.value)}}>
-        {['58mm','80mm','A4'].map(v=><option key={v}>{v}</option>)}
+      <select
+        aria-label={t('Receipt size')}
+        value={paper}
+        onChange={(e) => {
+          size(e.target.value)
+          localStorage.setItem('receipt-size', e.target.value)
+        }}
+      >
+        {['58mm', '80mm', 'A4'].map((v) => (
+          <option key={v}>{v}</option>
+        ))}
       </select>
       <article id="receipt" className="receipt" data-paper={paper}>
         <h2>{branch.name}</h2>
@@ -144,15 +153,16 @@ function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pi
   )
 }
 export default function Trade(props: Props) {
- if(props.role==='Super Admin')return <Monitor run={props.run}/>
- return <BranchTrade key={props.branch.id} {...props}/>
+  if (props.role === 'Super Admin') return <Monitor run={props.run} />
+  return <BranchTrade key={props.branch.id} {...props} />
 }
 function BranchTrade(props: Props) {
   const query = useData<Stock>('stock', props.branch.id)
   return <Load query={query}>{(data) => <Workspace {...props} data={data} />}</Load>
 }
 function Workspace({ data, branch, run, role, page, session, go }: Props & { data: Stock }) {
-  const [target,route]=useState(''),[selling,unit]=useState<Record<string,number>>({})
+  const [target, route] = useState(''),
+    [selling, unit] = useState<Record<string, number>>({})
   const [catalogue, browse] = useState(data.batches?.length === 0)
   const [selection, pick] = useState<Selection>()
   const medicine = selection?.medicine
@@ -173,10 +183,9 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
     shift = data.shifts[0]
   const pharmacy = role === 'Pharmacist',
     admin = role === 'Admin'
-  const approveRefund=(id:string)=>admin&&data.sales.find(v=>v.id===id)?.actor!==session.uid
+  const approveRefund = (id: string) => admin && data.sales.find((v) => v.id === id)?.actor !== session.uid
   const name = (id: string) => data.items.find((i) => i.id === id)?.name
-  const matches = (i: Item) =>
-    matchesItem(i,q) && i.active!==false
+  const matches = (i: Item) => matchesItem(i, q) && i.active !== false
   const items = data.items.filter(matches)
   const subtotal = lines.reduce((s, l) => s + Math.round(l.price * 100) * l.qty, 0),
     off = discount ? Math.round((subtotal * branch.discount) / 100) : 0,
@@ -189,15 +198,19 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
       data.sales.filter((s) => s.shift === shift.id && !s.reversed).reduce((n, s) => n + s.cash, 0)
     : 0
   const close = () => {
-    key.current=crypto.randomUUID()
+    key.current = crypto.randomUUID()
     show('')
     pick(undefined)
     warn('')
     focus.current?.focus()
   }
   const save = async (op: string, x: Input) => {
-    const ok = await run(op, {...x,inventory_request:key.current})
-    if (ok) {key.current=crypto.randomUUID();close(); if(op==='receive')route('Batch management')}
+    const ok = await run(op, { ...x, inventory_request: key.current })
+    if (ok) {
+      key.current = crypto.randomUUID()
+      close()
+      if (op === 'receive') route('Batch management')
+    }
     return ok
   }
   const review = () => {
@@ -225,7 +238,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
     window.addEventListener('keydown', hot)
     return () => window.removeEventListener('keydown', hot)
   })
-  function add(i: Item, qty = selling[i.id] || (i.sealed?i.strip*i.box:1), approval?: string) {
+  function add(i: Item, qty = selling[i.id] || (i.sealed ? i.strip * i.box : 1), approval?: string) {
     if (pending) return
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
     if (line && approval) return
@@ -316,8 +329,19 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                 onChange={(e) => search(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
-                    const exact = items.filter(a=> !a.rx && (a.barcode===q||a.item_no===q.trim().toUpperCase()))
-                    const i = exact.length===1?exact[0]:!exact.length && items.length===1 && !items[0].rx && /^\d+$/.test(q)&& Number(items[0].item_no?.split('-')[1])===Number(q)?items[0]:null
+                    const exact = items.filter(
+                      (a) => !a.rx && (a.barcode === q || a.item_no === q.trim().toUpperCase()),
+                    )
+                    const i =
+                      exact.length === 1
+                        ? exact[0]
+                        : !exact.length &&
+                            items.length === 1 &&
+                            !items[0].rx &&
+                            /^\d+$/.test(q) &&
+                            Number(items[0].item_no?.split('-')[1]) === Number(q)
+                          ? items[0]
+                          : null
                     if (i) add(i)
                     else warn('Check barcode or prescription approval')
                   }
@@ -345,26 +369,42 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                 .filter((i) => !i.rx)
                 .map((i) => (
                   <div className="sale-option" key={i.id}>
-                  <button
-                    className="product" 
-                    disabled={(!i.service && !i.stock) || !!pending}
-                    key={i.id}
-                    onClick={() => add(i)}
-                  >
-                    <span className="row">
-                      <Package size={19} />
-                      <small>{i.service ? t('Service') : i.stock + ' ' + t('in stock')}</small>
-                    </span>
-                    <strong>{i.name}</strong>
-                    <small>
-                      {i.strength} {i.form} · {i.item_no&&i.item_no!==i.barcode?i.item_no+' · ':''}{i.barcode}
-                    </small>
-                    <b>LKR {money(i.price*(selling[i.id]||(i.sealed?i.box*i.strip:1)))}</b>
-                  </button>
-                  {i.box*i.strip>1&&<select disabled={i.sealed} aria-label={i.item_no+' '+t('Selling unit')} value={selling[i.id]||(i.sealed?i.strip*i.box:1)} onChange={e=>unit({...selling,[i.id]:+e.target.value})}>
-                  <option value="1">{t(i.unit)}</option>
-                  {i.strip>1&&i.box>1&&<option value={i.strip}>{t('Strip')} × {i.strip}</option>}
-                  <option value={i.box*i.strip}>{t('Box')} × {i.strip*i.box}</option></select>}
+                    <button
+                      className="product"
+                      disabled={(!i.service && !i.stock) || !!pending}
+                      key={i.id}
+                      onClick={() => add(i)}
+                    >
+                      <span className="row">
+                        <Package size={19} />
+                        <small>{i.service ? t('Service') : i.stock + ' ' + t('in stock')}</small>
+                      </span>
+                      <strong>{i.name}</strong>
+                      <small>
+                        {i.strength} {i.form} ·{' '}
+                        {i.item_no && i.item_no !== i.barcode ? i.item_no + ' · ' : ''}
+                        {i.barcode}
+                      </small>
+                      <b>LKR {money(i.price * (selling[i.id] || (i.sealed ? i.box * i.strip : 1)))}</b>
+                    </button>
+                    {i.box * i.strip > 1 && (
+                      <select
+                        disabled={i.sealed}
+                        aria-label={i.item_no + ' ' + t('Selling unit')}
+                        value={selling[i.id] || (i.sealed ? i.strip * i.box : 1)}
+                        onChange={(e) => unit({ ...selling, [i.id]: +e.target.value })}
+                      >
+                        <option value="1">{t(i.unit)}</option>
+                        {i.strip > 1 && i.box > 1 && (
+                          <option value={i.strip}>
+                            {t('Strip')} × {i.strip}
+                          </option>
+                        )}
+                        <option value={i.box * i.strip}>
+                          {t('Box')} × {i.strip * i.box}
+                        </option>
+                      </select>
+                    )}
                   </div>
                 ))}
             </div>
@@ -388,7 +428,10 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                         onClick={() =>
                           add(
                             data.items.find((i) => i.id === l.item)!,
-                            -(data.items.find(v=>v.id===l.item)?.sealed ? (data.items.find(v=>v.id===l.item)!.box*data.items.find(v=>v.id===l.item)!.strip) : 1),
+                            -(data.items.find((v) => v.id === l.item)?.sealed
+                              ? data.items.find((v) => v.id === l.item)!.box *
+                                data.items.find((v) => v.id === l.item)!.strip
+                              : 1),
                           )
                         }
                       >
@@ -400,7 +443,12 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                       <button
                         disabled={!!pending}
                         aria-label="Increase"
-                        onClick={() => add(data.items.find((i) => i.id === l.item)!,data.items.find(v=>v.id===l.item)?.sealed?undefined:1)}
+                        onClick={() =>
+                          add(
+                            data.items.find((i) => i.id === l.item)!,
+                            data.items.find((v) => v.id === l.item)?.sealed ? undefined : 1,
+                          )
+                        }
                       >
                         <Plus size={15} />
                       </button>
@@ -492,10 +540,26 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
             ))}
         </section>
       )}
-      {page==='stock'&&data.inventory_version&&<Inventory props={{branch,run,role,page,session,go}} data={data} initial={target} onBrowse={()=>route('')} receive={entry=>{pick(entry);show('receive')}} manage={id=>{select(id);show('batch')}}/>}
+      {page === 'stock' && data.inventory_version && (
+        <Inventory
+          props={{ branch, run, role, page, session, go }}
+          data={data}
+          initial={target}
+          onBrowse={() => route('')}
+          receive={(entry) => {
+            pick(entry)
+            show('receive')
+          }}
+          manage={(id) => {
+            select(id)
+            show('batch')
+          }}
+        />
+      )}
       {page === 'stock' && !data.inventory_version && (
         <section className="panel stack">
-          <p className="medicine-note">{t('Run 06-inventory.sql to activate item management.')}</p><div className="medicine-switch">
+          <p className="medicine-note">{t('Run 06-inventory.sql to activate item management.')}</p>
+          <div className="medicine-switch">
             <button aria-pressed={!catalogue} onClick={() => browse(false)}>
               {t('Branch stock')} · {data.batches.length}
             </button>
@@ -606,10 +670,30 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
             />
             {data.orders.map((s) => (
               <div className="row list" key={s.id}>
-                <div><b>{s.code} · {data.suppliers.find(v=>v.id===s.supplier)?.name}</b>
-                <p>{s.description} · {t(s.received?'Received':s.approved_by?'Approved':'Pending')}</p>
-                {s.lines?.map((l,n)=><small key={n}>{name(l.item)} × {l.qty}</small>)}</div>
-                {admin&&data.inventory_version&&!s.received&&!s.approved_by&&<Button variant="outline" onClick={()=>{if(window.confirm(t('Approve')+' '+s.code+'?'))void run('approve_order',{id:s.id})}}>{t('Approve')}</Button>}
+                <div>
+                  <b>
+                    {s.code} · {data.suppliers.find((v) => v.id === s.supplier)?.name}
+                  </b>
+                  <p>
+                    {s.description} · {t(s.received ? 'Received' : s.approved_by ? 'Approved' : 'Pending')}
+                  </p>
+                  {s.lines?.map((l, n) => (
+                    <small key={n}>
+                      {name(l.item)} × {l.qty}
+                    </small>
+                  ))}
+                </div>
+                {admin && data.inventory_version && !s.received && !s.approved_by && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (window.confirm(t('Approve') + ' ' + s.code + '?'))
+                        void run('approve_order', { id: s.id })
+                    }}
+                  >
+                    {t('Approve')}
+                  </Button>
+                )}
               </div>
             ))}
           </section>
@@ -738,7 +822,9 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
               fields={[
                 [
                   'confirm',
-                  approveRefund(selected) ? 'Confirm full reversal and quarantine' : 'Confirm full refund request',
+                  approveRefund(selected)
+                    ? 'Confirm full reversal and quarantine'
+                    : 'Confirm full refund request',
                   'checkbox',
                 ],
               ]}
@@ -787,7 +873,9 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                   [
                     'purchase',
                     'Purchase order',
-                    data.orders.filter((p) => !p.received && (!data.inventory_version||p.approved_by)).map((p) => [p.id, p.description]),
+                    data.orders
+                      .filter((p) => !p.received && (!data.inventory_version || p.approved_by))
+                      .map((p) => [p.id, p.description]),
                     '',
                     true,
                   ],
@@ -843,14 +931,16 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
               <p>
                 {name(chosen.item)} · {chosen.lot} · {chosen.qty}
               </p>
-              {!data.inventory_version&&<Form
-                fields={[
-                  ['qty', 'Adjustment (+ or −)', 'number'],
-                  ['reason', 'Reason'],
-                ]}
-                save={(x) => save('adjust', { ...x, id: selected })}
-                submit="Adjust stock"
-              />}
+              {!data.inventory_version && (
+                <Form
+                  fields={[
+                    ['qty', 'Adjustment (+ or −)', 'number'],
+                    ['reason', 'Reason'],
+                  ]}
+                  save={(x) => save('adjust', { ...x, id: selected })}
+                  submit="Adjust stock"
+                />
+              )}
               <Form
                 fields={[
                   [

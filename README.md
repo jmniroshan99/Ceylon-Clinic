@@ -12,6 +12,8 @@ A trilingual Sri Lankan clinic and pharmacy pilot. Run it with the supplied fict
 
 See the [Sri Lanka medicine catalogue](docs/MEDICINES.md) for source dates, stock receipt checks and the one-time Supabase upgrade.
 
+For permanent item numbers, batch receipts, stock counts, purchasing, barcode labels and reporting, follow the [inventory upgrade and branch guide](docs/INVENTORY.md). Existing dashboard installations with the completed medicine catalogue need only files 06 and 07.
+
 Use Node 24.19.0, npm and PostgreSQL 17 or 18 with the PostgreSQL bin directory on PATH. Run as an ordinary user. The local profile needs no Docker, cloud login, card, external SMS, email or existing database credentials.
 
 ```sh

@@ -15,7 +15,7 @@ npm ci
 npm run supabase:setup
 ```
 
-The setup command creates an ignored .env.local only if it is missing and generates three SQL files under .local/supabase. It does not change any hosted database. It can be run again to regenerate the files.
+The setup command creates an ignored .env.local only if it is missing and generates seven SQL files under .local/supabase. It writes local files only, including a fresh owner template. For the [inventory upgrade](INVENTORY.md) alone, run `npm run inventory` to generate only 06 and 07.
 
 ## 2. Install the database once
 

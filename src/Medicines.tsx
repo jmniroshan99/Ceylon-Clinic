@@ -4,11 +4,11 @@ import { ExternalLink, ChevronDown, Plus } from 'lucide-react'
 import { Button, Find, Tag } from './ui'
 import { t } from './i18n'
 import { date } from './api'
-import type {Item} from './types'
+import type { Item } from './types'
 import registerUrl from './nmra.generated.json?url'
 
 export interface Medicine {
-  number:string
+  number: string
   rows: number[]
   reg: string
   generic: string
@@ -48,7 +48,19 @@ async function loadRegister(): Promise<Register> {
   if (!data.entries?.length || !data.snapshot) throw Error()
   return data
 }
-export function Medicines({ receive, add, items=[], inspect, initial='' }: { receive?: (selection: Selection) => void;add?:(selection:Selection)=>void;items?:Item[];inspect?:(i:Item)=>void;initial?:string }) {
+export function Medicines({
+  receive,
+  add,
+  items = [],
+  inspect,
+  initial = '',
+}: {
+  receive?: (selection: Selection) => void
+  add?: (selection: Selection) => void
+  items?: Item[]
+  inspect?: (i: Item) => void
+  initial?: string
+}) {
   const { data, isError, refetch } = useQuery({
     queryKey: ['nmra', registerUrl],
     queryFn: loadRegister,
@@ -61,7 +73,7 @@ export function Medicines({ receive, add, items=[], inspect, initial='' }: { rec
     () =>
       data?.entries.map((m) => ({
         m,
-        text: [m.number,m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
+        text: [m.number, m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
           .map(normalize)
           .join(' '),
       })) ?? [],
@@ -150,7 +162,7 @@ export function Medicines({ receive, add, items=[], inspect, initial='' }: { rec
           <div>
             {results.slice(start, start + size).map(({ m }) => {
               const id = data.snapshot + ':' + m.rows[0]
-              const linked=items.filter(i=>i.nmra_id===id)
+              const linked = items.filter((i) => i.nmra_id === id)
               return (
                 <div className="medicine-row" key={id}>
                   <details>
@@ -169,8 +181,12 @@ export function Medicines({ receive, add, items=[], inspect, initial='' }: { rec
                       </span>
                       <span>
                         {m.reg}
-                        {inspect&&!linked.length&&<small>{t('Stock')} · 0</small>}
-                        {linked.map(i=><small key={i.id}>{i.item_no} · {i.stock} {t(i.unit)} · {i.rack} {i.shelf}</small>)}
+                        {inspect && !linked.length && <small>{t('Stock')} · 0</small>}
+                        {linked.map((i) => (
+                          <small key={i.id}>
+                            {i.item_no} · {i.stock} {t(i.unit)} · {i.rack} {i.shelf}
+                          </small>
+                        ))}
                         <small>
                           {t('Schedule')} {m.schedule || '—'}
                         </small>
@@ -204,14 +220,24 @@ export function Medicines({ receive, add, items=[], inspect, initial='' }: { rec
                     <Tag tone="amber">{t('Review only')}</Tag>
                   ) : (
                     <div className="catalogue-actions">
-                    {inspect&&linked.map(i=><button key={i.id} className="link" onClick={()=>inspect(i)}>{t('Details')} · {i.item_no}</button>)}
-                    {add && <Button variant="outline" onClick={()=>add({id,medicine:m})}>{t(linked.length?'Add variant':'Add to inventory')}</Button>}
-                    {receive && (
-                      <Button variant="outline" onClick={() => receive({ id, medicine: m })}>
-                        <Plus size={15} />
-                        {t('Receive')}
-                      </Button>
-                    )}</div>
+                      {inspect &&
+                        linked.map((i) => (
+                          <button key={i.id} className="link" onClick={() => inspect(i)}>
+                            {t('Details')} · {i.item_no}
+                          </button>
+                        ))}
+                      {add && (
+                        <Button variant="outline" onClick={() => add({ id, medicine: m })}>
+                          {t(linked.length ? 'Add variant' : 'Add to inventory')}
+                        </Button>
+                      )}
+                      {receive && (
+                        <Button variant="outline" onClick={() => receive({ id, medicine: m })}>
+                          <Plus size={15} />
+                          {t('Receive')}
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </div>
               )

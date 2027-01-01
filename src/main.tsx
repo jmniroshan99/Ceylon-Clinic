@@ -104,8 +104,8 @@ function App() {
       session?.branches[0])
   const role = branch?.role ?? 'Patient'
   const pages = navigation[role].filter((p) => branch?.mode !== 'Clinic' || !['stock', 'orders'].includes(p))
-  if(role==='Admin'&&branch?.inventory_access?.sellAdmin)pages.push('pos')
-  if(role==='Pharmacist'&&branch?.inventory_access?.sellPharmacy)pages.push('pos','sales')
+  if (role === 'Admin' && branch?.inventory_access?.sellAdmin) pages.push('pos')
+  if (role === 'Pharmacist' && branch?.inventory_access?.sellPharmacy) pages.push('pos', 'sales')
   const requested = (root === 'platform' ? slug : path) as Page
   const page = pages.includes(requested) ? requested : pages[0]
   const base = branch?.id ? '/c/' + branch.slug : '/platform'
@@ -208,7 +208,7 @@ function App() {
       setNotice('')
       const result = await rpc<T>(op, b, x)
       if (epoch.current !== current) return
-      if (!['print', 'export', 'search','invoice_file','platform_stock'].includes(op)) {
+      if (!['print', 'export', 'search', 'invoice_file', 'platform_stock'].includes(op)) {
         if (op === 'settings') {
           const fresh = await rpc<Session>('session')
           if (epoch.current !== current) return
