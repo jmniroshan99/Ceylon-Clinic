@@ -1,4 +1,8 @@
 .inventory {min-width:0}
+@media print{
+ #print-area.receipt[data-paper="58mm"]{max-width:50mm;font-size:8pt}
+ #print-area.receipt[data-paper="A4"]{max-width:190mm}
+}
 .inventory .panel {min-width:0}
 .stock-tabs,.inventory-tools,.stock-quick,.stock-table th button,.catalogue-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .stock-tabs {background:#f1f5f8;border-radius:10px;padding:4px;gap:4px}

@@ -126,7 +126,8 @@ begin
  perform clinic.require(r in ('Admin','Pharmacist','Super Admin') and cat<>'SRV' and jsonb_typeof(meta)='object');
  if k is not null then
    select * into strict i from clinic.item where branch=b and id=k and not service for update;
-   perform clinic.require(r<>'Pharmacist' or (x->>'price')::numeric=i.price,'Admin sets prices');
+   perform clinic.require(r<>'Pharmacist' or ((x->>'price')::numeric=i.price and nullif(x->>'ceiling','')::numeric is not distinct from i.ceiling),'Admin sets prices');
+   cat:=i.category;
    linked:=i.nmra_id;
  else linked:=nullif(x->>'nmra_id','');end if;
  label:=trim(x->>'name');
@@ -140,6 +141,10 @@ begin
    coalesce((x->>'minimum')::int,10)<=coalesce((x->>'reorder')::int,20)
    and coalesce(nullif(x->>'maximum','')::int,2147483647)>=coalesce((x->>'reorder')::int,20),'Check product details');
  perform clinic.require(coalesce((x->>'strip')::int,1)::bigint*coalesce((x->>'box')::int,1)<=2147483647);
+ if coalesce((x->>'sealed')::boolean,false) then
+   perform clinic.require(not exists(select from clinic.batch where branch=b and item=k
+      and qty%(coalesce((x->>'strip')::int,1)*coalesce((x->>'box')::int,1))<>0),'Sealed pack');
+ end if;
  if cat='MED' then perform clinic.require(length(trim(x->>'strength'))>0,'Check strength');end if;
  if k is null then
    insert into clinic.item(branch,barcode,name,category,nmra_id,price,rx)
@@ -334,10 +339,17 @@ begin
  end if;
  perform set_config('clinic.document','',true);
  perform set_config('clinic.transfer','',true);
- if op in ('product','document','approve_document','reject_document','reverse_grn','approve_order') then
+ if op='adjust' then
+   raise exception 'Use Stock adjustments and request approval';
+ elsif op in ('product','document','approve_document','reject_document','reverse_grn','approve_order') then
    perform clinic.require(m<>'Clinic');
    result:=clinic.inventory(op,b,x,r,u);
  elsif op='order' and r in ('Admin','Pharmacist') then
+   perform clinic.require(length(trim(x->>'description'))>0 and jsonb_typeof(coalesce(x->'lines','[]'))='array');
+   for line in select value from jsonb_array_elements(x->'lines') loop
+     perform clinic.require((line->>'qty')::int>0 and exists(select from clinic.item
+       where branch=b and id=(line->>'item')::uuid and active and not service),'Check product details');
+   end loop;
    insert into clinic.po(branch,supplier,description,lines) values(b,(x->>'supplier')::uuid,x->>'description',coalesce(x->'lines','[]')) returning id into k;
    result:=jsonb_build_object('id',k);
  else
@@ -346,7 +358,7 @@ begin
        select * into strict i from clinic.item where branch=b and id=(line->>'item')::uuid;
        perform clinic.require(i.active and (not i.sealed or (line->>'qty')::int%(i.strip*i.box)=0),'Inactive item or sealed pack');
      end loop;
-   elsif op in ('transfer','adjust','recall') and r='Pharmacist' then
+   elsif op in ('transfer','recall') and r='Pharmacist' then
      select * into strict a from clinic.batch where branch=b and id=k;
      select * into strict i from clinic.item where branch=b and id=a.item;
      perform clinic.require(op='recall' or (i.active and (not i.sealed or (x->>'qty')::int%(i.strip*i.box)=0)),'Inactive item or sealed pack');
@@ -426,6 +438,7 @@ begin
  elsif op='product' and r='Super Admin' and active_now and m<>'Clinic' then
    outcome:=jsonb_build_object('id',clinic.save_product(b,x,r));
  elsif op='export' and r in ('Pharmacist','Super Admin') then outcome:='{}';
+ elsif op='print' and r='Super Admin' then outcome:='{}';
  elsif op='overview' and r in ('Admin','Super Admin') then outcome:=clinic.overview(b,x,r);
  elsif op='export' and b is not null and r='Admin' then outcome:='{}';
  elsif op='print' and b is not null and r in ('Doctor','Patient','Pharmacist','Cashier','Admin') then outcome:='{}';

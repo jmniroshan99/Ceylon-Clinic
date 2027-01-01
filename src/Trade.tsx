@@ -91,9 +91,13 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
   )
 }
 function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pick<Props, 'branch' | 'run'>) {
+  const [paper,size]=useState(localStorage.getItem('receipt-size')||'80mm')
   return (
     <>
-      <article id="receipt" className="receipt">
+      <select aria-label={t('Receipt size')} value={paper} onChange={e=>{size(e.target.value);localStorage.setItem('receipt-size',e.target.value)}}>
+        {['58mm','80mm','A4'].map(v=><option key={v}>{v}</option>)}
+      </select>
+      <article id="receipt" className="receipt" data-paper={paper}>
         <h2>{branch.name}</h2>
         <strong>
           {t('Receipt')} #{sale.num} {copy && t('COPY')} {sale.reversed && t('Reversed')}
@@ -835,14 +839,14 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
               <p>
                 {name(chosen.item)} · {chosen.lot} · {chosen.qty}
               </p>
-              <Form
+              {!data.inventory_version&&<Form
                 fields={[
                   ['qty', 'Adjustment (+ or −)', 'number'],
                   ['reason', 'Reason'],
                 ]}
                 save={(x) => save('adjust', { ...x, id: selected })}
                 submit="Adjust stock"
-              />
+              />}
               <Form
                 fields={[
                   [
