@@ -81,6 +81,44 @@ const visits = (await ok('spare', 'care')).visits
 assert.equal(visits.length, 1)
 assert.ok((await call(db, 'second', 'visit', b, { id: visits[0].id, status: 'Cancelled' })).error)
 await ok('spare', 'visit', { id: visits[0].id, status: 'Cancelled' })
+const register = (await db.query('select * from clinic.nmra_medicine')).rows
+assert.equal(register.length, 6647)
+assert.equal(register.filter((m) => m.flags.length).length, 188)
+assert.equal(new Set(register.flatMap((m) => m.source_rows)).size, 6653)
+const med = register.find((m) => m.reg_no === 'M014248')
+const shipment = {
+  ...sample,
+  barcode: 'REFERENCE-TEST',
+  lot: 'Synthetic',
+  expiry: '2040-01-01',
+  purchase: null,
+  nmra_id: med.id,
+  generic: med.generic,
+  name: med.brand + ' · ' + med.reg_no,
+  strength: '500 mg',
+  form: med.form,
+  rx: true,
+}
+const rejected = async (patch, who = 'pharmacy') => {
+  const out = await call(db, who, 'receive', b, { items: [{ ...shipment, ...patch }] })
+  assert.ok(out.error)
+  return out.error
+}
+await rejected({}, 'admin')
+assert.equal(await rejected({ rx: false }), 'Prescription check required')
+assert.equal(await rejected({ form: 'Wrong' }), 'Catalogue conflict')
+assert.equal(
+  await rejected({ nmra_id: register.find((m) => m.flags.includes('brand')).id }),
+  'Registration needs review',
+)
+assert.equal(await rejected({ nmra_id: 'missing' }), 'Registration needs review')
+assert.ok(!(await get()).items.some((i) => i.barcode === shipment.barcode))
+const newBatch = await ok('pharmacy', 'receive', { items: [shipment] })
+assert.equal((await get()).items.find((i) => i.barcode === shipment.barcode).nmra_id, med.id)
+assert.equal(await rejected({ lot: 'second', strength: 'other' }), 'Catalogue conflict')
+await ok('pharmacy', 'transfer', { id: newBatch.id, dest: lake, reason: 'Restock', qty: 2 })
+assert.equal((await ok('pharmacy', 'stock', {}, lake)).items.find((i) => i.nmra_id === med.id).stock, 2)
+console.log('NMRA totals, pharmacist checks, reference integrity and transfer passed')
 await db.end()
 console.log(
   'Site mapping, FEFO, purchasing, splitting, transfers, counts, recall, linking and booking passed',

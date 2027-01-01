@@ -10,6 +10,8 @@ A trilingual Sri Lankan clinic and pharmacy pilot. Run it with the supplied fict
 
 ## Start the pilot
 
+See the [Sri Lanka medicine catalogue](docs/MEDICINES.md) for source dates, stock receipt checks and the one-time Supabase upgrade.
+
 Use Node 24.19.0, npm and PostgreSQL 17 or 18 with the PostgreSQL bin directory on PATH. Run as an ordinary user. The local profile needs no Docker, cloud login, card, external SMS, email or existing database credentials.
 
 ```sh

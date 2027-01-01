@@ -30,6 +30,7 @@ const c = await db.connect()
 await c.query('set role authenticated')
 for (const sql of [
   'select * from clinic.member',
+  'select * from clinic.nmra_medicine',
   'delete from clinic.event',
   'select * from storage.objects',
 ])

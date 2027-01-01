@@ -1,5 +1,7 @@
 # Connect Ceylon Clinic to Supabase
 
+Already installed the pilot before the medicine register was added? Follow the [one-time medicine upgrade](MEDICINES.md#existing-supabase-project).
+
 Use a fresh **Free** project and synthetic accounts. The browser needs only a Project URL and a publishable key. Keep database passwords, service-role keys, secret keys, access tokens and MFA codes out of chat, Git and frontend build variables.
 
 ## 1. Create the project

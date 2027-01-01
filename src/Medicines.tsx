@@ -31,6 +31,7 @@ interface Register {
 export type Selection = { id: string; medicine: Medicine }
 export const recallUrl =
   'https://www.nmra.gov.lk/announcements/public-safty-notifications-medicines-recall-and-revocation-database-since-2020'
+export const priceUrl = 'https://www.nmra.gov.lk/pages/price-controls'
 const reasons = {
   brand: 'Brand conflicts with other entries',
   registration: 'Check registration number',
@@ -94,6 +95,9 @@ export function Medicines({ receive }: { receive?: (selection: Selection) => voi
         <div className="flex gap-4 flex-wrap">
           <a className="link" href={data.url} target="_blank" rel="noreferrer">
             {t('Source file')} <ExternalLink size={14} />
+          </a>
+          <a className="link" href={priceUrl} target="_blank" rel="noreferrer">
+            {t('Price ceiling')} <ExternalLink size={14} />
           </a>
           <a className="link" href={recallUrl} target="_blank" rel="noreferrer">
             {t('Check recalls')} <ExternalLink size={14} />
