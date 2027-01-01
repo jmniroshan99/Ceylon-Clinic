@@ -19,6 +19,7 @@ return {name:'synthetic-logins',async configureServer(server){
    if(op==='login'&&['owner','admin','cashier','pharmacy','patient','doctor','reception','other','newadmin','spare','second','till2'].includes(x.name)){
     const key=randomUUID();sessions.set(key,x.name);return send({data:key})
    }
+   if(op==='queue')return send({data:(await db.query('select public.waiting_room($1) q',[x.slug])).rows[0].q})
    if(op==='public')return send({data:(await db.query('select public.centre_info($1,$2) as info',[x.slug,x.hostname])).rows[0].info})
    const user=sessions.get(token)
    if(!user)return send({error:'Sign in again'})

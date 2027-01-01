@@ -21,5 +21,5 @@ values(b,gen_random_uuid(),md5('cashier')::uuid,s,d*10+j,now()-d*interval '1 day
 end loop;end loop;
 update clinic.branch set next_number=141 where id=b;
 insert into clinic.schedule values(b,md5('doctor')::uuid,now(),now()+interval '30 days');
-insert into clinic.visit(branch,person,doctor,at,token) select b,id,md5('doctor')::uuid,now()-row_number() over()*interval '15 minutes',row_number() over() from clinic.person;
+insert into clinic.visit(branch,person,doctor,at,token) select b,id,md5('doctor')::uuid,((clinic.day()+time '09:00') at time zone 'Asia/Colombo')+row_number() over()*interval '15 minutes',row_number() over() from clinic.person;
 end$$;

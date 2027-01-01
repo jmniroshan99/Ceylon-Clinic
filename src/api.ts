@@ -18,7 +18,7 @@ export async function rpc<T>(op:string,b:string|null=null,x:Input={}):Promise<T>
  if(op==='login')token=value.data
  }else{
  if(!supa)throw Error('Configure Supabase to sign in')
- if(op==='public'){const {data}=await supa.rpc('centre_info',x);return data}
+ if(op==='public'||op==='queue'){const {data}=await supa.rpc(op==='public'?'centre_info':'waiting_room',x);return data}
  const {data,error}=await supa.rpc('clinic_rpc',{op,b,x})
  if(error)throw Error('Session or connection unavailable')
  value=data
