@@ -126,6 +126,8 @@ declare
 begin
  perform clinic.require(r in ('Admin','Pharmacist','Super Admin') and cat<>'SRV' and jsonb_typeof(meta)='object');
  perform clinic.require(coalesce(nullif(meta->>'lead','')::numeric,0)>=0 and
+   coalesce(nullif(meta->>'warning','')::int,90) between 1 and 3650 and
+   coalesce(nullif(meta->>'critical','')::int,30) between 1 and coalesce(nullif(meta->>'warning','')::int,(select warning from clinic.branch where id=b)) and
    coalesce(nullif(meta->>'tax','')::numeric,0) between 0 and 100 and
    coalesce(nullif(meta->>'discount','')::numeric,0) between 0 and 100 and
    coalesce(nullif(meta->>'supplierDiscount','')::numeric,0) between 0 and 100,'Check product details');
@@ -194,6 +196,7 @@ begin
    select * into strict src from clinic.item where branch=transfer_id::uuid and id=(x->>'id')::uuid;
  end if;
  if i.id is null then
+   perform clinic.require(src.id is not null or nullif(x->>'ceiling','') is null or (x->>'ceiling_checked')::boolean,'Verify the price ceiling');
    insert into clinic.item(branch,barcode,name,generic,strength,form,price,ceiling,rx,reorder,nmra_id,
      item_no,category,unit,strip,box,sealed)
    values(b,x->>'barcode',x->>'name',x->>'generic',x->>'strength',x->>'form',(x->>'price')::numeric,
@@ -426,9 +429,9 @@ create function clinic.platform_stock(x jsonb) returns jsonb language sql stable
  ), costs as (
  select a.branch,a.item,sum(a.cost*a.qty) filter(where state='Available' and expiry>=clinic.day()) as value,
  sum(a.cost*a.qty) filter(where expiry<clinic.day()) expired,
- sum(a.cost*a.qty) filter(where expiry between clinic.day() and clinic.day()+d.warning) expiring,
+ sum(a.cost*a.qty) filter(where state='Available' and expiry between clinic.day() and clinic.day()+coalesce(nullif(product.details->>'warning','')::int,d.warning)) expiring,
  sum(a.qty) filter(where state='Quarantine') held
- from clinic.batch a join clinic.branch d on d.id=a.branch group by a.branch,a.item
+ from clinic.batch a join clinic.branch d on d.id=a.branch join clinic.item product on product.branch=a.branch and product.id=a.item group by a.branch,a.item
  )
  select coalesce(jsonb_agg(jsonb_build_object('branch',d.name,'branch_id',d.id,'district',d.district,'organisation',o.name,
    'number',i.item_no,'_item',i.id,'category',i.category,'name',i.name,'supplier',s.name,'stock',clinic.available(i.branch,i.id),
@@ -473,6 +476,16 @@ begin
    if b is not null and x ? 'id' then
      select to_jsonb(i)||jsonb_build_object('stock',clinic.available(i.branch,i.id)) into strict outcome
        from item i where i.branch=b and i.id=(x->>'id')::uuid and not i.service;
+   elsif x->>'view'='Purchase orders' then
+     select coalesce(jsonb_agg(jsonb_build_object('branch',d.name,'district',d.district,'organisation',o.name,
+       'supplier',s.name,'category',i.category,'number',i.item_no,'name',i.name,'Units',l->>'qty',
+       'Reference',p.code,'Status',case when p.received then 'Received' when p.approved_by is not null then 'Approved' else 'Pending' end,
+       'Date',to_char(p.at at time zone 'Asia/Colombo','DD/MM/YYYY HH24:MI')) order by p.at desc),'[]') into outcome
+     from po p join supplier s on s.branch=p.branch and s.id=p.supplier
+     join branch d on d.id=p.branch join org o on o.id=d.org
+     left join lateral jsonb_array_elements(p.lines) l on true
+     left join item i on i.branch=p.branch and i.id=(l->>'item')::uuid
+     where clinic.day(p.at) between (x->>'from')::date and (x->>'to')::date;
    elsif x->>'view'='movements' then
      select coalesce(jsonb_agg(jsonb_build_object('branch',d.name,'district',d.district,'organisation',o.name,
        'category',i.category,'supplier',s.name,'number',i.item_no,'name',i.name,'Batch',a.lot,
