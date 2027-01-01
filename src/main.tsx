@@ -62,7 +62,7 @@ const menu = {
 } as const
 type Page = keyof typeof menu
 const navigation: Record<Role, Page[]> = {
-  'Super Admin': ['overview', 'centres', 'sites', 'audit'],
+  'Super Admin': ['overview', 'centres', 'stock', 'sites', 'audit'],
   Admin: ['overview', 'team', 'stock', 'orders', 'sales', 'reports', 'audit', 'settings'],
   Pharmacist: ['dispense', 'stock', 'orders'],
   Cashier: ['pos', 'sales'],
@@ -206,7 +206,7 @@ function App() {
       setNotice('')
       const result = await rpc<T>(op, b, x)
       if (epoch.current !== current) return
-      if (!['print', 'export', 'search'].includes(op)) {
+      if (!['print', 'export', 'search','invoice_file'].includes(op)) {
         if (op === 'settings') {
           const fresh = await rpc<Session>('session')
           if (epoch.current !== current) return

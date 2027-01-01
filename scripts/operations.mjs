@@ -25,6 +25,7 @@ await ok('admin', 'supplier', { name: 'Test supplies' })
 const supplier = (await ok('admin', 'stock')).suppliers[0].id
 await ok('pharmacy', 'order', { supplier, description: 'Synthetic' })
 const purchase = (await ok('pharmacy', 'stock')).orders[0].id
+await ok('admin','approve_order',{id:purchase})
 const sample = {
   name: 'Sterile pad',
   barcode: '2000',

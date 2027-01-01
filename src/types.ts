@@ -51,6 +51,22 @@ export interface EventRow {
   fields: string[]
 }
 export interface Item {
+  item_no:string
+  category:string
+  active:boolean
+  unit:string
+  strip:number
+  box:number
+  sealed:boolean
+  minimum:number
+  maximum:number|null
+  replenish:number
+  details:Record<string,string>
+  rack?:string
+  shelf?:string
+  supplier?:string
+  ceiling?:number
+  nmra_id?:string
   id: string
   name: string
   barcode: string
@@ -64,6 +80,9 @@ export interface Item {
   stock: number
 }
 export interface Batch {
+  made?:string
+  received_at?:string
+  purchase?:string
   id: string
   item: string
   lot: string
@@ -95,11 +114,23 @@ export interface Sale {
   reversed: string
   shift: string
 }
+export interface Movement {at:string;batch:string;qty:number;before_qty:number;after_qty:number;reference:string;actor:string;approved_by?:string;reason:string;sale?:string}
+export interface GoodsLine {item:string;lot:string;expiry:string;made:string;boxes:number;strips:number;pieces:number;bonus:number;discount:number;amount:number;checked:boolean;unit:string;box:number;strip:number;price:number}
+export interface DocumentData {
+  supplier?:string;invoice?:string;invoice_date?:string;received_date?:string;purchase?:string;method?:string;paid?:number;total?:number;outstanding?:number;attachment?:string;attached?:boolean;lines?:GoodsLine[];
+  batch?:string;reason?:string;qty?:number;expected?:number
+}
+export interface StockDocument {id:string; code:string;kind:string;state:string;at:string;actor:string;approved_by?:string;payload:DocumentData;reversal?:string}
 export interface Stock {
+  inventory_version?:number
+  movements:Movement[]
+  documents:StockDocument[]
+  changes:{at:string;item:string;old_price:number;new_price:number;actor:string}[]
+  staff:Record<string,string>
   items: Item[]
   batches: Batch[]
   suppliers: { name: string; id: string }[]
-  orders: { description: string; id: string; received: boolean }[]
+  orders: { description: string; id: string; received: boolean; code:string;supplier:string;approved_by?:string;lines?:{item:string;qty:number}[] }[]
   approvals: { id: string; qty: number; item: string; token: number }[]
   sales: Sale[]
   shifts: { id: string; float: number }[]

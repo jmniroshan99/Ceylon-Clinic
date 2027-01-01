@@ -12,9 +12,10 @@ export function prepareMedicines() {
     'rows reg generic brand form pack container manufacturer country agent registered schedule kind dossier flags'.split(
       ' ',
     )
-  const entries = records.map((r) => {
+  // Match the initial database backfill. Preserve these codes for future releases.
+  const entries = records.map((r,index) => {
     assert.equal(r.length, fields.length)
-    return Object.fromEntries(fields.map((key, i) => [key, r[i]]))
+    return {...Object.fromEntries(fields.map((key, i) => [key, r[i]])),number:'MED-'+String(index+1).padStart(6,'0')}
   })
   assert.equal(new Set(entries.flatMap((e) => e.rows)).size, meta.sourceRows)
   const data = JSON.stringify({ ...meta, entries })

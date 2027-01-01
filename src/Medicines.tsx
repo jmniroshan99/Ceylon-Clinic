@@ -4,9 +4,11 @@ import { ExternalLink, ChevronDown, Plus } from 'lucide-react'
 import { Button, Find, Tag } from './ui'
 import { t } from './i18n'
 import { date } from './api'
+import type {Item} from './types'
 import registerUrl from './nmra.generated.json?url'
 
 export interface Medicine {
+  number:string
   rows: number[]
   reg: string
   generic: string
@@ -46,20 +48,20 @@ async function loadRegister(): Promise<Register> {
   if (!data.entries?.length || !data.snapshot) throw Error()
   return data
 }
-export function Medicines({ receive }: { receive?: (selection: Selection) => void }) {
+export function Medicines({ receive, add, items=[], initial='' }: { receive?: (selection: Selection) => void;add?:(selection:Selection)=>void;items?:Item[];initial?:string }) {
   const { data, isError, refetch } = useQuery({
     queryKey: ['nmra', registerUrl],
     queryFn: loadRegister,
     staleTime: Infinity,
   })
-  const [query, search] = useState('')
+  const [query, search] = useState(initial)
   const [filter, adjust] = useState('')
   const [page, go] = useState(0)
   const index = useMemo(
     () =>
       data?.entries.map((m) => ({
         m,
-        text: [m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
+        text: [m.number,m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
           .map(normalize)
           .join(' '),
       })) ?? [],
@@ -148,12 +150,14 @@ export function Medicines({ receive }: { receive?: (selection: Selection) => voi
           <div>
             {results.slice(start, start + size).map(({ m }) => {
               const id = data.snapshot + ':' + m.rows[0]
+              const linked=items.filter(i=>i.nmra_id===id)
               return (
                 <div className="medicine-row" key={id}>
                   <details>
                     <summary>
                       <ChevronDown size={16} />
                       <span>
+                        <b className="item-code">{m.number}</b>
                         <strong>
                           {m.flags.includes('brand') ? t('Check brand') : m.brand || t('Generic name')}
                         </strong>
@@ -165,6 +169,7 @@ export function Medicines({ receive }: { receive?: (selection: Selection) => voi
                       </span>
                       <span>
                         {m.reg}
+                        {linked.map(i=><small key={i.id}>{i.item_no} · {i.stock} {t(i.unit)} · {i.rack} {i.shelf}</small>)}
                         <small>
                           {t('Schedule')} {m.schedule || '—'}
                         </small>
@@ -197,12 +202,14 @@ export function Medicines({ receive }: { receive?: (selection: Selection) => voi
                   {m.flags.length ? (
                     <Tag tone="amber">{t('Review only')}</Tag>
                   ) : (
-                    receive && (
+                    <div className="catalogue-actions">
+                    {add && <Button variant="outline" onClick={()=>add({id,medicine:m})}>{t(linked.length?'Add variant':'Add to inventory')}</Button>}
+                    {receive && (
                       <Button variant="outline" onClick={() => receive({ id, medicine: m })}>
                         <Plus size={15} />
                         {t('Receive')}
                       </Button>
-                    )
+                    )}</div>
                   )}
                 </div>
               )
