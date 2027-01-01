@@ -891,13 +891,6 @@ tbody tr:hover {
   border-radius: 7px;
   background: #f1f5f8;
 }
-.receipt {
-  font-size: 13px;
-}
-.receipt .row {
-  border-bottom: 1px dashed var(--line);
-  padding: 9px 0;
-}
 .auth {
   min-height: 100vh;
   min-height: 100dvh;
@@ -1308,9 +1301,6 @@ tbody tr:hover {
   }
   #print-area button {
     display: none;
-  }
-  #print-area.receipt {
-    max-width: 72mm;
   }
   #print-area .scroll {
     overflow: visible;

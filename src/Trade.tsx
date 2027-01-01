@@ -1,5 +1,6 @@
+import { Receipt } from './Receipt'
 import { BillFrame, Quantity, Requests, useBills } from './Bills'
-import { TillSummary, Journal, ReceiptCode, entryTotal, SaleAction, paymentStatus } from './Payments'
+import { TillSummary, Journal, entryTotal, SaleAction, paymentStatus } from './Payments'
 import './billing.css'
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
@@ -16,7 +17,7 @@ import {
   Landmark,
 } from 'lucide-react'
 import { BusinessError, useData, money, date, time, day } from './api'
-import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
+import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, type Field } from './ui'
 import { t } from './i18n'
 import { Inventory, Monitor } from './Inventory'
 import { TillSearch } from './TillSearch'
@@ -98,102 +99,6 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
       ))}
       {!!rows.length && <Button onClick={() => receive(rows)}>{t('Receive stock')}</Button>}
     </div>
-  )
-}
-function Receipt({
-  sale,
-  copy,
-  branch,
-  run,
-  logo,
-}: { sale: Sale; copy: boolean; logo?: string } & Pick<Props, 'branch' | 'run'>) {
-  const [paper, size] = useState(localStorage.getItem('receipt-size') || '80mm')
-  return (
-    <>
-      <select
-        aria-label={t('Receipt size')}
-        value={paper}
-        onChange={(e) => {
-          size(e.target.value)
-          localStorage.setItem('receipt-size', e.target.value)
-        }}
-      >
-        {['58mm', '80mm', 'A4'].map((v) => (
-          <option key={v}>{v}</option>
-        ))}
-      </select>
-      <article id="receipt" className="receipt" data-paper={paper}>
-        {logo?.startsWith('data:image/png;base64,') && <img alt="" src={logo} width="52" />}
-        <h2>{branch.name}</h2>
-        {sale.receipt_info && (
-          <>
-            <p>{sale.receipt_info.address}</p>
-            <b>{sale.receipt_info.invoice}</b>
-            <p>
-              {t('Cashier')} · {sale.receipt_info.cashier}
-            </p>
-            <p>
-              {t('Customer')} · {sale.receipt_info.customer || t('Walk-in customer')}
-            </p>
-          </>
-        )}
-        <strong>
-          {t('Receipt')} #{sale.num} {copy && t('COPY')} {sale.reversed && t('Reversed')}
-        </strong>
-        <p>
-          {date(sale.at)} · {time(sale.at)}
-        </p>
-        {sale.lines.map((l, i) => (
-          <div className="row" key={i}>
-            <span>
-              {l.name}
-              <small>
-                {l.qty} {l.unit && t(l.unit)} × {money(l.price)}
-                {l.reserved && <strong> · {t('Reserved at payment. Pharmacist handover required.')}</strong>}
-              </small>
-            </span>
-            {money(l.qty * l.price)}
-          </div>
-        ))}
-        {[
-          ['Discount', sale.reduction],
-          ['Tax', sale.tax],
-          ['Total', sale.total],
-          ['Cash', sale.tendered],
-          [t(sale.method) + ' · ' + t('Recorded'), sale.other],
-          ['Change', sale.tendered - sale.cash],
-        ].map(([a, v], i) =>
-          i === 4 && !v ? null : (
-            <div className="row" key={i}>
-              <strong>{t(String(a))}</strong>LKR {money(+v)}
-            </div>
-          ),
-        )}
-        {!!sale.credit && (
-          <p>
-            {t('Customer credit')} · LKR {money(sale.credit)}
-          </p>
-        )}
-        {!!sale.returned && (
-          <p>
-            {t('Partial refund')} · LKR {money(sale.returned)}
-          </p>
-        )}
-        <p>{t(sale.receipt_info?.header || branch.header || 'Thank you for visiting')}</p>
-        <p>{sale.receipt_info?.footer}</p>
-        <ReceiptCode code={String(sale.num)} />
-      </article>
-      <Button
-        id="print-receipt"
-        onClick={async () => {
-          if (await run('print', { id: sale.id })) printBlock('receipt')
-        }}
-      >
-        <Printer size={17} />
-        {t('Print receipt')}
-      </Button>
-      <small>{t('Select Save as PDF in the print dialog to download.')}</small>
-    </>
   )
 }
 export default function Trade(props: Props) {

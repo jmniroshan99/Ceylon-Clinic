@@ -151,18 +151,3 @@ summary {
 .cartLine input:invalid {
   outline: 2px solid #b12b2b;
 }
-@media print {
-  #print-area.receipt[data-paper='58mm'] {
-    max-width: 50mm;
-  }
-  #print-area.receipt[data-paper='80mm'] {
-    max-width: 72mm;
-  }
-  #print-area.receipt[data-paper='A4'] {
-    max-width: 186mm;
-    width: 100%;
-  }
-  #print-area.receipt {
-    overflow-wrap: anywhere;
-  }
-}

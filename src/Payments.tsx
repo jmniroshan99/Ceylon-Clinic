@@ -1,18 +1,8 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { Button, Modal, Form, Tag, printBlock, type Field } from './ui'
 import { money, date, time, day } from './api'
 import { t } from './i18n'
 import type { Sale, Stock, Run } from './types'
-export function ReceiptCode({ code }: { code: string }) {
-  const ref = useRef<SVGSVGElement>(null)
-  useEffect(() => {
-    void import('jsbarcode').then(({ default: barcode }) => {
-      if (ref.current)
-        barcode(ref.current, code, { format: 'CODE128', height: 28, width: 2, displayValue: false })
-    })
-  }, [code])
-  return <svg ref={ref} style={{ maxWidth: '100%' }} />
-}
 type Ledger = { data: Stock; uid: string; run: Run }
 export const entryTotal = (data: Stock, id: string) =>
   data.journal
