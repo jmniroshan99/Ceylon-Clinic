@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import barcode from 'jsbarcode'
-import { Printer, CircleCheck } from 'lucide-react'
+import { Printer, CircleCheck, Mail, MessageCircle } from 'lucide-react'
 import { date, time, money } from './api'
 import { t } from './i18n'
 import { Button, printBlock } from './ui'
 import { paymentStatus } from './Payments'
 import type { Sale, Props } from './types'
+import { ReceiptShare, type Channel } from './ReceiptShare'
 import './receipt.css'
 
 function ReceiptCode({ code }: { code: string }) {
@@ -50,6 +51,7 @@ export function Receipt({
     const last = localStorage.getItem('receipt-size')
     return last && sizes.includes(last) ? last : 'A4'
   })
+  const [channel, setChannel] = useState<Channel>()
   const info = sale.receipt_info
   const balance = sale.balance ?? sale.credit ?? 0
   const status = paymentStatus({ ...sale, balance })
@@ -72,17 +74,46 @@ export function Receipt({
             </button>
           ))}
         </div>
-        <Button
-          id="print-receipt"
-          onClick={async () => {
-            if (await run('print', { id: sale.id })) printBlock('receipt')
-          }}
-        >
-          <Printer size={17} />
-          {t('Print receipt')}
-        </Button>
+        <div className="receipt-actions">
+          {(['WhatsApp', 'Gmail'] as const).map((kind) => (
+            <Button
+              key={kind}
+              variant="outline"
+              data-channel={kind}
+              aria-expanded={channel === kind}
+              onClick={async () => {
+                if (channel === kind) setChannel(undefined)
+                else if (await run('print', { id: sale.id, mode: kind })) setChannel(kind)
+              }}
+            >
+              {kind === 'WhatsApp' ? <MessageCircle size={17} /> : <Mail size={17} />}
+              {kind}
+            </Button>
+          ))}
+          <Button
+            id="print-receipt"
+            onClick={async () => {
+              if (await run('print', { id: sale.id })) printBlock('receipt')
+            }}
+          >
+            <Printer size={17} />
+            {t('Print receipt')}
+          </Button>
+        </div>
       </div>
-      <small>{t('Select Save as PDF in the print dialog to download.')}</small>
+      {channel ? (
+        <ReceiptShare
+          key={channel + sale.id}
+          channel={channel}
+          branch={branch.name}
+          sale={sale}
+          status={status}
+          copy={copy}
+          close={() => setChannel(undefined)}
+        />
+      ) : (
+        <small>{t('Select Save as PDF in the print dialog to download.')}</small>
+      )}
       <article id="receipt" className="receipt" data-paper={paper}>
         <div className="receipt-heading">
           <div className="receipt-brand">

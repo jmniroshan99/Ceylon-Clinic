@@ -40,6 +40,79 @@
   background: white;
   box-shadow: 0 1px 4px #18395026;
 }
+.receipt-actions,
+.share-files {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.receipt-actions .btn {
+  padding-inline: 11px;
+}
+.receipt-actions [data-channel='WhatsApp'] svg {
+  color: #108556;
+}
+.receipt-actions [data-channel='Gmail'] svg {
+  color: #b83f32;
+}
+.receipt-actions [aria-expanded='true'] {
+  border-color: #007d70;
+  background: #edfaf6;
+  color: #00695f;
+}
+.receipt-share {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #c4e3dd;
+  border-radius: 12px;
+  padding: 12px 16px 16px;
+  background: #f5fbfa;
+}
+.receipt-share .row button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+.share-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.share-summary {
+  white-space: pre-line;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  line-height: 1.65;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.share-summary::first-line {
+  font-weight: 650;
+}
+.share-fields label {
+  display: block;
+  font-size: 13px;
+  font-weight: 570;
+}
+.share-fields input {
+  margin-top: 5px;
+  background: white;
+  width: 100%;
+}
+.share-fields .btn {
+  margin-top: 10px;
+  width: 100%;
+}
+.receipt-share [role='alert'] {
+  color: #ac2828;
+}
+.receipt-share small {
+  color: #415c68;
+}
 .receipt-controls + small {
   margin-top: -7px;
 }
@@ -395,7 +468,23 @@
     max-width: 100%;
   }
 }
-@media screen and (max-width: 560px) {
+@media screen and (max-width: 740px) {
+  .receipt-actions .btn {
+    flex: 1 1 auto;
+  }
+  .receipt-actions #print-receipt {
+    padding-inline: 9px;
+  }
+  .receipt-controls {
+    position: static;
+  }
+  .receipt-share {
+    padding: 10px;
+  }
+  .share-files .btn {
+    flex: 1;
+  }
+
   .receipt-controls > * {
     width: 100%;
   }
