@@ -17,7 +17,8 @@ test('A waiting user can enter POS only after the branch admin assigns an active
   page: cashier,
   context,
 }) => {
-  await cashier.goto('/platform/stock')
+  test.setTimeout(45000) // First navigation can include Vite's cold dependency build.
+  await cashier.goto('/platform/stock', {waitUntil:'domcontentloaded'})
   await cashier.locator('aside select[aria-label="Pilot account"]').selectOption('spare')
   await expect(cashier.getByRole('heading', { name: 'No active branch' })).toBeVisible()
   await cashier.setViewportSize({ width: 360, height: 740 })
@@ -27,7 +28,7 @@ test('A waiting user can enter POS only after the branch admin assigns an active
   const admin = await context.newPage()
   await admin.goto('/c/lotus/team')
   await admin.getByLabel('Pilot account').selectOption('admin')
-  await admin.locator('form .btn').click()
+  await button(admin,'Update staff').click()
   await admin.locator('[name=email]').fill('spare@example.invalid')
   await admin.locator('[name=label]').fill('Test cashier')
   await admin.locator('[name=role]').selectOption('Cashier')
