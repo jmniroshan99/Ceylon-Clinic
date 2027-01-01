@@ -20,7 +20,8 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
   const q = query.trim()
   const lookup = useMedicineSearch(q, '', !target && q.length >= 2)
   const items = data.items.filter((i) => !i.service)
-  const received = saved && items.find(i => i.id === saved.item && i.active && !data.blocked.includes(i.item_no))
+  const received =
+    saved && items.find((i) => i.id === saved.item && i.active && !data.blocked.includes(i.item_no))
   const linked = new Set(items.map((i) => i.nmra_id))
   const hits = new Set(lookup.results.map(({ m }) => lookup.data?.snapshot + ':' + m.rows[0]))
   const existing = items.filter(
@@ -78,12 +79,18 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
               {t('Available units')} · {saved.stock}
             </p>
             {received && (
-              <Button onClick={() => {
-                pick({item:received})
-                setSaved(undefined)
-              }}>{t('Same product, new batch')}</Button>
+              <Button
+                onClick={() => {
+                  pick({ item: received })
+                  setSaved(undefined)
+                }}
+              >
+                {t('Same product, new batch')}
+              </Button>
             )}
-            <Button variant="outline" onClick={reset}>{t('Add another product')}</Button>
+            <Button variant="outline" onClick={reset}>
+              {t('Add another product')}
+            </Button>
             <Button variant="outline" onClick={close}>
               {t('Done')}
             </Button>
@@ -268,8 +275,14 @@ function BatchForm({
           </p>
         )}
         {(!item || item.rx) && <Tag tone="amber">{t('Pharmacist approval required for sale')}</Tag>}
-        {(defaults.unit || defaults.strength) && <small>{t('Check the suggested values against the label.')}</small>}
-        {previous && <small>{t('Last unit cost')} · LKR {money(previous.cost)} · {previous.reference} · {date(previous.at)}</small>}
+        {(defaults.unit || defaults.strength) && (
+          <small>{t('Check the suggested values against the label.')}</small>
+        )}
+        {previous && (
+          <small>
+            {t('Last unit cost')} · LKR {money(previous.cost)} · {previous.reference} · {date(previous.at)}
+          </small>
+        )}
       </div>
       <fieldset className="quick-fields" disabled={busy}>
         {med && (

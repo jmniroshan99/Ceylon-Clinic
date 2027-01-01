@@ -92,7 +92,9 @@ export function ProductForm({
       <div className="medicine-note">
         <b>{i?.item_no || med?.number || t('Automatic item number')}</b> ·{' '}
         {i?.name || med?.generic || t('Opening stock is zero')}
-        {(defaults.unit || defaults.strength) && <small>{t('Check the suggested values against the label.')}</small>}
+        {(defaults.unit || defaults.strength) && (
+          <small>{t('Check the suggested values against the label.')}</small>
+        )}
         {i && (
           <p>
             {i.barcode} · {t('Stock')} {i.stock} {t(i.unit)}

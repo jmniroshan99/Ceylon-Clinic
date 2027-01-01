@@ -1064,11 +1064,13 @@ function Workspace({
               )}
               <Form
                 fields={[
-                  ...batchFields.filter(
-                    ([key]) => !medicine || !['name', 'generic', 'form', 'rx'].includes(key),
-                  ).map((field): Field => medicine && field[0]==='strength'
-                    ? ['strength', 'Strength', 'text', catalogueDefaults(medicine).strength]
-                    : field),
+                  ...batchFields
+                    .filter(([key]) => !medicine || !['name', 'generic', 'form', 'rx'].includes(key))
+                    .map((field): Field =>
+                      medicine && field[0] === 'strength'
+                        ? ['strength', 'Strength', 'text', catalogueDefaults(medicine).strength]
+                        : field,
+                    ),
                   ['ceiling_checked', 'Verify the price ceiling', 'checkbox', false, true],
                   ...(medicine && ['I', 'IIA'].includes(medicine.schedule.replaceAll(' ', ''))
                     ? [['rx', 'Prescription only', 'checkbox', true, true] as Field]
