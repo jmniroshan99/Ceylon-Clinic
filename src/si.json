@@ -27,6 +27,7 @@
   "Point of sale": "විකුණුම් කවුළුව",
   "Receipts": "රිසිට්පත්",
   "Inventory": "තොග",
+  "Critical expiry days": "කල් ඉකුත්වීමේ අවදානම් දින",
   "Check quantity or sealed pack": "ප්‍රමාණය හෝ මුද්‍රා තැබූ ඇසුරුම පරීක්ෂා කරන්න",
   "Stock changed. Count again.": "තොගය වෙනස් වී ඇත. නැවත ගණන් කරන්න.",
   "Use Stock adjustments and request approval": "තොග ගැළපීම් හරහා අනුමැතිය ඉල්ලන්න",

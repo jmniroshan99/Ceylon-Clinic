@@ -51,6 +51,20 @@ try {
   assert.equal((await stock()).items.find((i) => i.id === a.id).item_no, a.item_no)
   await ok('admin', 'supplier', { name: 'Demo supplier' })
   const supplier = (await stock()).suppliers[0].id
+  const po = await ok('pharmacy', 'order', {
+    supplier,
+    description: 'Test approval',
+    lines: [{ item: a.id, qty: 500 }],
+  })
+  await deny('pharmacy', 'approve_order', { id: po.id })
+  await ok('admin', 'approve_order', { id: po.id })
+  const orders = await ok(
+    'owner',
+    'platform_stock',
+    { view: 'Purchase orders', from: '2020-01-01', to: '2040-01-01' },
+    null,
+  )
+  assert.ok(orders.some((v) => v.number === a.item_no && v.Status === 'Approved'))
   const line = {
     item: a.id,
     lot: 'BOX',
@@ -82,10 +96,16 @@ try {
     },
   }
   await deny('admin', 'document', doc)
-  const d = await ok('pharmacy', 'document', doc)
+  const attachment = 'data:image/png;base64,VEVTVA=='
+  const d = await ok('pharmacy', 'document', {
+    ...doc,
+    payload: { ...doc.payload, attachment, attached: true },
+  })
   assert.deepEqual(await ok('pharmacy', 'document', doc), d)
   const submit = { ...doc, id: d.id, state: 'Pending', inventory_request: randomUUID() }
   await ok('pharmacy', 'document', submit)
+  assert.equal((await ok('pharmacy', 'invoice_file', { id: d.id })).attachment, attachment)
+  await deny('cashier', 'invoice_file', { id: d.id })
   assert.equal((await stock()).items.find((i) => i.id === a.id).stock, 0)
   await ok('pharmacy', 'approve_document', { id: d.id })
   await deny('pharmacy', 'approve_document', { id: d.id })

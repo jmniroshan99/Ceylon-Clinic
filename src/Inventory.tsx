@@ -31,7 +31,7 @@ function Metrics({
 }) {
   const products = data.items.filter((i) => !i.service)
   const active = products.filter((i) => i.active)
-  const warnings = new Map(active.map(i=>[i.id,Number(i.details?.warning||warning)]))
+  const warnings = new Map(active.map((i) => [i.id, Number(i.details?.warning || warning)]))
   const eligible = data.batches.filter(
     (a) => a.state === 'Available' && daysLeft(a) >= 0 && warnings.has(a.item),
   )
@@ -43,7 +43,11 @@ function Metrics({
     ['Available units', active.reduce((n, i) => n + i.stock, 0), 'Batch management'],
     ['Low stock', active.filter((i) => i.stock && i.stock <= i.reorder).length, 'Low stock'],
     ['Out of stock', active.filter((i) => !i.stock).length, 'Out of stock'],
-    ['Expiring soon', eligible.filter((a) => a.qty && daysLeft(a) <= warnings.get(a.item)!).length, 'Expiring soon'],
+    [
+      'Expiring soon',
+      eligible.filter((a) => a.qty && daysLeft(a) <= warnings.get(a.item)!).length,
+      'Expiring soon',
+    ],
     ['Expired', data.batches.filter((a) => a.qty && daysLeft(a) < 0).length, 'Expired stock'],
     ...['Quarantine', 'Recalled'].map((s) => [
       s,
@@ -234,14 +238,18 @@ export function Inventory({
     return () => window.removeEventListener('keydown', hot)
   })
   const items = data.items.filter((i) => !i.service)
-  const byId=new Map(items.map(i=>[i.id,i]))
+  const byId = new Map(items.map((i) => [i.id, i]))
   const find = (id: string) => byId.get(id)!
   const selected = items.filter((i) => !cat || i.category === cat)
   const batches = data.batches.filter(
     (a) =>
-      (!cat||find(a.item).category===cat) &&
+      (!cat || find(a.item).category === cat) &&
       (tab === 'Expiring soon'
-        ? a.qty > 0 && find(a.item).active&&a.state==='Available'&&daysLeft(a) >= 0 && daysLeft(a) <= Number(find(a.item).details?.warning||branch.warning)
+        ? a.qty > 0 &&
+          find(a.item).active &&
+          a.state === 'Available' &&
+          daysLeft(a) >= 0 &&
+          daysLeft(a) <= Number(find(a.item).details?.warning || branch.warning)
         : tab === 'Expired stock'
           ? daysLeft(a) < 0 && a.qty > 0
           : ['Quarantine', 'Recalled'].includes(tab)
@@ -280,7 +288,7 @@ export function Inventory({
       Unit: i.unit,
       Cost: a.cost,
       Price: i.price,
-      Status: batchState(a,i),
+      Status: batchState(a, i),
     }
   })
   const actions = (row: Row) => {
@@ -366,7 +374,11 @@ export function Inventory({
               {a && (
                 <p>
                   {find(a.item).name} · {a.lot} · {d.payload.expected} →{' '}
-                  {d.kind === 'Count' ? d.payload.qty : (d.payload.expected || 0) + (['Return','Issue','Disposal'].includes(d.kind)?-1:1)*Number(d.payload.qty||0)}
+                  {d.kind === 'Count'
+                    ? d.payload.qty
+                    : (d.payload.expected || 0) +
+                      (['Return', 'Issue', 'Disposal'].includes(d.kind) ? -1 : 1) *
+                        Number(d.payload.qty || 0)}
                 </p>
               )}
               {d.payload.total != null && (
@@ -595,7 +607,7 @@ export function Inventory({
             .map((a) => (
               <div key={a.id} className="row">
                 <b>{a.lot}</b> {date(a.expiry)} · {a.qty} {t(item.unit)}
-                <Tag>{t(batchState(a,item))}</Tag>
+                <Tag>{t(batchState(a, item))}</Tag>
                 <small>
                   {t('Markup')} {a.cost ? ((item.price / a.cost - 1) * 100).toFixed(1) + '%' : '—'} ·{' '}
                   {t('Margin')} {((1 - a.cost / item.price) * 100).toFixed(1)}%
@@ -710,8 +722,8 @@ export function Monitor({ run }: { run: Run }) {
   const history = useData<Row[]>(
     'platform_stock',
     null,
-    { from, to, view: view==='Stock history'?'movements':view },
-    view === 'Stock history'||view==='Purchase orders',
+    { from, to, view: view === 'Stock history' ? 'movements' : view },
+    view === 'Stock history' || view === 'Purchase orders',
   )
   const centres = useData<{ centres: { id: string; name: string; active: boolean; mode: string }[] }>(
     'overview',
@@ -770,15 +782,21 @@ export function Monitor({ run }: { run: Run }) {
           ))}
         </div>
         <select aria-label={t('Report')} value={view} onChange={(e) => display(e.target.value)}>
-          {['All items', 'Fast moving', 'Slow moving', 'Non-moving', 'Review activity', 'Stock history','Purchase orders'].map(
-            (v) => (
-              <option key={v} value={v}>
-                {t(v)}
-              </option>
-            ),
-          )}
+          {[
+            'All items',
+            'Fast moving',
+            'Slow moving',
+            'Non-moving',
+            'Review activity',
+            'Stock history',
+            'Purchase orders',
+          ].map((v) => (
+            <option key={v} value={v}>
+              {t(v)}
+            </option>
+          ))}
         </select>
-        {view === 'Stock history'||view==='Purchase orders' ? (
+        {view === 'Stock history' || view === 'Purchase orders' ? (
           <Load query={history}>
             {(data) => <Grid key={view} run={run} title={view} scope="owner" rows={data.filter(include)} />}
           </Load>
