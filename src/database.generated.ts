@@ -31,6 +31,20 @@ export interface Tables {
     warning: number | null
     next_number: number | null
     inventory_access: unknown
+    pay_methods: string[]
+    footer: string
+    plan: string
+    credit_feature: boolean
+  }
+  buyer: {
+    branch: string
+    id: string
+    label: string
+    credit_limit: number
+  }
+  catalogue_hold: {
+    number: string
+    placed: string | null
   }
   challenge: {
     id: string
@@ -67,6 +81,14 @@ export interface Tables {
     at: string | null
     sale: string | null
     handed: string | null
+  }
+  held_bill: {
+    branch: string
+    actor: string
+    id: string
+    changed: string
+    revision: number
+    contents: unknown
   }
   inventory_counter: {
     prefix: string
@@ -122,12 +144,28 @@ export interface Tables {
     details: unknown
     supplier: string | null
   }
+  journal: {
+    branch: string
+    actor: string | null
+    id: string
+    at: string | null
+    kind: string
+    shift: string
+    sale: string | null
+    amount: number
+    reason: string
+    decided: string | null
+    approved_by: string | null
+    accepted: boolean | null
+  }
   member: {
     branch: string
     uid: string
     role: string
     label: string
     active: boolean
+    denied: string[]
+    take_payment: boolean
   }
   move: {
     branch: string | null
@@ -240,6 +278,9 @@ export interface Tables {
     requested: boolean | null
     reversed: string | null
     approved_by: string | null
+    buyer: string | null
+    receipt_info: unknown | null
+    credit: number
   }
   schedule: {
     branch: string
@@ -268,6 +309,16 @@ export interface Tables {
     id: string
     name: string
   }
+  till_request: {
+    branch: string
+    actor: string | null
+    id: string
+    at: string | null
+    kind: string
+    number: string
+    completed: string | null
+    handled_by: string | null
+  }
   visit: {
     branch: string
     id: string
@@ -276,5 +327,13 @@ export interface Tables {
     at: string
     token: number
     status: string | null
+  }
+  visit_extra: {
+    branch: string
+    visit: string
+    diagnosis: string | null
+    lab: string | null
+    service: string | null
+    sale: string | null
   }
 }
