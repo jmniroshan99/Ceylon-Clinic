@@ -242,6 +242,56 @@ for (const lang of ['en', 'si', 'ta']) {
     await expect(receipt.locator('.receipt-code svg rect').first()).toBeAttached()
     await expect(receipt.locator('.receipt-landscape')).toBeVisible()
     await shot(p, 'receipt-' + lang)
+    await p.evaluate(() => {
+      window.open = (url) => {
+        document.body.dataset.draft = String(url)
+        return null
+      }
+      Object.defineProperty(navigator, 'canShare', {
+        value: (data: ShareData) => data.files?.[0]?.type === 'application/pdf',
+      })
+      Object.defineProperty(navigator, 'share', {
+        value: async (data: ShareData) => {
+          const file = data.files![0]
+          document.body.dataset.shared = file.name + ':' + (await file.slice(0, 5).text())
+        },
+      })
+    })
+    await button(p, 'WhatsApp').click()
+    const panel = p.locator('.receipt-share')
+    await expect(panel).toBeVisible()
+    await expect(panel.locator('.share-summary')).toContainText('376.50')
+    await expect(panel.locator('.share-summary')).not.toContainText('Test bandage')
+    await expect(button(p, tr('Share PDF'))).toBeVisible({ timeout: 8000 })
+    await button(p, tr('Share PDF')).click()
+    await expect(p.locator('body')).toHaveAttribute('data-shared', /^receipt-\d+\.pdf:%PDF-/)
+    if (lang === 'en') {
+      const number = panel.locator('input')
+      await number.fill('123')
+      await expect(button(p, 'Open WhatsApp')).toBeDisabled()
+      await number.fill('077 123 4567')
+      await button(p, 'Open WhatsApp').click()
+      const wa = new URL((await p.locator('body').getAttribute('data-draft'))!)
+      expect(wa.origin + wa.pathname).toBe('https://wa.me/94771234567')
+      expect(wa.searchParams.get('text')).toBe(await panel.locator('.share-summary').textContent())
+      await button(p, 'Gmail').click()
+      const email = panel.locator('input[type=email]')
+      await expect(email).toHaveValue('')
+      await email.fill('none@')
+      await expect(button(p, 'Open Gmail')).toBeDisabled()
+      await email.fill('sample+bill@example.com')
+      await button(p, 'Open Gmail').click()
+      const mail = new URL((await p.locator('body').getAttribute('data-draft'))!)
+      expect(mail.origin).toBe('https://mail.google.com')
+      expect(mail.searchParams.get('to')).toBe('sample+bill@example.com')
+      expect(mail.searchParams.get('body')).toContain('376.50')
+      expect(mail.searchParams.get('body')).not.toContain('Test bandage')
+      const download = p.waitForEvent('download')
+      await button(p, 'Download PDF').click()
+      expect((await download).suggestedFilename()).toMatch(/^receipt-\d+\.pdf$/)
+    }
+    await button(p, tr('Close sharing')).click()
+    await expect(panel).toHaveCount(0)
     for (const width of ['58', '80']) {
       await button(p, width + ' mm').click()
       await expect(receipt.locator('.receipt-landscape')).toBeHidden()
@@ -508,6 +558,11 @@ test('Cashier search, mobile bill, shift, payment and receipt lookup', async ({ 
   await button(p, 'Complete sale').click()
   await expect(p.locator('#receipt')).toContainText('Cotton roll')
   await expect(p.locator('#receipt')).toContainText('251.00')
+  await button(p, 'Gmail').click()
+  await expect(button(p, 'Open Gmail')).toBeEnabled()
+  await expect(button(p, 'Download PDF')).toBeVisible()
+  expect(await p.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  await button(p, 'Close sharing').click()
   expect(await p.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
   await button(p, '80 mm').click()
   await p.keyboard.press('Escape')
@@ -517,6 +572,8 @@ test('Cashier search, mobile bill, shift, payment and receipt lookup', async ({ 
   await button(p, 'Receipt').click()
   await expect(p.locator('#receipt')).toContainText('COPY')
   await expect(p.locator('#receipt')).toHaveAttribute('data-paper', '80mm')
+  await button(p, 'WhatsApp').click()
+  await expect(p.locator('.share-summary')).toContainText('COPY')
   await expect(button(p, 'Print receipt')).toBeVisible()
 })
 

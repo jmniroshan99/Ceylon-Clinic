@@ -45,6 +45,14 @@ For the synthetic pilot, apply [upgrade 12](SUPABASE.md) after Centre Admin stoc
 - **Receipts** supports invoice, customer, date and product searches. Admins can filter by cashier. Cash collections reduce existing credit balances. Full returns require a different admin and put returned stock in quarantine. Partial refunds apply to cash-only sales as monetary adjustments. They do not receive goods back into stock. Reconcile any physical returns separately.
 - Request an expense or withdrawal in **Today**. A different administrator reviews it under **Receipts → Cash journal**. Resolve open requests before closing. Count cash, close the shift, then expand the closed shift in **Today** to print. Review later reversals against the original shift.
 
+## Share a receipt
+
+Select WhatsApp or Gmail after checkout or from an existing receipt. Check the summary, optionally enter the recipient and open the draft. Review the recipient in the destination app and send it there. Sri Lankan numbers such as 077 123 4567 are converted to international format. Opening the draft passes the summary and any entered recipient to that service in the URL, which may be saved in browser history. The summary omits customer names, staff names and product details.
+
+For a full bill, use **Share PDF** on devices with file sharing, then choose the app and recipient in the device share sheet. Alternatively, select **Download PDF** and attach the file manually. The app generates an A4 copy in the browser. If generation fails, use **Print receipt** and save as PDF. The file contains the full receipt, including item and customer details. Confirm the customer wants it, check the recipient and remove temporary downloads on shared devices.
+
+Preparing a share uses the existing Print permission and audit event for that receipt. The event records preparation, with no recipient or message in the request. It cannot confirm delivery. No messaging credentials, public storage or database upgrade are needed.
+
 ## Pharmacist and clinic guide
 
 Review **Prescriptions → Paid reservations**. For a matching signed prescription choose **Approve quantity**, select the **Paid receipt** and verify the customer, item, quantity and prescription. Only a valid unused reservation in the same branch can be linked. Then use **Hand over** after the usual checks. The sale allocates stock once at payment. Linking the receipt and handing over leave stock and tender totals unchanged. If there is no matching signed prescription in this branch, keep the item on hold and arrange a refund when needed. This pilot has no external prescription integration.

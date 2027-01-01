@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { z } from 'zod'
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
 import { Download, ExternalLink, Share2, X } from 'lucide-react'
 import { date, time, money } from './api'
@@ -8,7 +9,7 @@ import type { Sale } from './types'
 
 export type Channel = 'WhatsApp' | 'Gmail'
 
-export function draftLink(channel: Channel, contact: string, subject: string, summary: string) {
+function draftLink(channel: Channel, contact: string, subject: string, summary: string) {
   const recipient = contact.trim()
   if (channel === 'WhatsApp') {
     const phone = recipient
@@ -17,7 +18,7 @@ export function draftLink(channel: Channel, contact: string, subject: string, su
     if (recipient && (!phone?.isValid() || phone.ext)) return
     return 'https://wa.me/' + (phone?.number.slice(1) ?? '') + '?text=' + encodeURIComponent(summary)
   }
-  if (recipient && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipient)) return
+  if (recipient && !z.email().safeParse(recipient).success) return
   const params = new URLSearchParams({ view: 'cm', fs: '1', su: subject, body: summary })
   if (recipient) params.set('to', recipient)
   return 'https://mail.google.com/mail/?' + params

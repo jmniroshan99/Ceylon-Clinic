@@ -482,7 +482,8 @@
     padding: 10px;
   }
   .share-files .btn {
-    flex: 1;
+    padding-inline: 8px;
+    flex: 1 1 auto;
   }
 
   .receipt-controls > * {
