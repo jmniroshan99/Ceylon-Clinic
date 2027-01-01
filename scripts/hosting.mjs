@@ -20,6 +20,7 @@ const server = createServer((req, res) => {
       css: 'text/css',
       js: 'text/javascript',
       svg: 'image/svg+xml',
+      webp: 'image/webp',
       woff2: 'font/woff2',
     }[ext],
   })
