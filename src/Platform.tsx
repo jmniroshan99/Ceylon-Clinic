@@ -65,9 +65,8 @@ function DistrictOptions() {
   ))
 }
 
-const projectRef = !local && import.meta.env.VITE_SUPABASE_URL?.match(
-  /^https:\/\/([a-z0-9-]+)\.supabase\.co\/?$/,
-)?.[1]
+const projectRef =
+  !local && import.meta.env.VITE_SUPABASE_URL?.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co\/?$/)?.[1]
 const schema = z.object({
   name: z.string().trim().min(2),
   slug: z.string().regex(/^[a-z0-9-]{2,60}$/),
@@ -170,8 +169,12 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
             })}
           />
         ) : name === 'email' ? (
-          <input type="email" autoComplete="off" aria-invalid={!!errors.email}
-            {...register(name, { onChange: () => clearErrors('email') })} />
+          <input
+            type="email"
+            autoComplete="off"
+            aria-invalid={!!errors.email}
+            {...register(name, { onChange: () => clearErrors('email') })}
+          />
         ) : (
           <input {...register(name)} />
         )}
@@ -181,8 +184,8 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
               name === 'email' && errors.email?.type === 'account'
                 ? errors.email.message!
                 : name === 'slug' && taken.has(data.slug)
-                ? 'This URL slug is already in use'
-                : 'Check this field',
+                  ? 'This URL slug is already in use'
+                  : 'Check this field',
             )}
           </small>
         )}
@@ -210,7 +213,11 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
           const created = await run('create', { ...v, org: v.org || null, logo }, null, (message) => {
             if (message === 'A verified non-owner account is required') {
               set(1)
-              setError('email', { type: 'account', message: 'Check that this email is confirmed and belongs to a different account from the Super Admin.' })
+              setError('email', {
+                type: 'account',
+                message:
+                  'Check that this email is confirmed and belongs to a different account from the Super Admin.',
+              })
             }
           })
           if (created) {
@@ -266,9 +273,17 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
             <p>
               {t('Use a separate account with a confirmed email. Creating a centre does not create a login.')}
               {projectRef && (
-                <> <a className="link" href={`https://supabase.com/dashboard/project/${projectRef}/auth/users`} target="_blank" rel="noopener noreferrer">
-                  {t('Check or add a user in Supabase')}
-                </a></>
+                <>
+                  {' '}
+                  <a
+                    className="link"
+                    href={`https://supabase.com/dashboard/project/${projectRef}/auth/users`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('Check or add a user in Supabase')}
+                  </a>
+                </>
               )}
             </p>
           </>
@@ -302,11 +317,25 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
               key="next"
               type="button"
               onClick={async () => {
-                if (!(await trigger(step ? ['label', 'email'] : ['name', 'slug', 'address', 'district', 'hours']))) return
+                if (
+                  !(await trigger(
+                    step ? ['label', 'email'] : ['name', 'slug', 'address', 'district', 'hours'],
+                  ))
+                )
+                  return
                 if (step === 1) {
-                  const ownerEmail = local ? 'owner@example.invalid' : (await supa?.auth.getSession())?.data.session?.user.email
+                  const ownerEmail = local
+                    ? 'owner@example.invalid'
+                    : (await supa?.auth.getSession())?.data.session?.user.email
                   if (data.email.trim().toLowerCase() === ownerEmail?.toLowerCase()) {
-                    setError('email', { type: 'account', message: 'The Super Admin cannot be a centre administrator. Enter another email.' }, { shouldFocus: true })
+                    setError(
+                      'email',
+                      {
+                        type: 'account',
+                        message: 'The Super Admin cannot be a centre administrator. Enter another email.',
+                      },
+                      { shouldFocus: true },
+                    )
                     return
                   }
                 }
