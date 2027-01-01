@@ -1,4 +1,5 @@
 import { stockInstall, stockVerify } from './admin-stock.mjs'
+import {paymentInstall,paymentVerify} from './cashier-payment.mjs'
 import { cashierInstall, cashierVerify } from './cashier-bill.mjs'
 import { billingInstall, billingVerify } from './billing.mjs'
 import assert from 'node:assert/strict'
@@ -106,6 +107,9 @@ try {
     { number: 'MED-004740' },
   ])
   await db.query('rollback')
+  await db.query(paymentInstall)
+  await db.query(paymentInstall)
+  assert.ok(Object.values((await db.query(paymentVerify)).rows[0]).every(Boolean))
   await db.query(cashierInstall)
   await db.query(cashierInstall)
   assert.deepEqual((await db.query(cashierVerify)).rows[0], {
