@@ -12,9 +12,14 @@ export function installer() {
     .filter(
       (n) =>
         n.endsWith('.sql') &&
-        ![medicineMigration, inventoryMigration, billingMigration, stockMigration, cashierMigration, paymentMigration].includes(
-          n,
-        ),
+        ![
+          medicineMigration,
+          inventoryMigration,
+          billingMigration,
+          stockMigration,
+          cashierMigration,
+          paymentMigration,
+        ].includes(n),
     )
     .sort()
   const versions = names.map((name) => name.split('_')[0])

@@ -1,5 +1,5 @@
 import { stockInstall, stockVerify } from './admin-stock.mjs'
-import {paymentInstall,paymentVerify} from './cashier-payment.mjs'
+import { paymentInstall, paymentVerify } from './cashier-payment.mjs'
 import { cashierInstall, cashierVerify } from './cashier-bill.mjs'
 import { billingInstall, billingVerify } from './billing.mjs'
 import assert from 'node:assert/strict'

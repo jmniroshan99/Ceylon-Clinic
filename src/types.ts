@@ -288,7 +288,15 @@ export interface Rx {
   superseded: boolean
 }
 export interface Care {
-  reservations?: {sale:string;invoice:string;at:string;item:string;name:string;qty:number;unit:string}[]
+  reservations?: {
+    sale: string
+    invoice: string
+    at: string
+    item: string
+    name: string
+    qty: number
+    unit: string
+  }[]
   open_requests?: number
   services?: { id: string; name: string; price: number }[]
   extras?: { visit: string; diagnosis: string; lab: string; service: string; sale: string }[]

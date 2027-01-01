@@ -3,7 +3,18 @@ import { TillSummary, Journal, ReceiptCode, entryTotal, SaleAction, paymentStatu
 import './billing.css'
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
-import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight, CreditCard, QrCode, Landmark } from 'lucide-react'
+import {
+  Banknote,
+  Minus,
+  Plus,
+  Printer,
+  ShoppingCart,
+  Trash2,
+  ArrowRight,
+  CreditCard,
+  QrCode,
+  Landmark,
+} from 'lucide-react'
 import { BusinessError, useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
@@ -235,8 +246,13 @@ function Workspace({
   const needsApproval = lines.some((l) => !l.approval && data.items.some((i) => i.id === l.item && i.rx))
   const quickPay = role === 'Cashier' && !!data.cashier_payment
   const blockedPayment = needsApproval && !quickPay
-  const creditLeft = Math.max(0, Math.round(((bills.customer?.cap || 0) - (bills.customer?.debt || 0))*100) / 100)
-  const methods=(data.methods || ['Cash','Card','Bank','LankaQR']).filter(m=>m!=='Customer credit'||creditLeft>0)
+  const creditLeft = Math.max(
+    0,
+    Math.round(((bills.customer?.cap || 0) - (bills.customer?.debt || 0)) * 100) / 100,
+  )
+  const methods = (data.methods || ['Cash', 'Card', 'Bank', 'LankaQR']).filter(
+    (m) => m !== 'Customer credit' || creditLeft > 0,
+  )
   const watch =
     !!data.billing &&
     ((page === 'pos' && (needsApproval || !!bills.waiting.length)) || (page === 'stock' && pharmacy))
@@ -326,14 +342,14 @@ function Workspace({
     }
     return ok
   }
-  function setTender(next:string) {
-    const part = next==='Cash' ? 0 : next==='Customer credit' ? Math.min(creditLeft,due) : due
+  function setTender(next: string) {
+    const part = next === 'Cash' ? 0 : next === 'Customer credit' ? Math.min(creditLeft, due) : due
     choose(next)
     split(String(part))
-    pay(String(Math.round((due-part)*100)/100))
+    pay(String(Math.round((due - part) * 100) / 100))
     record(false)
   }
-  const review = (next='Cash') => {
+  const review = (next = 'Cash') => {
     const invalid = document.querySelector<HTMLInputElement>('.cartLine input:invalid')
     if (invalid) {
       invalid.reportValidity()
@@ -521,8 +537,14 @@ function Workspace({
               {bills.draft?.id.slice(0, 8) || key.current.slice(0, 8)}
             </small>
             {bills.header}
-            {!shift && <p className="medicine-note">{t(quickPay ? 'Your first payment opens the shift.' : 'Open a shift before checkout.')}</p>}
-            {blockedPayment && role==='Cashier' && <p className="medicine-note">{t('Apply 12-cashier-payment.sql and refresh stock.')}</p>}
+            {!shift && (
+              <p className="medicine-note">
+                {t(quickPay ? 'Your first payment opens the shift.' : 'Open a shift before checkout.')}
+              </p>
+            )}
+            {blockedPayment && role === 'Cashier' && (
+              <p className="medicine-note">{t('Apply 12-cashier-payment.sql and refresh stock.')}</p>
+            )}
             {!lines.length && !bills.waiting.length && <Empty text="Scan or select a product" />}
             {lines.map((l, i) => {
               const item = data.items.find((v) => v.id === l.item)
@@ -530,7 +552,9 @@ function Workspace({
               return (
                 <div className="cartLine" key={i}>
                   <strong>{l.name}</strong>
-                  {item?.rx && !l.approval && <Tag tone="amber">{t(quickPay ? 'Pharmacist handover' : 'Approval before payment')}</Tag>}
+                  {item?.rx && !l.approval && (
+                    <Tag tone="amber">{t(quickPay ? 'Pharmacist handover' : 'Approval before payment')}</Tag>
+                  )}
                   <small>
                     {item?.item_no && item.item_no + ' · '}
                     {l.qty} × LKR {money(l.price)} {item?.unit && ' · ' + t(item.unit)}
@@ -628,10 +652,34 @@ function Workspace({
             </h2>
             {quickPay && !!lines.length && !pending && (
               <div className="pay-options" role="group" aria-label={t('Payment method')}>
-                {['Cash','Card','LankaQR','Bank','Debit card','Credit card','Other QR','Customer credit'].filter(v=>methods.includes(v)).slice(0,4).map(v=>{
-                  const Icon = v==='Cash'? Banknote : v.includes('QR')?QrCode:v==='Bank'?Landmark:CreditCard
-                  return <Button key={v} variant="outline" disabled={staleBill} onClick={()=>review(v)}><Icon size={17}/>{t(v)}</Button>
-                })}
+                {[
+                  'Cash',
+                  'Card',
+                  'LankaQR',
+                  'Bank',
+                  'Debit card',
+                  'Credit card',
+                  'Other QR',
+                  'Customer credit',
+                ]
+                  .filter((v) => methods.includes(v))
+                  .slice(0, 4)
+                  .map((v) => {
+                    const Icon =
+                      v === 'Cash'
+                        ? Banknote
+                        : v.includes('QR')
+                          ? QrCode
+                          : v === 'Bank'
+                            ? Landmark
+                            : CreditCard
+                    return (
+                      <Button key={v} variant="outline" disabled={staleBill} onClick={() => review(v)}>
+                        <Icon size={17} />
+                        {t(v)}
+                      </Button>
+                    )
+                  })}
               </div>
             )}
             {warning && <p role="alert">{t(warning)}</p>}
@@ -648,7 +696,7 @@ function Workspace({
                 </Button>
               </>
             ) : (
-              <Button disabled={!lines.length || staleBill || blockedPayment} onClick={()=>review()}>
+              <Button disabled={!lines.length || staleBill || blockedPayment} onClick={() => review()}>
                 <Banknote size={19} />
                 {blockedPayment
                   ? t('Select an approved prescription')
@@ -942,12 +990,37 @@ function Workspace({
                 checkout()
               }}
             >
-              <div className="row payment-total"><span>{t('Total')}</span><h2>LKR {money(due)}</h2></div>
-              {quickPay && !shift && <label className="opening-cash">
-                <span>{t('Opening cash')} · LKR<small>{t('Your first payment opens the shift.')}</small></span>
-                <input aria-label={t('Opening cash')} type="number" inputMode="decimal" min="0" step=".01" required disabled={!!pending} value={opening} onChange={e=>setOpening(e.target.value)}/>
-              </label>}
-              {quickPay && needsApproval && <p className="medicine-note">{t('Payment reserves these items for pharmacist handover.')} {lines.filter(l=>!l.approval && data.items.some(i=>i.id===l.item&&i.rx)).map(l=>l.name).join(', ')}</p>}
+              <div className="row payment-total">
+                <span>{t('Total')}</span>
+                <h2>LKR {money(due)}</h2>
+              </div>
+              {quickPay && !shift && (
+                <label className="opening-cash">
+                  <span>
+                    {t('Opening cash')} · LKR<small>{t('Your first payment opens the shift.')}</small>
+                  </span>
+                  <input
+                    aria-label={t('Opening cash')}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step=".01"
+                    required
+                    disabled={!!pending}
+                    value={opening}
+                    onChange={(e) => setOpening(e.target.value)}
+                  />
+                </label>
+              )}
+              {quickPay && needsApproval && (
+                <p className="medicine-note">
+                  {t('Payment reserves these items for pharmacist handover.')}{' '}
+                  {lines
+                    .filter((l) => !l.approval && data.items.some((i) => i.id === l.item && i.rx))
+                    .map((l) => l.name)
+                    .join(', ')}
+                </p>
+              )}
               {!!bills.waiting.length && (
                 <p className="medicine-note">
                   {t('Excluded from total')} · {bills.waiting.map((v) => v.name).join(', ')}
@@ -955,16 +1028,12 @@ function Workspace({
               )}
               <label>
                 {t('Payment method')}
-                <select
-                  disabled={!!pending}
-                  value={method}
-                  onChange={e=>setTender(e.target.value)}
-                >
+                <select disabled={!!pending} value={method} onChange={(e) => setTender(e.target.value)}>
                   {methods.map((m) => (
-                      <option key={m} value={m}>
-                        {t(m)}
-                      </option>
-                    ))}
+                    <option key={m} value={m}>
+                      {t(m)}
+                    </option>
+                  ))}
                 </select>
               </label>
               {method === 'Customer credit' && (
@@ -980,7 +1049,8 @@ function Workspace({
                       type="number"
                       required
                       min="0.01"
-                      inputMode="decimal" max={method==='Customer credit'?Math.min(creditLeft,due):due}
+                      inputMode="decimal"
+                      max={method === 'Customer credit' ? Math.min(creditLeft, due) : due}
                       step=".01"
                       disabled={!!pending}
                       value={other}
@@ -1008,49 +1078,64 @@ function Workspace({
                   </label>
                 </>
               )}
-              {(method==='Cash'||amount<due) && <>
-              <label>
-                {t('Cash tendered')}
-                <input
-                  inputMode="decimal" onFocus={e=>e.target.select()}
-                  autoFocus
-                  required
-                  type="number"
-                  min="0"
-                  step=".01"
-                  disabled={!!pending}
-                  value={cash}
-                  onChange={(e) => pay(e.target.value)}
-                />
-              </label>
-              <div className="till-tools cash-keys">
-                <Button
-                  type="button"
-                  disabled={!!pending}
-                  variant="outline"
-                  onClick={() => pay(String(Math.max(0, Math.round((due - amount) * 100) / 100)))}
-                >
-                  {t('Exact amount')}
-                </Button>
-                {[20, 50, 100, 500, 1000, 2000, 5000].filter(n=>n>Math.round((due-amount)*100)/100).slice(0,4).map((n) => (
-                  <Button
-                    type="button"
-                    key={n}
-                    disabled={!!pending}
-                    variant="outline"
-                    onClick={() => pay(String(n))}
-                  >
-                    {n}
-                  </Button>
-                ))}
-              </div>
-              <h2 className="row" aria-live="polite">
-                {t(change < 0 ? 'Outstanding' : 'Change')}
-                <span>LKR {money(Math.abs(change))}</span>
-              </h2>
-              </>}
+              {(method === 'Cash' || amount < due) && (
+                <>
+                  <label>
+                    {t('Cash tendered')}
+                    <input
+                      inputMode="decimal"
+                      onFocus={(e) => e.target.select()}
+                      autoFocus
+                      required
+                      type="number"
+                      min="0"
+                      step=".01"
+                      disabled={!!pending}
+                      value={cash}
+                      onChange={(e) => pay(e.target.value)}
+                    />
+                  </label>
+                  <div className="till-tools cash-keys">
+                    <Button
+                      type="button"
+                      disabled={!!pending}
+                      variant="outline"
+                      onClick={() => pay(String(Math.max(0, Math.round((due - amount) * 100) / 100)))}
+                    >
+                      {t('Exact amount')}
+                    </Button>
+                    {[20, 50, 100, 500, 1000, 2000, 5000]
+                      .filter((n) => n > Math.round((due - amount) * 100) / 100)
+                      .slice(0, 4)
+                      .map((n) => (
+                        <Button
+                          type="button"
+                          key={n}
+                          disabled={!!pending}
+                          variant="outline"
+                          onClick={() => pay(String(n))}
+                        >
+                          {n}
+                        </Button>
+                      ))}
+                  </div>
+                  <h2 className="row" aria-live="polite">
+                    {t(change < 0 ? 'Outstanding' : 'Change')}
+                    <span>LKR {money(Math.abs(change))}</span>
+                  </h2>
+                </>
+              )}
               {warning && <p>{t(warning)}</p>}
-              <Button disabled={!pending && (change < -0.001 || staleBill || blockedPayment || !methods.includes(method) || (method!=='Cash' && !confirm))}>
+              <Button
+                disabled={
+                  !pending &&
+                  (change < -0.001 ||
+                    staleBill ||
+                    blockedPayment ||
+                    !methods.includes(method) ||
+                    (method !== 'Cash' && !confirm))
+                }
+              >
                 {t(pending ? 'Retry' : 'Complete sale')}
               </Button>
             </form>

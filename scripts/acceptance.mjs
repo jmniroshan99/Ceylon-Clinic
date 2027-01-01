@@ -76,32 +76,40 @@ assert.equal((await items()).find((i) => i.id === rx.id).stock, 20)
 assert.equal((await ok('patient', 'care')).receipts.length, 1)
 assert.equal((await ok('second', 'care')).receipts.length, 0)
 assert.ok((await stock()).cashier_payment)
-await ok('cashier','close',{counted:0})
-const prepaid={...cart(3,rx),reserve:true,opening:100,cash:0,other:135,method:'LankaQR',confirmed:true}
-await deny('cashier','checkout',{...prepaid,confirmed:false})
-await deny('cashier','checkout',{...prepaid,opening:-1})
-await deny('cashier','checkout',{...prepaid,method:'Unknown'})
-assert.equal((await stock()).shifts.length,0)
-const recorded=await ok('cashier','checkout',prepaid)
-assert.equal(recorded.lines[0].reserved,true)
-assert.equal((await stock()).shifts[0].float,100)
-assert.deepEqual(await ok('cashier','checkout',prepaid),recorded)
-assert.equal((await items()).find(i=>i.id===rx.id).stock,17)
-assert.equal((await ok('pharmacy','care')).reservations[0].sale,recorded.id)
-const link={id:med.id,qty:3,verified:true,confirm:true,paid_sale:recorded.id}
-await deny('cashier','approve',link)
-await deny('pharmacy','approve',{...link,verified:false})
-await deny('pharmacy','approve',{...link,qty:2})
-const linked=await ok('pharmacy','approve',link)
-await deny('pharmacy','approve',link)
-await deny('cashier','handover',linked)
-await ok('pharmacy','handover',linked)
-assert.equal((await ok('pharmacy','care')).reservations.length,0)
-assert.equal((await items()).find(i=>i.id===rx.id).stock,17)
-const voided=await ok('cashier','checkout',{...prepaid,id:randomUUID()})
-await ok('cashier','refund',{id:voided.id})
-await ok('admin','reverse',{id:voided.id})
-await deny('pharmacy','approve',{...link,paid_sale:voided.id})
+await ok('cashier', 'close', { counted: 0 })
+const prepaid = {
+  ...cart(3, rx),
+  reserve: true,
+  opening: 100,
+  cash: 0,
+  other: 135,
+  method: 'LankaQR',
+  confirmed: true,
+}
+await deny('cashier', 'checkout', { ...prepaid, confirmed: false })
+await deny('cashier', 'checkout', { ...prepaid, opening: -1 })
+await deny('cashier', 'checkout', { ...prepaid, method: 'Unknown' })
+assert.equal((await stock()).shifts.length, 0)
+const recorded = await ok('cashier', 'checkout', prepaid)
+assert.equal(recorded.lines[0].reserved, true)
+assert.equal((await stock()).shifts[0].float, 100)
+assert.deepEqual(await ok('cashier', 'checkout', prepaid), recorded)
+assert.equal((await items()).find((i) => i.id === rx.id).stock, 17)
+assert.equal((await ok('pharmacy', 'care')).reservations[0].sale, recorded.id)
+const link = { id: med.id, qty: 3, verified: true, confirm: true, paid_sale: recorded.id }
+await deny('cashier', 'approve', link)
+await deny('pharmacy', 'approve', { ...link, verified: false })
+await deny('pharmacy', 'approve', { ...link, qty: 2 })
+const linked = await ok('pharmacy', 'approve', link)
+await deny('pharmacy', 'approve', link)
+await deny('cashier', 'handover', linked)
+await ok('pharmacy', 'handover', linked)
+assert.equal((await ok('pharmacy', 'care')).reservations.length, 0)
+assert.equal((await items()).find((i) => i.id === rx.id).stock, 17)
+const voided = await ok('cashier', 'checkout', { ...prepaid, id: randomUUID() })
+await ok('cashier', 'refund', { id: voided.id })
+await ok('admin', 'reverse', { id: voided.id })
+await deny('pharmacy', 'approve', { ...link, paid_sale: voided.id })
 const day = (await db.query('select clinic.day()::text d')).rows[0].d
 assert.ok((await ok('admin', 'report', { from: day, to: day })).Payments.length)
 assert.ok((await ok('admin', 'audit')).some((e) => e.action === 'checkout' && e.result === 'failed'))

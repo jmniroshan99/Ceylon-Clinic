@@ -96,9 +96,12 @@ function Workspace({ role, run, page, data, branch, go }: Props & { data: Data }
           : 'Appointments'
   const doctors = data.doctors.map((d) => [d.id, d.name] as [string, string])
   const selected = data.rx.find((p) => p.id === id)
-  const [paidSale,selectPaid]=useState('')
-  const paidOptions=data.reservations?.filter(v=>selected && v.item===selected.item && v.qty<=selected.qty-selected.allocated) || []
-  const paid=paidOptions.find(v=>v.sale===paidSale)
+  const [paidSale, selectPaid] = useState('')
+  const paidOptions =
+    data.reservations?.filter(
+      (v) => selected && v.item === selected.item && v.qty <= selected.qty - selected.allocated,
+    ) || []
+  const paid = paidOptions.find((v) => v.sale === paidSale)
   const personal: Field[] = [
     ['name', 'Name', 'text', patient ? me?.name : ''],
     ['phone', 'Mobile', 'tel', patient ? me?.phone || '' : '', true],
@@ -135,10 +138,14 @@ function Workspace({ role, run, page, data, branch, go }: Props & { data: Data }
       </Heading>
       {pharmacy && !!data.reservations?.length && (
         <details className="panel">
-          <summary>{t('Paid reservations')} ({data.reservations.length})</summary>
-          {data.reservations.map(v=><div key={v.sale+v.item} className="list">
-            <strong>{v.invoice}</strong> · {date(v.at)} · {v.name} × {v.qty} {t(v.unit)}
-          </div>)}
+          <summary>
+            {t('Paid reservations')} ({data.reservations.length})
+          </summary>
+          {data.reservations.map((v) => (
+            <div key={v.sale + v.item} className="list">
+              <strong>{v.invoice}</strong> · {date(v.at)} · {v.name} × {v.qty} {t(v.unit)}
+            </div>
+          ))}
           <p>{t('Match the receipt to a signed prescription before handover.')}</p>
         </details>
       )}
@@ -345,7 +352,12 @@ function Workspace({ role, run, page, data, branch, go }: Props & { data: Data }
                           </Button>
                         )}
                         {pharmacy && left > 0 && (
-                          <Button onClick={() => {selectPaid('');open('Approve quantity', p.id)}}>
+                          <Button
+                            onClick={() => {
+                              selectPaid('')
+                              open('Approve quantity', p.id)
+                            }}
+                          >
                             {t('Approve quantity')}
                           </Button>
                         )}
@@ -509,21 +521,34 @@ function Workspace({ role, run, page, data, branch, go }: Props & { data: Data }
           )}
           {mode === 'Approve quantity' && (
             <>
-            {paidOptions.length>0 && <label>{t('Paid receipt')}
-              <select value={paidSale} onChange={e=>selectPaid(e.target.value)}>
-                <option value="">{t('Awaiting payment')}</option>
-                {paidOptions.map(v=><option key={v.sale} value={v.sale}>{v.invoice} · {v.qty} {t(v.unit)}</option>)}
-              </select>
-            </label>}
-            {paid && <p className="medicine-note">{selected?.name} · {paid.qty} {t(paid.unit)} · {paid.invoice}</p>}
-            <Form
-              key={paidSale}
-              fields={[
-                paid ? ['verified','I matched the paid receipt, patient and prescription.','checkbox'] : ['qty', 'Quantity', 'number'],
-                ['confirm', 'Review complete', 'checkbox'],
-              ]}
-              save={(x) => save('approve', { ...x, id,paid_sale:paid?.sale,qty:paid?.qty??x.qty })}
-            />
+              {paidOptions.length > 0 && (
+                <label>
+                  {t('Paid receipt')}
+                  <select value={paidSale} onChange={(e) => selectPaid(e.target.value)}>
+                    <option value="">{t('Awaiting payment')}</option>
+                    {paidOptions.map((v) => (
+                      <option key={v.sale} value={v.sale}>
+                        {v.invoice} · {v.qty} {t(v.unit)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {paid && (
+                <p className="medicine-note">
+                  {selected?.name} · {paid.qty} {t(paid.unit)} · {paid.invoice}
+                </p>
+              )}
+              <Form
+                key={paidSale}
+                fields={[
+                  paid
+                    ? ['verified', 'I matched the paid receipt, patient and prescription.', 'checkbox']
+                    : ['qty', 'Quantity', 'number'],
+                  ['confirm', 'Review complete', 'checkbox'],
+                ]}
+                save={(x) => save('approve', { ...x, id, paid_sale: paid?.sale, qty: paid?.qty ?? x.qty })}
+              />
             </>
           )}
           {mode === 'Hand over' && (
