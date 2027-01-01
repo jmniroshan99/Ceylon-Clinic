@@ -14,7 +14,7 @@ See the [Sri Lanka medicine catalogue](docs/MEDICINES.md) for source dates, stoc
 
 For permanent item numbers, batch receipts, stock counts, purchasing, barcode labels and reporting, follow the [inventory upgrade and branch guide](docs/INVENTORY.md). Existing dashboard installations with the completed medicine catalogue need files 06 and 07 for inventory.
 
-For [billing, role permissions and pharmacist requests](docs/BILLING.md), run `npm run billing` and apply files 08 and 09 after inventory verification.h
+For [billing, role permissions and pharmacist requests](docs/BILLING.md), run `npm run billing` and apply files 08 and 09 after inventory verification.
 
 For [Centre Admin stock entry](docs/INVENTORY.md#centre-admin-deliveries), run `node scripts/admin-stock.mjs` and apply `.local/supabase/10-admin-stock.sql` after billing verification. Then run `node scripts/cashier-payment.mjs` and apply `.local/supabase/12-cashier-payment.sql` (includes 11) for [cashier billing](docs/BILLING.md#cashier-guide).
 
