@@ -936,13 +936,18 @@ function Workspace({
           )}
           {mode === 'pay' && (
             <form
-              className="form"
+              className="form payment-form"
               onSubmit={(e) => {
                 e.preventDefault()
                 checkout()
               }}
             >
-              <h2>LKR {money(due)}</h2>
+              <div className="row payment-total"><span>{t('Total')}</span><h2>LKR {money(due)}</h2></div>
+              {quickPay && !shift && <label className="opening-cash">
+                <span>{t('Opening cash')} · LKR<small>{t('Your first payment opens the shift.')}</small></span>
+                <input aria-label={t('Opening cash')} type="number" inputMode="decimal" min="0" step=".01" required disabled={!!pending} value={opening} onChange={e=>setOpening(e.target.value)}/>
+              </label>}
+              {quickPay && needsApproval && <p className="medicine-note">{t('Payment reserves these items for pharmacist handover.')} {lines.filter(l=>!l.approval && data.items.some(i=>i.id===l.item&&i.rx)).map(l=>l.name).join(', ')}</p>}
               {!!bills.waiting.length && (
                 <p className="medicine-note">
                   {t('Excluded from total')} · {bills.waiting.map((v) => v.name).join(', ')}
@@ -953,20 +958,9 @@ function Workspace({
                 <select
                   disabled={!!pending}
                   value={method}
-                  onChange={(e) => {
-                    choose(e.target.value)
-                    split(String(due))
-                    pay(e.target.value === 'Cash' ? String(due) : '0')
-                    record(false)
-                  }}
+                  onChange={e=>setTender(e.target.value)}
                 >
-                  {(data.methods || ['Cash', 'Card', 'Bank', 'LankaQR'])
-                    .filter(
-                      (m) =>
-                        m !== 'Customer credit' ||
-                        (bills.customer && bills.customer.cap > bills.customer.debt),
-                    )
-                    .map((m) => (
+                  {methods.map((m) => (
                       <option key={m} value={m}>
                         {t(m)}
                       </option>
@@ -986,7 +980,7 @@ function Workspace({
                       type="number"
                       required
                       min="0.01"
-                      max={due}
+                      inputMode="decimal" max={method==='Customer credit'?Math.min(creditLeft,due):due}
                       step=".01"
                       disabled={!!pending}
                       value={other}
@@ -997,6 +991,7 @@ function Workspace({
                       }}
                     />
                   </label>
+                  <small>{t('For a split payment, enter the non-cash amount. The rest is cash.')}</small>
                   <label className="check">
                     <input
                       type="checkbox"
@@ -1013,9 +1008,11 @@ function Workspace({
                   </label>
                 </>
               )}
+              {(method==='Cash'||amount<due) && <>
               <label>
                 {t('Cash tendered')}
                 <input
+                  inputMode="decimal" onFocus={e=>e.target.select()}
                   autoFocus
                   required
                   type="number"
@@ -1035,7 +1032,7 @@ function Workspace({
                 >
                   {t('Exact amount')}
                 </Button>
-                {[20, 50, 100, 500, 1000, 2000, 5000].map((n) => (
+                {[20, 50, 100, 500, 1000, 2000, 5000].filter(n=>n>Math.round((due-amount)*100)/100).slice(0,4).map((n) => (
                   <Button
                     type="button"
                     key={n}
@@ -1047,12 +1044,13 @@ function Workspace({
                   </Button>
                 ))}
               </div>
-              <h2 className="row">
+              <h2 className="row" aria-live="polite">
                 {t(change < 0 ? 'Outstanding' : 'Change')}
                 <span>LKR {money(Math.abs(change))}</span>
               </h2>
+              </>}
               {warning && <p>{t(warning)}</p>}
-              <Button disabled={change < -0.001 || (!pending && (staleBill || needsApproval))}>
+              <Button disabled={!pending && (change < -0.001 || staleBill || blockedPayment || !methods.includes(method) || (method!=='Cash' && !confirm))}>
                 {t(pending ? 'Retry' : 'Complete sale')}
               </Button>
             </form>

@@ -59,6 +59,43 @@ summary {
 .cash-keys .btn {
   flex: 1 1 74px;
 }
+.pay-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+  gap: 8px;
+}
+.pay-options .btn {
+  padding: 8px;
+  min-height: 46px;
+  height: auto;
+  gap: 6px;
+}
+.pay-options svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.modal .form.payment-form {
+  gap: 12px;
+}
+.payment-total {
+  background: #e6f7f3;
+  color: #005c53;
+  padding: 12px 16px;
+  border-radius: 11px;
+}
+.payment-form .opening-cash {
+  display: grid;
+  grid-template-columns: 1fr minmax(90px, 30%);
+  align-items: center;
+  gap: 12px;
+}
+.opening-cash input {
+  min-width: 0;
+  width: 100%;
+}
+.opening-cash small {
+  display: block;
+}
 .till-tools .btn,
 .till-search .btn,
 .till-bill .btn,
