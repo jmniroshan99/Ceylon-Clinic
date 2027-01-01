@@ -566,6 +566,108 @@ tbody tr:hover {
 .filters {
   flex-wrap: wrap;
 }
+.medicine-switch {
+  display: flex;
+  gap: 19px;
+  border-bottom: 1px solid var(--line);
+}
+.medicine-switch button {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 2px 12px;
+  border-bottom: 3px solid transparent;
+}
+.medicine-switch button[aria-pressed='true'] {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+}
+.medicine-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.medicine-tools input {
+  min-width: 0;
+}
+.medicine-note {
+  color: #486170;
+  font-size: 13px;
+  background: #f3f8fa;
+  padding: 10px 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.medicine-row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 13px;
+}
+.medicine-row details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.medicine-row summary {
+  display: grid;
+  grid-template-columns: auto 2fr 1.25fr minmax(100px, 0.62fr);
+  gap: 12px;
+  cursor: pointer;
+}
+.medicine-row summary:hover strong,
+.medicine-row summary svg {
+  color: var(--accent);
+}
+.medicine-row details[open] svg {
+  transform: rotate(180deg);
+}
+.medicine-row dl {
+  margin: 12px 0;
+  background: #f8fafc;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  padding: 14px;
+  gap: 12px;
+}
+.medicine-row dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.medicine-row small {
+  display: block;
+}
+.medicines button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 800px) {
+  .medicine-tools,
+  .medicine-row summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .medicine-row summary svg {
+    display: none;
+  }
+  .medicine-row summary strong::before {
+    content: '+ ';
+    color: var(--accent);
+  }
+  .medicine-row details[open] summary strong::before {
+    content: '− ';
+  }
+  .medicine-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .medicine-row details {
+    width: 100%;
+  }
+}
 .stack,
 .form,
 .modal {

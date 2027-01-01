@@ -1,4 +1,5 @@
 src/database.generated.ts
+src/nmra.generated.json
 dist
 .local
 test-results

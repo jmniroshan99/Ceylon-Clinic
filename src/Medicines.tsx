@@ -1,0 +1,213 @@
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ExternalLink, ChevronDown, Plus } from 'lucide-react'
+import { Button, Find, Tag } from './ui'
+import { t } from './i18n'
+import { date } from './api'
+import registerUrl from './nmra.generated.json?url'
+
+export interface Medicine {
+  rows: number[]
+  reg: string
+  generic: string
+  brand: string
+  form: string
+  pack: string
+  container: string
+  manufacturer: string
+  country: string
+  agent: string
+  registered: string
+  schedule: string
+  kind: string
+  dossier: string
+  flags: ('registration' | 'schedule' | 'brand')[]
+}
+interface Register {
+  snapshot: string
+  url: string
+  entries: Medicine[]
+}
+export type Selection = { id: string; medicine: Medicine }
+export const recallUrl =
+  'https://www.nmra.gov.lk/announcements/public-safty-notifications-medicines-recall-and-revocation-database-since-2020'
+const reasons = {
+  brand: 'Brand conflicts with other entries',
+  registration: 'Check registration number',
+  schedule: 'Schedule requires review',
+}
+const size = 20
+const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]/g, '')
+async function loadRegister(): Promise<Register> {
+  const response = await fetch(registerUrl)
+  if (!response.ok) throw Error()
+  const data = await response.json()
+  if (!data.entries?.length || !data.snapshot) throw Error()
+  return data
+}
+export function Medicines({ receive }: { receive?: (selection: Selection) => void }) {
+  const { data, isError, refetch } = useQuery({
+    queryKey: ['nmra', registerUrl],
+    queryFn: loadRegister,
+    staleTime: Infinity,
+  })
+  const [query, search] = useState('')
+  const [filter, adjust] = useState('')
+  const [page, go] = useState(0)
+  const index = useMemo(
+    () =>
+      data?.entries.map((m) => ({
+        m,
+        text: [m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
+          .map(normalize)
+          .join(' '),
+      })) ?? [],
+    [data],
+  )
+  const results = useMemo(() => {
+    const tokens = query.trim().split(/\s+/).map(normalize).filter(Boolean)
+    if (query.trim() && !tokens.length) return []
+    return index.filter(
+      ({ m, text }) =>
+        (!filter || (filter === 'local' ? m.country === 'SRI LANKA' : m.flags.length > 0)) &&
+        tokens.every((s) => text.includes(s)),
+    )
+  }, [index, query, filter])
+  if (isError)
+    return (
+      <div role="alert">
+        {t('Could not load the register')} <Button onClick={() => refetch()}>{t('Retry')}</Button>
+      </div>
+    )
+  if (!data) return <p role="status">{t('Loading')}</p>
+  const start = page * size
+  return (
+    <div className="stack medicines">
+      <div className="row">
+        <div>
+          <h2>{t('Sri Lanka medicine register')}</h2>
+          <small>
+            {t('NMRA snapshot')} · {date(data.snapshot)} · {data.entries.length.toLocaleString('en-GB')}{' '}
+            {t('entries')}
+          </small>
+        </div>
+        <div className="flex gap-4 flex-wrap">
+          <a className="link" href={data.url} target="_blank" rel="noreferrer">
+            {t('Source file')} <ExternalLink size={14} />
+          </a>
+          <a className="link" href={recallUrl} target="_blank" rel="noreferrer">
+            {t('Check recalls')} <ExternalLink size={14} />
+          </a>
+        </div>
+      </div>
+      <div className="medicine-tools">
+        <Find
+          value={query}
+          set={(v) => {
+            search(v)
+            go(0)
+          }}
+          placeholder="Search brand, generic, strength, manufacturer or registration"
+        />
+        <select
+          aria-label={t('Filter medicines')}
+          value={filter}
+          onChange={(e) => {
+            adjust(e.target.value)
+            go(0)
+          }}
+        >
+          <option value="">{t('All entries')}</option>
+          <option value="local">{t('Made in Sri Lanka')}</option>
+          <option value="review">{t('Review only')}</option>
+        </select>
+      </div>
+      <p className="medicine-note">
+        {t('Reference only. Verify current registration, label and recalls before use.')}{' '}
+        {!receive && t('A pharmacist can receive stock.')}
+      </p>
+      {results.length ? (
+        <>
+          <div className="row">
+            <small aria-live="polite">
+              {start + 1}–{Math.min(results.length, start + size)} / {results.length.toLocaleString('en-GB')}
+            </small>
+            <div className="flex gap-4">
+              <button className="link" disabled={!page} onClick={() => go(page - 1)}>
+                {t('Previous')}
+              </button>
+              <button className="link" disabled={start + size >= results.length} onClick={() => go(page + 1)}>
+                {t('Next')}
+              </button>
+            </div>
+          </div>
+          <div>
+            {results.slice(start, start + size).map(({ m }) => {
+              const id = data.snapshot + ':' + m.rows[0]
+              return (
+                <div className="medicine-row" key={id}>
+                  <details>
+                    <summary>
+                      <ChevronDown size={16} />
+                      <span>
+                        <strong>
+                          {m.flags.includes('brand') ? t('Check brand') : m.brand || t('Generic name')}
+                        </strong>
+                        <small>{m.generic}</small>
+                      </span>
+                      <span>
+                        {m.manufacturer}
+                        <small>{m.country}</small>
+                      </span>
+                      <span>
+                        {m.reg}
+                        <small>
+                          {t('Schedule')} {m.schedule || '—'}
+                        </small>
+                      </span>
+                    </summary>
+                    <dl>
+                      {[
+                        ['Brand', m.brand],
+                        ['Form', m.form],
+                        ['Pack size', m.pack],
+                        ['Packaging', m.container],
+                        ['Agent', m.agent],
+                        ['Registration date', date(m.registered)],
+                        ['Registration type', m.kind],
+                        ['Dossier', m.dossier],
+                        ['Source row', m.rows.join(', ')],
+                      ].map(([label, v]) => (
+                        <div key={label}>
+                          <dt>{t(label)}</dt>
+                          <dd>{v || '—'}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {m.flags.map((f) => (
+                      <p key={f} className="medicine-note">
+                        {t(reasons[f])}
+                      </p>
+                    ))}
+                  </details>
+                  {m.flags.length ? (
+                    <Tag tone="amber">{t('Review only')}</Tag>
+                  ) : (
+                    receive && (
+                      <Button variant="outline" onClick={() => receive({ id, medicine: m })}>
+                        <Plus size={15} />
+                        {t('Receive')}
+                      </Button>
+                    )
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </>
+      ) : (
+        <p role="status">{t('No matching medicines')}</p>
+      )}
+    </div>
+  )
+}

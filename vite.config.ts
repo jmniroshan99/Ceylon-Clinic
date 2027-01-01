@@ -1,8 +1,10 @@
 import { defineConfig, loadEnv } from 'vite'
+import { prepareMedicines } from './scripts/medicines.mjs'
 import { projectSettings } from './scripts/supabase-config.mjs'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 export default defineConfig(async ({ mode, command }) => {
+  prepareMedicines()
   const local = command === 'serve' && mode === 'localpilot'
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   if (!local && (env.VITE_SUPABASE_URL || env.VITE_SUPABASE_PUBLISHABLE_KEY)) {

@@ -78,6 +78,7 @@ export interface Tables {
     rx: boolean
     service: boolean
     reorder: number | null
+    nmra_id: string | null
   }
   member: {
     branch: string
@@ -94,6 +95,25 @@ export interface Tables {
     reason: string | null
     at: string | null
     sale: string | null
+  }
+  nmra_medicine: {
+    id: string
+    snapshot: string
+    source_rows: string[]
+    reg_no: string
+    generic: string
+    brand: string
+    form: string
+    pack: string
+    container: string
+    manufacturer: string
+    country: string
+    agent: string
+    registered: string
+    schedule: string
+    kind: string
+    dossier: string
+    flags: string[]
   }
   note: {
     branch: string

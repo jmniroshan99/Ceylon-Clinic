@@ -14,6 +14,7 @@ import {
 import { useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
+import { Medicines, recallUrl, type Selection } from './Medicines'
 import type { Input, Stock, Sale, Line, Props, Item } from './types'
 const batchFields: Field[] = [
   ['barcode', 'Barcode'],
@@ -141,6 +142,9 @@ export default function Trade(props: Props) {
   return <Load query={query}>{(data) => <Workspace {...props} data={data} />}</Load>
 }
 function Workspace({ data, branch, run, role, page, session, go }: Props & { data: Stock }) {
+  const [catalogue, browse] = useState(data.batches?.length === 0)
+  const [selection, pick] = useState<Selection>()
+  const medicine = selection?.medicine
   const [mode, show] = useState(''),
     [selected, select] = useState(''),
     [q, search] = useState(''),
@@ -174,6 +178,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
     : 0
   const close = () => {
     show('')
+    pick(undefined)
     warn('')
     focus.current?.focus()
   }
@@ -469,71 +474,94 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
       )}
       {page === 'stock' && (
         <section className="panel stack">
-          <Find value={q} set={search} placeholder="Search products or batches" />
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  {['Product', 'Batch', 'Expiry', 'Stock', 'Cost', 'Price', 'Status', ''].map((s) => (
-                    <th key={s}>{t(s)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.batches
-                  .filter(
-                    (a) =>
-                      items.some((i) => i.id === a.item) || a.lot.toLowerCase().includes(q.toLowerCase()),
-                  )
-                  .map((a) => {
-                    const i = data.items.find((i) => i.id === a.item)!
-                    const status =
-                      a.state !== 'Available'
-                        ? a.state
-                        : a.expiry < day()
-                          ? 'Expired'
-                          : a.expiry <= day(new Date(Date.now() + branch.warning * 86400000))
-                            ? 'Expiring'
-                            : i.stock <= i.reorder
-                              ? 'Low stock'
-                              : 'Available'
-                    return (
-                      <tr key={a.id}>
-                        <td>
-                          <strong>{i.name}</strong>
-                          <small>
-                            {i.barcode} · {i.form} {i.strength}
-                          </small>
-                        </td>
-                        <td>{a.lot}</td>
-                        <td>{date(a.expiry)}</td>
-                        <td>{a.qty}</td>
-                        <td>{money(a.cost)}</td>
-                        <td>{money(i.price)}</td>
-                        <td>
-                          <Tag tone={status === 'Available' ? 'green' : 'amber'}>{t(status)}</Tag>
-                        </td>
-                        <td>
-                          {pharmacy && (
-                            <button
-                              className="link"
-                              onClick={() => {
-                                select(a.id)
-                                show('batch')
-                              }}
-                            >
-                              {t('Manage')}
-                              <ArrowRight size={14} />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-              </tbody>
-            </table>
+          <div className="medicine-switch">
+            <button aria-pressed={!catalogue} onClick={() => browse(false)}>
+              {t('Branch stock')} · {data.batches.length}
+            </button>
+            <button aria-pressed={catalogue} onClick={() => browse(true)}>
+              {t('Medicine catalogue')}
+            </button>
           </div>
-          {!data.batches.length && <Empty />}
+          {catalogue ? (
+            <Medicines
+              receive={
+                pharmacy
+                  ? (entry) => {
+                      pick(entry)
+                      show('receive')
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <>
+              <Find value={q} set={search} placeholder="Search products or batches" />
+              <div className="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      {['Product', 'Batch', 'Expiry', 'Stock', 'Cost', 'Price', 'Status', ''].map((s) => (
+                        <th key={s}>{t(s)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.batches
+                      .filter(
+                        (a) =>
+                          items.some((i) => i.id === a.item) || a.lot.toLowerCase().includes(q.toLowerCase()),
+                      )
+                      .map((a) => {
+                        const i = data.items.find((i) => i.id === a.item)!
+                        const status =
+                          a.state !== 'Available'
+                            ? a.state
+                            : a.expiry < day()
+                              ? 'Expired'
+                              : a.expiry <= day(new Date(Date.now() + branch.warning * 86400000))
+                                ? 'Expiring'
+                                : i.stock <= i.reorder
+                                  ? 'Low stock'
+                                  : 'Available'
+                        return (
+                          <tr key={a.id}>
+                            <td>
+                              <strong>{i.name}</strong>
+                              <small>
+                                {i.barcode} · {i.form} {i.strength}
+                              </small>
+                            </td>
+                            <td>{a.lot}</td>
+                            <td>{date(a.expiry)}</td>
+                            <td>{a.qty}</td>
+                            <td>{money(a.cost)}</td>
+                            <td>{money(i.price)}</td>
+                            <td>
+                              <Tag tone={status === 'Available' ? 'green' : 'amber'}>{t(status)}</Tag>
+                            </td>
+                            <td>
+                              {pharmacy && (
+                                <button
+                                  className="link"
+                                  onClick={() => {
+                                    select(a.id)
+                                    show('batch')
+                                  }}
+                                >
+                                  {t('Manage')}
+                                  <ArrowRight size={14} />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                  </tbody>
+                </table>
+              </div>
+              {!data.batches.length && <Empty />}
+            </>
+          )}
         </section>
       )}
       {page === 'orders' && (
@@ -704,19 +732,86 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
             />
           )}
           {mode === 'receive' && (
-            <Form
-              fields={[
-                ...batchFields,
-                [
-                  'purchase',
-                  'Purchase order',
-                  data.orders.filter((p) => !p.received).map((p) => [p.id, p.description]),
-                  '',
-                  true,
-                ],
-              ]}
-              save={(x) => save('receive', { items: [x] })}
-            />
+            <>
+              {medicine && (
+                <div className="medicine-note">
+                  <strong>
+                    {medicine.brand || medicine.generic} · {medicine.reg}
+                  </strong>
+                  <p>
+                    {medicine.generic} · {medicine.form}
+                  </p>
+                  <p>
+                    {medicine.manufacturer} · {medicine.country} · {medicine.pack}
+                  </p>
+                  <p>
+                    {t('Schedule')} {medicine.schedule} ·{' '}
+                    <a className="link" target="_blank" rel="noreferrer" href={recallUrl}>
+                      {t('Check recalls')}
+                    </a>
+                  </p>
+                </div>
+              )}
+              <Form
+                fields={[
+                  ...batchFields.filter(
+                    ([key]) => !medicine || !['name', 'generic', 'form', 'rx'].includes(key),
+                  ),
+                  ...(medicine && ['I', 'IIA'].includes(medicine.schedule.replaceAll(' ', ''))
+                    ? [['rx', 'Prescription only', 'checkbox', true, true] as Field]
+                    : []),
+                  [
+                    'purchase',
+                    'Purchase order',
+                    data.orders.filter((p) => !p.received).map((p) => [p.id, p.description]),
+                    '',
+                    true,
+                  ],
+                ]}
+                save={async (x) => {
+                  const item = medicine
+                    ? {
+                        ...x,
+                        nmra_id: selection!.id,
+                        name: (medicine.brand || medicine.generic) + ' · ' + medicine.reg,
+                        generic: medicine.generic,
+                        form: medicine.form,
+                        rx: x.rx ?? true,
+                      }
+                    : x
+                  if (
+                    medicine &&
+                    data.items.some(
+                      (i) =>
+                        i.barcode === x.barcode &&
+                        (i.name !== item.name ||
+                          i.generic !== item.generic ||
+                          i.form !== item.form ||
+                          i.strength !== x.strength),
+                    )
+                  )
+                    throw Error('Catalogue conflict')
+                  const ok = await save('receive', { items: [item] })
+                  if (ok) {
+                    browse(false)
+                    search('')
+                  }
+                  return ok
+                }}
+              >
+                {medicine && (
+                  <>
+                    {!['I', 'IIA'].includes(medicine.schedule.replaceAll(' ', '')) && (
+                      <p>{t('Prescription check required')}</p>
+                    )}
+                    <label className="check col-span-full">
+                      <input type="checkbox" required />
+                      {t('I checked the pack, strength, schedule, price and recalls.')}
+                    </label>
+                  </>
+                )}
+              </Form>
+            </>
           )}
           {mode === 'csv' && <Import receive={(items) => save('receive', { items })} />}
           {mode === 'batch' && chosen && (

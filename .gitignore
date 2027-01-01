@@ -1,4 +1,5 @@
 node_modules/
+src/nmra.generated.json
 .env*
 !.env.example
 dist/
