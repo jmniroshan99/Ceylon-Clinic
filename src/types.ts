@@ -105,6 +105,7 @@ export interface Batch {
   state: string
 }
 export interface Line {
+  reserved?: boolean
   item: string
   name: string
   price: number
@@ -219,6 +220,7 @@ export type Entry = {
   accepted: boolean | null
 }
 export interface Stock {
+  cashier_payment?: boolean
   admin_stock?: boolean
   attempts?: { at: string; status: string; entity: string }[]
   billing?: boolean
@@ -270,6 +272,7 @@ export interface Visit {
   token: number
 }
 export interface Rx {
+  item: string
   id: string
   name: string
   visit: string
@@ -285,6 +288,7 @@ export interface Rx {
   superseded: boolean
 }
 export interface Care {
+  reservations?: {sale:string;invoice:string;at:string;item:string;name:string;qty:number;unit:string}[]
   open_requests?: number
   services?: { id: string; name: string; price: number }[]
   extras?: { visit: string; diagnosis: string; lab: string; service: string; sale: string }[]

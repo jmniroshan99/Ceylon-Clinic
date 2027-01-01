@@ -3,7 +3,7 @@ import { TillSummary, Journal, ReceiptCode, entryTotal, SaleAction, paymentStatu
 import './billing.css'
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
-import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight } from 'lucide-react'
+import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight, CreditCard, QrCode, Landmark } from 'lucide-react'
 import { BusinessError, useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
@@ -138,6 +138,7 @@ function Receipt({
               {l.name}
               <small>
                 {l.qty} {l.unit && t(l.unit)} × {money(l.price)}
+                {l.reserved && <strong> · {t('Reserved at payment. Pharmacist handover required.')}</strong>}
               </small>
             </span>
             {money(l.qty * l.price)}
@@ -221,6 +222,7 @@ function Workspace({
     [method, choose] = useState('Cash'),
     [other, split] = useState(''),
     [cash, pay] = useState(''),
+    [opening, setOpening] = useState('0'),
     [confirm, record] = useState(false),
     [warning, warn] = useState(''),
     [pending, lock] = useState<Input>()
@@ -231,6 +233,10 @@ function Workspace({
     admin = role === 'Admin'
   const bills = useBills(data, run, lines, cart, discount, reduce, !!pending, session.uid, search, warn)
   const needsApproval = lines.some((l) => !l.approval && data.items.some((i) => i.id === l.item && i.rx))
+  const quickPay = role === 'Cashier' && !!data.cashier_payment
+  const blockedPayment = needsApproval && !quickPay
+  const creditLeft = Math.max(0, Math.round(((bills.customer?.cap || 0) - (bills.customer?.debt || 0))*100) / 100)
+  const methods=(data.methods || ['Cash','Card','Bank','LankaQR']).filter(m=>m!=='Customer credit'||creditLeft>0)
   const watch =
     !!data.billing &&
     ((page === 'pos' && (needsApproval || !!bills.waiting.length)) || (page === 'stock' && pharmacy))
@@ -320,22 +326,27 @@ function Workspace({
     }
     return ok
   }
-  const review = () => {
+  function setTender(next:string) {
+    const part = next==='Cash' ? 0 : next==='Customer credit' ? Math.min(creditLeft,due) : due
+    choose(next)
+    split(String(part))
+    pay(String(Math.round((due-part)*100)/100))
+    record(false)
+  }
+  const review = (next='Cash') => {
     const invalid = document.querySelector<HTMLInputElement>('.cartLine input:invalid')
     if (invalid) {
       invalid.reportValidity()
       return
     }
-    if (pending || staleBill || needsApproval || !lines.length) return
+    if (pending || staleBill || blockedPayment || !lines.length) return
     bills.toggle(false)
-    if (!shift) {
+    if (!shift && !quickPay) {
       show('shift')
       return
     }
-    pay(String(due))
-    split('')
-    choose('Cash')
-    record(false)
+    setTender(next)
+    setOpening('0')
     show('pay')
   }
   useEffect(() => {
@@ -404,7 +415,7 @@ function Workspace({
     else focus.current?.blur()
   }
   async function checkout() {
-    if (!pending && (needsApproval || staleBill)) return
+    if (!pending && (blockedPayment || staleBill)) return
     const payload = pending || {
       id: key.current,
       ...bills.payload,
@@ -413,6 +424,8 @@ function Workspace({
       other: amount,
       method,
       confirmed: confirm,
+      opening: quickPay && !shift ? Number(opening) : undefined,
+      reserve: quickPay && needsApproval,
       expected: due,
       discount,
     }
@@ -508,7 +521,8 @@ function Workspace({
               {bills.draft?.id.slice(0, 8) || key.current.slice(0, 8)}
             </small>
             {bills.header}
-            {!shift && <p className="medicine-note">{t('Open a shift before checkout.')}</p>}
+            {!shift && <p className="medicine-note">{t(quickPay ? 'Your first payment opens the shift.' : 'Open a shift before checkout.')}</p>}
+            {blockedPayment && role==='Cashier' && <p className="medicine-note">{t('Apply 12-cashier-payment.sql and refresh stock.')}</p>}
             {!lines.length && !bills.waiting.length && <Empty text="Scan or select a product" />}
             {lines.map((l, i) => {
               const item = data.items.find((v) => v.id === l.item)
@@ -516,7 +530,7 @@ function Workspace({
               return (
                 <div className="cartLine" key={i}>
                   <strong>{l.name}</strong>
-                  {item?.rx && !l.approval && <Tag tone="amber">{t('Approval before payment')}</Tag>}
+                  {item?.rx && !l.approval && <Tag tone="amber">{t(quickPay ? 'Pharmacist handover' : 'Approval before payment')}</Tag>}
                   <small>
                     {item?.item_no && item.item_no + ' · '}
                     {l.qty} × LKR {money(l.price)} {item?.unit && ' · ' + t(item.unit)}
@@ -612,6 +626,14 @@ function Workspace({
               {t('Total')}
               <span>LKR {money(due)}</span>
             </h2>
+            {quickPay && !!lines.length && !pending && (
+              <div className="pay-options" role="group" aria-label={t('Payment method')}>
+                {['Cash','Card','LankaQR','Bank','Debit card','Credit card','Other QR','Customer credit'].filter(v=>methods.includes(v)).slice(0,4).map(v=>{
+                  const Icon = v==='Cash'? Banknote : v.includes('QR')?QrCode:v==='Bank'?Landmark:CreditCard
+                  return <Button key={v} variant="outline" disabled={staleBill} onClick={()=>review(v)}><Icon size={17}/>{t(v)}</Button>
+                })}
+              </div>
+            )}
             {warning && <p role="alert">{t(warning)}</p>}
             {staleBill && !pending && (
               <p role="alert">
@@ -626,11 +648,11 @@ function Workspace({
                 </Button>
               </>
             ) : (
-              <Button disabled={!lines.length || staleBill || needsApproval} onClick={review}>
+              <Button disabled={!lines.length || staleBill || blockedPayment} onClick={()=>review()}>
                 <Banknote size={19} />
-                {needsApproval
+                {blockedPayment
                   ? t('Select an approved prescription')
-                  : t(shift ? 'Checkout' : 'Open shift to check out') + ' · F8'}
+                  : t(shift || quickPay ? 'Checkout' : 'Open shift to check out') + ' · F8'}
               </Button>
             )}
           </BillFrame>

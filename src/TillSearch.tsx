@@ -278,7 +278,7 @@ export function TillSearch({
                     {i.rx && (
                       <Tag tone="amber">
                         <LockKeyhole size={12} />
-                        {t('Approval before payment')}
+                        {t(data.cashier_payment ? 'Pharmacist handover' : 'Approval before payment')}
                       </Tag>
                     )}
                   </div>
