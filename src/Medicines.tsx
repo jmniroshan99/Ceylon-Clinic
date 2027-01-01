@@ -48,6 +48,31 @@ async function loadRegister(): Promise<Register> {
   if (!data.entries?.length || !data.snapshot) throw Error()
   return data
 }
+export function useMedicineSearch(query: string, filter = '', enabled = true) {
+  const register = useQuery({
+    queryKey: ['nmra', registerUrl],
+    queryFn: loadRegister,
+    staleTime: Infinity,
+    enabled,
+  })
+  const index = useMemo(
+    () => register.data?.entries.map((m) => ({
+      m,
+      text: [m.number, m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
+        .map(normalize).join(' '),
+    })) ?? [],
+    [register.data],
+  )
+  const results = useMemo(() => {
+    if (!enabled) return []
+    const tokens = query.trim().split(/\s+/).map(normalize).filter(Boolean)
+    if (query.trim() && !tokens.length) return []
+    return index.filter(({m,text}) =>
+      (!filter || (filter === 'local' ? m.country === 'SRI LANKA' : m.flags.length > 0)) &&
+      tokens.every(s=>text.includes(s)))
+  }, [index, query, filter, enabled])
+  return {data:register.data,isError:register.isError,refetch:register.refetch,results}
+}
 export function Medicines({
   receive,
   add,
@@ -61,33 +86,10 @@ export function Medicines({
   inspect?: (i: Item) => void
   initial?: string
 }) {
-  const { data, isError, refetch } = useQuery({
-    queryKey: ['nmra', registerUrl],
-    queryFn: loadRegister,
-    staleTime: Infinity,
-  })
   const [query, search] = useState(initial)
   const [filter, adjust] = useState('')
   const [page, go] = useState(0)
-  const index = useMemo(
-    () =>
-      data?.entries.map((m) => ({
-        m,
-        text: [m.number, m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
-          .map(normalize)
-          .join(' '),
-      })) ?? [],
-    [data],
-  )
-  const results = useMemo(() => {
-    const tokens = query.trim().split(/\s+/).map(normalize).filter(Boolean)
-    if (query.trim() && !tokens.length) return []
-    return index.filter(
-      ({ m, text }) =>
-        (!filter || (filter === 'local' ? m.country === 'SRI LANKA' : m.flags.length > 0)) &&
-        tokens.every((s) => text.includes(s)),
-    )
-  }, [index, query, filter])
+  const {data,isError,refetch,results}=useMedicineSearch(query,filter)
   if (isError)
     return (
       <div role="alert">
