@@ -93,6 +93,19 @@ function branchFor(session: Session, slug: string) {
 }
 function App() {
   useTranslation()
+  useEffect(() => {
+    const launch = document.getElementById('launch')
+    if (!launch) return
+    launch.querySelector('.launch-label span')!.textContent = t('Loading')
+    const dismiss = () => {
+      launch.remove()
+      document.getElementById('root')!.inert = false
+    }
+    // Reduced motion or a slow bundle may leave no animation to wait for.
+    const [fade] = launch.getAnimations()
+    if (fade) void fade.finished.then(dismiss, dismiss)
+    else dismiss()
+  }, [])
   const { pathname } = useLocation(),
     navigate = useNavigate()
   const [, root, slug = '', path] = pathname.split('/')

@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 import si from '../../src/si.json' with { type: 'json' }
 import ta from '../../src/ta.json' with { type: 'json' }
 import { mkdirSync } from 'node:fs'
+// Exercise the instant, reduced-motion path in workflow tests. The hosting check times the animated launch.
+test.use({ reducedMotion: 'reduce' })
 const shot = async (p: Page, name: string) => {
   await p.evaluate(() => document.fonts.ready)
   mkdirSync('.local/screens', { recursive: true })
