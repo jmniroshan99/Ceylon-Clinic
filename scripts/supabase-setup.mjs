@@ -1,5 +1,6 @@
 import { stockMigration, prepareStock } from './admin-stock.mjs'
 import { cashierMigration, prepareCashier } from './cashier-bill.mjs'
+import { paymentMigration, preparePayment } from './cashier-payment.mjs'
 import { billingMigration, prepareBilling } from './billing.mjs'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -11,7 +12,7 @@ export function installer() {
     .filter(
       (n) =>
         n.endsWith('.sql') &&
-        ![medicineMigration, inventoryMigration, billingMigration, stockMigration, cashierMigration].includes(
+        ![medicineMigration, inventoryMigration, billingMigration, stockMigration, cashierMigration, paymentMigration].includes(
           n,
         ),
     )
@@ -42,6 +43,7 @@ export function prepare() {
   prepareBilling(path)
   prepareStock(path)
   prepareCashier(path)
+  preparePayment(path)
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }
