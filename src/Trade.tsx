@@ -318,6 +318,8 @@ function Workspace({
     return ok
   }
   const review = () => {
+    const invalid=document.querySelector<HTMLInputElement>('.cartLine input:invalid')
+    if(invalid){invalid.reportValidity();return}
     if (pending || staleBill || !lines.length) return
     bills.toggle(false)
     if (!shift) {
@@ -347,7 +349,8 @@ function Workspace({
       }
       if (e.key === 'F2') {
         e.preventDefault()
-        focus.current?.focus()
+        bills.toggle(false)
+        requestAnimationFrame(()=>focus.current?.focus())
       }
       if (e.key === 'F8' || e.key === 'F9') {
         e.preventDefault()
@@ -357,7 +360,7 @@ function Workspace({
     window.addEventListener('keydown', hot)
     return () => window.removeEventListener('keydown', hot)
   })
-  function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string) {
+  function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string,fromSearch=true) {
     if (pending || data.blocked?.includes(i.item_no) || i.active === false || i.rx !== !!approval) return
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
     if (line && approval) return
@@ -374,6 +377,7 @@ function Workspace({
         ? lines.map((l) => (l === line ? { ...l, qty: l.qty + qty } : l)).filter((l) => l.qty > 0)
         : [...lines, { item: i.id, name: i.name, price: i.price, qty, approval }],
     )
+    if(!fromSearch)return
     search('')
     if (!window.matchMedia('(pointer: coarse)').matches) focus.current?.focus()
     else focus.current?.blur()
@@ -513,7 +517,7 @@ function Workspace({
                         <button
                           aria-label="Decrease"
                           disabled={!!pending || staleBill}
-                          onClick={() => add(item, -step)}
+                          onClick={() => add(item, -step,undefined,false)}
                         >
                           <Minus size={15} />
                         </button>
@@ -524,7 +528,7 @@ function Workspace({
                           step={step}
                           max={item.service ? undefined : item.stock}
                           disabled={!!pending || staleBill}
-                          change={(n) => add(item, n - l.qty)}
+                          change={(n) => add(item, n - l.qty,undefined,false)}
                         />
                       ) : (
                         l.qty
@@ -533,7 +537,7 @@ function Workspace({
                         <button
                           disabled={!!pending || staleBill}
                           aria-label="Increase"
-                          onClick={() => add(item, step)}
+                          onClick={() => add(item, step,undefined,false)}
                         >
                           <Plus size={15} />
                         </button>

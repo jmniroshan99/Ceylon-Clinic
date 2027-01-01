@@ -45,6 +45,8 @@ export function useBills(
     holdKey.current = crypto.randomUUID()
   }
   async function hold() {
+    const invalid=document.querySelector<HTMLInputElement>('.cartLine input:invalid')
+    if(invalid){invalid.reportValidity();return}
     if (locked || busy.current || !(lines.length + waiting.length) || !data.billing) return
     busy.current = true
     try {
@@ -359,6 +361,7 @@ export function Quantity({
       type="number"
       aria-label={t('Quantity')}
       value={value}
+      required
       min={step}
       max={max}
       step={step}
@@ -368,7 +371,7 @@ export function Quantity({
         set(input.value)
         if (input.value && input.validity.valid) change(Number(input.value))
       }}
-      onBlur={() => set(String(qty))}
+      onBlur={e=>{if(!e.currentTarget.validity.valid)e.currentTarget.reportValidity()}}
     />
   )
 }
