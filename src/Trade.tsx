@@ -4,7 +4,7 @@ import './billing.css'
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
 import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight } from 'lucide-react'
-import { useData, money, date, time, day } from './api'
+import { BusinessError,useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
 import { Inventory, Monitor } from './Inventory'
@@ -190,7 +190,7 @@ export default function Trade(props: Props) {
 function BranchTrade(props: Props) {
   const query = useData<Stock>('stock', props.branch.id)
   // Keep an in-progress bill mounted if a manual stock refresh fails.
-  if (query.data && (!query.isError || props.page === 'pos'))
+  if (query.data && (!query.isError || (props.page === 'pos'&&!(query.error instanceof BusinessError))))
     return <Workspace {...props} data={query.data} refresh={async () => !(await query.refetch()).isError} />
   return <Load query={query}>{() => null}</Load>
 }
@@ -292,7 +292,7 @@ function Workspace({
       : discount
         ? Math.round((subtotal * branch.discount) / 100)
         : 0,
-    fee = Math.round(((subtotal - off) * branch.tax) / 100),
+    fee = Math.round(((subtotal - off) * Math.round(branch.tax*100)) / 10000),
     due = (subtotal - off + fee) / 100
   const amount = method === 'Cash' ? 0 : Number(other),
     change = (Math.round(Number(cash) * 100) + Math.round(amount * 100) - Math.round(due * 100)) / 100
@@ -444,7 +444,7 @@ function Workspace({
       {page === 'pos' && !data.billing && (
         <p className="medicine-note">{t('Run 08-billing.sql to enable held bills and requests.')}</p>
       )}
-      {page === 'stock' && pharmacy && <Requests data={data} run={run} go={go} />}
+      {page === 'stock' && pharmacy && <Requests route={route} data={data} run={run} go={go} />}
       {page === 'pos' && (
         <div className="pos">
           {!!(lines.length + bills.waiting.length) && (
@@ -492,7 +492,7 @@ function Workspace({
                   <strong>{l.name}</strong>
                   <small>
                     {item?.item_no && item.item_no + ' · '}
-                    {l.qty} × LKR {money(l.price)}
+                    {l.qty} × LKR {money(l.price)} {item?.unit&&' · '+t(item.unit)}
                   </small>
                   {data.billing && branch.discount > 0 && (
                     <label className="check">
@@ -892,6 +892,7 @@ function Workspace({
               }}
             >
               <h2>LKR {money(due)}</h2>
+              {!!bills.waiting.length&&<p className="medicine-note">{t('Excluded from total')} · {bills.waiting.map(v=>v.name).join(', ')}</p>}
               <label>
                 {t('Payment method')}
                 <select
@@ -996,7 +997,7 @@ function Workspace({
                 <span>LKR {money(Math.abs(change))}</span>
               </h2>
               {warning && <p>{t(warning)}</p>}
-              <Button disabled={change < -0.001}>{t(pending ? 'Retry' : 'Complete sale')}</Button>
+              <Button disabled={change < -0.001||(!pending&&!!staleBill)}>{t(pending ? 'Retry' : 'Complete sale')}</Button>
             </form>
           )}
           {['receipt', 'copy'].includes(mode) && sale && (

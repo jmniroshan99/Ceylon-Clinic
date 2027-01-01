@@ -88,7 +88,7 @@ export function TillSearch({
     : items
   const products = hits.filter(
     (i) =>
-      !filter ||
+      !filter ||i.item_no===q.toUpperCase()||i.barcode===q||
       (filter === 'Favourites'
         ? favorites.includes(i.id)
         : filter === 'Recent' || filter === 'Frequent'
@@ -360,7 +360,7 @@ export function TillSearch({
               <small>
                 {m.manufacturer} · {m.form}
               </small>
-              <Tag>{t('Catalogue only')}</Tag>
+              <Tag tone="grey">{t('Catalogue only')}</Tag>
               {!!m.flags.length && <Tag tone="amber">{t('Review only')}</Tag>}
               {data.blocked?.includes(m.number) ? (
                 <Tag tone="red">{t('Catalogue hold')}</Tag>

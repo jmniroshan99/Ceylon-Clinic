@@ -42,7 +42,7 @@ create function clinic.access_action(op text,x jsonb) returns text language sql 
  when op='print' then 'Print' when op='export' then 'Export'
  when op in ('approve','approve_order','approve_document','reject_document','decide_cash','handover') then 'Approve'
  when op in ('refund','reverse','reverse_grn') or (op='cash_entry' and x->>'kind'='Partial refund') then 'Refund'
- when op in ('shift','checkout','hold_bill','request_item','new_buyer','receive','order','supplier','document','register','schedule','book','sign','service','cash_entry') or (op='product' and x->>'id' is null) then 'Create'
+ when op in ('shift','checkout','hold_bill','request_item','new_buyer','receive','order','supplier','document','register','schedule','book','sign','service','cash_entry') or (op='product' and x->>'id' is null) or op='visit_details' then 'Create'
  else 'Edit' end
 $$;
 create function clinic.seller(b uuid,u uuid) returns boolean language sql stable as $$
@@ -150,6 +150,8 @@ begin
     res:=res||jsonb_build_object('items',(select coalesce(jsonb_agg(v),'[]') from jsonb_array_elements(res->'items') v where v->>'service'='true'),'approvals','[]'::jsonb);
    end if;
    return res||jsonb_build_object('billing',true,'methods',d.pay_methods,'logo',d.logo,
+    'attempts',(select coalesce(jsonb_agg(q),'[]') from (select at,case when action='cancel_bill' then 'Cancelled' else 'Failed' end as status,entity from clinic.event
+     where actor=u and branch=b and ((action='checkout' and result='failed') or (action='cancel_bill' and result='ok')) and at>now()-interval '1 day' order by at desc limit 8) q),
     'requests',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'number',q.number,'kind',q.kind,'at',q.at,'name',coalesce(i.name,nullif(med.brand,''),med.generic),'item',i.id,'actor',q.actor,'completed',q.completed) order by q.at desc),'[]')
       from clinic.till_request q left join clinic.item i on i.branch=b and i.item_no=q.number left join clinic.nmra_medicine med on med.item_no=q.number
       where q.branch=b and ((q.actor=u and q.completed>now()-interval '1 day') or (q.completed is null and (q.actor=u or r='Pharmacist')))),
@@ -201,6 +203,7 @@ begin
  elsif op='checkout' and can_sell then return clinic.sell(b,x,r,u,m);
  elsif op in ('shift','close','refund') and can_sell then
    if op='close' then
+     perform clinic.require((x->>'counted')::numeric=round((x->>'counted')::numeric,2));
      perform clinic.require(not exists(select from clinic.journal where branch=b and actor=u and decided is null),'Pending cash approval');
    elsif op='refund' then
      perform clinic.require(not exists(select from clinic.journal where branch=b and sale=k and accepted is not false),'Check previous adjustments');
@@ -215,7 +218,7 @@ begin
    select id into sh from clinic.shift where branch=b and actor=u and closed is null;
    perform clinic.require(sh is not null,'Open a shift first');
    if exists(select from clinic.journal where branch=b and actor=u and id=k) then return jsonb_build_object('id',k); end if;
-   perform clinic.require(a>0 and a=round(a,2));
+   perform clinic.require(a>0 and a=round(a,2) and a<10000000000);
    if kind_name in ('Collection','Partial refund') then
      sale_id:=(x->>'sale')::uuid;
      perform clinic.require(exists(select from clinic.sale where branch=b and id=sale_id and reversed is null and not requested and (actor=u or r='Admin')));
@@ -228,7 +231,6 @@ begin
    update clinic.journal set accepted=(x->>'accept')::boolean,decided=now(),approved_by=u where branch=b and id=k and actor<>u and decided is null and jsonb_typeof(x->'accept')='boolean'
     and exists(select from clinic.shift s where s.branch=b and s.id=journal.shift and s.closed is null) returning * into entry;
    perform clinic.require(found);
-   if entry.kind='Partial refund' then perform clinic.require(not ('Refund'=any((select denied from clinic.member where branch=b and uid=u)::text[])));end if;
  else raise exception 'Access denied';end if;
  return jsonb_build_object('id',k);
 end$$;
@@ -239,7 +241,13 @@ $$;
 create or replace function clinic.overview(b uuid,x jsonb,r text) returns jsonb language sql stable as $$
 with dates as (select coalesce(nullif(x->>'from','')::date,clinic.day()) f,coalesce(nullif(x->>'to','')::date,clinic.day()) t),
 summary as (select d.*,
-(select coalesce(jsonb_object_agg(method,amount),'{}') from (select method,sum(total-credit) amount from clinic.sale where branch=d.id and reversed is null and clinic.day(at) between f and t group by method) y) as breakdown,
+(select coalesce(jsonb_object_agg(method,amount),'{}') from (
+ select method,sum(v) amount from (
+ select split.method,split.v from clinic.sale s cross join lateral (values ('Cash',s.cash),(s.method,s.other)) split(method,v)
+ where s.branch=d.id and s.reversed is null and clinic.day(s.at) between f and t and split.v>0
+ union all select 'Cash',case when j.kind='Collection' then j.amount else -j.amount end from clinic.journal j
+ where j.branch=d.id and j.accepted and j.kind in ('Collection','Partial refund') and clinic.day(j.decided) between f and t
+ ) payments group by method) y) as breakdown,
 (select coalesce(sum(clinic.balance(d.id,id)),0) from clinic.sale where branch=d.id and credit>0) as outstanding,o.name as organisation,
 (select count(*) from clinic.member where branch=d.id and active and role<>'Patient') staff,
 (select count(*) from clinic.sale where branch=d.id and clinic.day(at) between f and t) sales,
@@ -293,6 +301,9 @@ begin
  elsif op='logout' then outcome:='{}';
  elsif op in ('audit','create','status','site','staff','appoint','settings') then
   outcome:=clinic.admin(op,b,x,r,u);
+  if op='staff' then
+    update member set take_payment=false where branch=b and role<>'Receptionist' and take_payment;
+  end if;
   if op='settings' and r='Admin' and x ? 'sellAdmin' then
     update clinic.branch set inventory_access=jsonb_build_object(
       'sellAdmin',x->'sellAdmin'='true'::jsonb,'sellPharmacy',x->'sellPharmacy'='true'::jsonb,
@@ -354,9 +365,12 @@ begin
    outcome:='{}';
   elsif op in ('care','register','link','schedule','book','visit','sign','release','approve','handover','profile','search') then
    perform clinic.require(m<>'Pharmacy' or op in ('care','approve','handover','profile'));
+   if op='approve' then perform clinic.require(not exists(select from rx where branch=b and id=(x->>'id')::uuid and clinic.blocked(b,item)));end if;
    if op='handover' then perform clinic.require(not exists(select from fill where branch=b and id=(x->>'id')::uuid and clinic.blocked(b,item)));end if;
    outcome:=clinic.care(op,b,x,r,u);
-   if op='care' and r in ('Doctor','Receptionist') then
+   if op='care' and r='Pharmacist' then
+     outcome:=outcome||jsonb_build_object('open_requests',(select count(*) from till_request where branch=b and completed is null));
+   elsif op='care' and r in ('Doctor','Receptionist') then
     outcome:=outcome||jsonb_build_object('services',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'price',price)),'[]') from item where branch=b and service and active),
       'extras',(select coalesce(jsonb_agg(case when r='Doctor' then to_jsonb(e) else to_jsonb(e)-'diagnosis'-'lab' end),'[]') from visit_extra e join visit v on v.branch=b and v.id=e.visit where e.branch=b and (r='Receptionist' or v.doctor=u)));
    elsif op='care' and r='Patient' then

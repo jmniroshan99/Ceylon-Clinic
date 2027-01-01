@@ -818,6 +818,7 @@ export default function Platform({ branch, role, page, run, go }: Props) {
                     </section>
                   ))}
                 </div>
+                {!owner&&rows[0]&&<Breakdown centre={rows[0]}/>}
                 <div className="analytics">
                   <Trend data={data.trend} />
                   <div className="panel activity">

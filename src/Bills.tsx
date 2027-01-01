@@ -305,7 +305,7 @@ export function BillFrame({
   )
 }
 
-export function Requests({ data, run, go }: { data: Stock; run: Run; go: (s: string) => void }) {
+export function Requests({ data, run, go,route }: {route:(v:string)=>void; data: Stock; run: Run; go: (s: string) => void }) {
   const open = data.requests?.filter((v) => !v.completed) || []
   if (!open.length) return null
   return (
@@ -323,6 +323,7 @@ export function Requests({ data, run, go }: { data: Stock; run: Run; go: (s: str
             </small>
           </div>
           <div className="till-tools">
+            {v.kind==='stock'&&<Button variant="outline" onClick={()=>route((v.item?'All items':'Medicine catalogue')+':'+v.number)}>{t('Review product')}</Button>}
             {v.kind === 'review' && (
               <Button variant="outline" onClick={() => go('dispense')}>
                 {t('Prescriptions')}

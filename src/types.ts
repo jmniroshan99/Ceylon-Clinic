@@ -219,6 +219,7 @@ export type Entry = {
   accepted: boolean | null
 }
 export interface Stock {
+ attempts?:{at:string;status:string;entity:string}[]
   billing?: boolean
   logo?: string
   drafts: Draft[]
@@ -283,6 +284,7 @@ export interface Rx {
   superseded: boolean
 }
 export interface Care {
+  open_requests?:number
   services?: { id: string; name: string; price: number }[]
   extras?: { visit: string; diagnosis: string; lab: string; service: string; sale: string }[]
   people: Person[]

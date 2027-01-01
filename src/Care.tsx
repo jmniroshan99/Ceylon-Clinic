@@ -54,7 +54,7 @@ function Phone({ phone, branch }: { phone: string; branch: string }) {
     </div>
   )
 }
-function Workspace({ role, run, page, data, branch }: Props & { data: Data }) {
+function Workspace({ role, run, page, data, branch,go }: Props & { data: Data }) {
   const patient = role === 'Patient',
     doctor = role === 'Doctor',
     pharmacy = role === 'Pharmacist',
@@ -130,6 +130,7 @@ function Workspace({ role, run, page, data, branch }: Props & { data: Data }) {
           </Button>
         )}
       </Heading>
+      {pharmacy&&!!data.open_requests&&<Button variant="outline" onClick={()=>go('stock')}>{t('Cashier requests')} ({data.open_requests})</Button>}
       {!patient && !pharmacy && (
         <section className="panel filters">
           <Find

@@ -213,8 +213,9 @@ export function Inventory({
   }
   useEffect(() => {
     if (initial) {
-      open(initial)
-      choose('')
+      const [target,number]=initial.split(':')
+      open(target)
+      choose(number||'')
       onBrowse()
     }
   }, [initial])
@@ -491,7 +492,7 @@ export function Inventory({
           </>
         )}
         {tab === 'Medicine catalogue' ? (
-          <Medicines
+          <Medicines key={filter} initial={filter}
             items={items}
             inspect={(i) => {
               pick(i)
