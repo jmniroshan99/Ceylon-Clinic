@@ -29,6 +29,11 @@ Use **Settings** to enable admin or pharmacist checkout, choose electronic payme
 
 ## Cashier guide
 
+For the synthetic pilot, apply [upgrade 11](SUPABASE.md) after Centre Admin stock entry. New Centre Admin products linked to unflagged register entries in the app’s I or II A categories default to direct billing. The upgrade also corrects untouched products created via **Add stock** with that automatic restriction. It skips holds, existing prescriptions and edited products. Matching review requests close and the audit log records each correction. Verify current classification, pricing and dispensing requirements separately before any live use.
+
+- Use **Add to bill** for available branch stock. A draft shows the line amount immediately. Direct items can proceed to payment during an open shift.
+- **Approval before payment** marks a draft prescription line. Use **Refresh stock** and select the correct approved token to replace that line with its authorised quantity. Checkout remains locked until all required approvals are linked or the corresponding lines are removed.
+
 - Sign into the assigned branch. Select **Open shift**, check the opening cash and confirm. You can prepare the cart first.
 - Use **F2** to search by name, item number, generic, strength or barcode. **Enter** selects a unique match. Check the product, unit and price before using **Add to bill**. Use the star for device-local favourites.
 - For a catalogue-only product use **Add to pending cart** to keep it in the draft. Use **Request stock** to notify the pharmacist in the app. Use **Request review** for a prescription. Pending rows have no selling price and contribute zero to the total. Removing a pending row leaves a sent request in the pharmacy queue.

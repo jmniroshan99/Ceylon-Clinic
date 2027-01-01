@@ -56,20 +56,22 @@ export function TillSearch({
   const frequency = new Map<string, number>()
   for (const id of sales) frequency.set(id, (frequency.get(id) || 0) + 1)
   const showRegister = !servicesOnly && q.length >= 2
-  function actions(v: Waiting) {
+  function actions(v: Waiting, onBill = false) {
     if (!data.billing || servicesOnly) return null
     const sent = data.requests.some(
       (a) => !a.completed && a.number === v.number && a.kind === v.kind && a.actor === scope.split(':')[1],
     )
     return (
       <div className="till-tools">
-        <Button
-          variant="outline"
-          disabled={pending || waiting.some((a) => a.number === v.number)}
-          onClick={() => queue(v, false)}
-        >
-          {t(waiting.some((a) => a.number === v.number) ? 'In pending cart' : 'Add to pending cart')}
-        </Button>
+        {!onBill && (
+          <Button
+            variant="outline"
+            disabled={pending || waiting.some((a) => a.number === v.number)}
+            onClick={() => queue(v, false)}
+          >
+            {t(waiting.some((a) => a.number === v.number) ? 'In pending cart' : 'Add to pending cart')}
+          </Button>
+        )}
         <Button disabled={pending || sent} onClick={() => queue(v, true)}>
           {t(sent ? 'Requested' : v.kind === 'stock' ? 'Request stock' : 'Request review')}
         </Button>
@@ -115,10 +117,6 @@ export function TillSearch({
   )
   const approvals = data.approvals.filter((a) => products.some((i) => i.id === a.item))
   function choose(i: Item) {
-    if (i.rx) {
-      setMessage('Pharmacist approval required')
-      return
-    }
     if (!available(i)) {
       setMessage('Insufficient eligible stock')
       return
@@ -209,6 +207,7 @@ export function TillSearch({
       )}
       {approvals.map((a) => {
         const i = products.find((v) => v.id === a.item)!
+        const draft = lines.find((l) => l.item === i.id && !l.approval)
         return (
           <Button
             key={a.id}
@@ -217,21 +216,22 @@ export function TillSearch({
               pending ||
               data.blocked?.includes(i.item_no) ||
               lines.some((l) => l.approval === a.id) ||
-              remaining(i) < a.qty
+              remaining(i) + (draft?.qty || 0) < a.qty
             }
             onClick={() => {
               setMessage('')
               add(i, a.qty, a.id)
             }}
           >
-            {t('Approved')} · #{a.token} · {i.name} {i.strength} × {a.qty}
+            {t(draft ? 'Replace draft with approved quantity' : 'Approved')} · #{a.token} · {i.name}{' '}
+            {i.strength} × {a.qty}
           </Button>
         )
       })}
       {sorted.length ? (
         <div className="till-results">
           {sorted.slice(0, limit).map((i) => {
-            const canAdd = !pending && !i.rx && available(i)
+            const canAdd = !pending && available(i)
             return (
               <div key={i.id} className="till-item">
                 <div className="till-description">
@@ -278,7 +278,7 @@ export function TillSearch({
                     {i.rx && (
                       <Tag tone="amber">
                         <LockKeyhole size={12} />
-                        {t('Pharmacist approval required')}
+                        {t('Approval before payment')}
                       </Tag>
                     )}
                   </div>
@@ -303,17 +303,18 @@ export function TillSearch({
                       </option>
                     </select>
                   )}
-                  {!i.rx && (
-                    <Button disabled={!canAdd} onClick={() => choose(i)}>
-                      <Plus size={16} />
-                      {t('Add to bill')}
-                    </Button>
-                  )}
+                  <Button disabled={!canAdd} onClick={() => choose(i)}>
+                    <Plus size={16} />
+                    {t('Add to bill')}
+                  </Button>
                 </div>
                 {!data.blocked?.includes(i.item_no) &&
                   !i.service &&
                   (i.rx || !i.stock) &&
-                  actions({ name: i.name, number: i.item_no, kind: i.stock ? 'review' : 'stock' })}
+                  actions(
+                    { name: i.name, number: i.item_no, kind: i.stock ? 'review' : 'stock' },
+                    lines.some((l) => l.item === i.id && !l.approval),
+                  )}
               </div>
             )
           })}

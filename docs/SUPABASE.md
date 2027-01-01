@@ -15,7 +15,7 @@ npm ci
 npm run supabase:setup
 ```
 
-The setup command creates an ignored .env.local only if it is missing and generates ten SQL files under .local/supabase. It writes local files only, including a fresh owner template. For the [inventory upgrade](INVENTORY.md) alone, run `npm run inventory` to generate only 06 and 07.
+The setup command creates an ignored .env.local only if it is missing and generates eleven SQL files under .local/supabase. It writes local files only, including a fresh owner template. For the [inventory upgrade](INVENTORY.md) alone, run `npm run inventory` to generate only 06 and 07.
 
 ## 2. Install the database once
 
@@ -36,6 +36,7 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 7. Run **06-inventory.sql** in a blank query, then **07-inventory-verify.sql** in another. Expect 6,647 numbered entries followed by seven true checks. See the [inventory guide](INVENTORY.md).
 8. Run **08-billing.sql**, then **09-billing-verify.sql** in separate queries. All seven checks should be true. Existing installations through step 7 can generate just these files with `npm run billing`. See the [billing guide](BILLING.md).
 9. Run **10-admin-stock.sql** in a new query. Expect `installed`, `private_functions` and `nonnegative_stock` to be true. If you already completed 08 and 09, generate only this file with `node scripts/admin-stock.mjs`. Refresh Inventory as a Centre Admin to [add a batch](INVENTORY.md#centre-admin-deliveries).
+10. After 10, run **11-cashier-bill.sql** in a new query for the synthetic pilot. Generate it separately with `node scripts/cashier-bill.mjs`. Check that `installed` and `private_functions` are true. `products_updated` counts the existing product flags corrected across branches. Review [cashier billing](BILLING.md#cashier-guide) and refresh stock.
 
 ## 4. Connect the frontend
 

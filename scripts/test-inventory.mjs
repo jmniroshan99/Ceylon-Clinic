@@ -257,10 +257,32 @@ try {
   const second = await ok('admin', 'receive', restock)
   assert.equal(second.stock, 30)
   const visible = (await ok('cashier', 'stock')).items.find((i) => i.id === first.item)
-  assert.equal(visible.rx, true)
+  assert.equal(visible.rx, false)
   assert.equal(visible.stock, 30)
   assert.equal(visible.barcode, fresh.number)
-  assert.equal((await stock()).movements.find((v) => v.batch === second.id).reference, second.reference)
+  const direct = { ...sale, id: randomUUID(), lines: [{ item: first.item, qty: 2 }], cash: 10, expected: 10 }
+  await ok('owner', 'catalogue', { number: fresh.number, hold: true })
+  await deny('cashier', 'checkout', direct)
+  await ok('owner', 'catalogue', { number: fresh.number, hold: false })
+  assert.equal((await ok('cashier', 'checkout', direct)).total, 10)
+  assert.equal((await stock()).items.find((i) => i.id === first.item).stock, 28)
+  const restricted = await ok('admin', 'receive', {
+    ...quick,
+    inventory_request: randomUUID(),
+    nmra_id: '2026-12-16:4745',
+    rx: false,
+    schedule: 'I',
+  })
+  assert.equal((await stock()).items.find((i) => i.id === restricted.item).rx, true)
+  await deny('cashier', 'checkout', {
+    ...direct,
+    id: randomUUID(),
+    lines: [{ item: restricted.item, qty: 2 }],
+  })
+  assert.equal(
+    (await stock()).movements.find((v) => v.batch === second.id && v.reason === 'Received').reference,
+    second.reference,
+  )
   assert.ok(
     (await ok('admin', 'audit')).some(
       (e) => e.action === 'receive' && e.role === 'Admin' && e.entity === second.id,

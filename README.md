@@ -16,7 +16,7 @@ For permanent item numbers, batch receipts, stock counts, purchasing, barcode la
 
 For [billing, role permissions and pharmacist requests](docs/BILLING.md), run `npm run billing` and apply files 08 and 09 after inventory verification.
 
-For [Centre Admin stock entry](docs/INVENTORY.md#centre-admin-deliveries), run `node scripts/admin-stock.mjs` and apply `.local/supabase/10-admin-stock.sql` after billing verification.
+For [Centre Admin stock entry](docs/INVENTORY.md#centre-admin-deliveries), run `node scripts/admin-stock.mjs` and apply `.local/supabase/10-admin-stock.sql` after billing verification. Then run `node scripts/cashier-bill.mjs` and apply `.local/supabase/11-cashier-bill.sql` for [cashier billing](docs/BILLING.md#cashier-guide).
 
 Use Node 24.19.0, npm and PostgreSQL 17 or 18 with the PostgreSQL bin directory on PATH. Run as an ordinary user. The local profile needs no Docker, cloud login, card, external SMS, email or existing database credentials.
 

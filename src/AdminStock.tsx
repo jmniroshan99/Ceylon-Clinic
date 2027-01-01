@@ -274,7 +274,9 @@ function BatchForm({
             {t('Available')} {item.stock} {t(item.unit)} · LKR {money(item.price)} / {t(item.unit)}
           </p>
         )}
-        {(!item || item.rx) && <Tag tone="amber">{t('Pharmacist approval required for sale')}</Tag>}
+        {(item?.rx || (med && !['I', 'IIA'].includes(med.schedule.replaceAll(' ', '')))) && (
+          <Tag tone="amber">{t('Pharmacist approval required for sale')}</Tag>
+        )}
         {(defaults.unit || defaults.strength) && (
           <small>{t('Check the suggested values against the label.')}</small>
         )}

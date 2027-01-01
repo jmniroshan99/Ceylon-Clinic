@@ -1,4 +1,7 @@
 {
+  "Approval before payment": "பணம் செலுத்தும் முன் ஒப்புதல் தேவை",
+  "Select an approved prescription": "அங்கீகரிக்கப்பட்ட மருந்துச் சீட்டைத் தேர்ந்தெடுக்கவும்",
+  "Replace draft with approved quantity": "வரைவில் அங்கீகரிக்கப்பட்ட அளவைப் பயன்படுத்தவும்",
   "Same product, new batch": "அதே பொருளின் புதிய தொகுதி",
   "Add another product": "வேறொரு பொருளைச் சேர்க்கவும்",
   "Last unit cost": "கடந்த முறை அலகுக்கான செலவு",

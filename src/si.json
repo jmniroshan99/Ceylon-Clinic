@@ -1,4 +1,7 @@
 {
+  "Approval before payment": "ගෙවීමට පෙර අනුමැතිය අවශ්‍යයි",
+  "Select an approved prescription": "අනුමත ඖෂධ වට්ටෝරුවක් තෝරන්න",
+  "Replace draft with approved quantity": "අනුමත ප්‍රමාණය කෙටුම්පතට යොදන්න",
   "Same product, new batch": "එම නිෂ්පාදනයේ නව කාණ්ඩයක්",
   "Add another product": "වෙනත් නිෂ්පාදනයක් එක් කරන්න",
   "Last unit cost": "පසුගිය ඒකක පිරිවැය",

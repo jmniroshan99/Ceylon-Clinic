@@ -79,7 +79,8 @@ export function useBills(
   }
   function queue(v: Waiting, send: boolean) {
     if (locked) return
-    wait((old) => (old.some((i) => i.number === v.number) ? old : [...old, v]))
+    if (!lines.some((l) => data.items.some((i) => i.id === l.item && i.item_no === v.number && !l.approval)))
+      wait((old) => (old.some((i) => i.number === v.number) ? old : [...old, v]))
     if (send) void run('request_item', { number: v.number, kind: v.kind })
   }
   function added(i: Item) {

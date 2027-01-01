@@ -230,8 +230,10 @@ function Workspace({
   const pharmacy = role === 'Pharmacist',
     admin = role === 'Admin'
   const bills = useBills(data, run, lines, cart, discount, reduce, !!pending, session.uid, search, warn)
+  const needsApproval = lines.some((l) => !l.approval && data.items.some((i) => i.id === l.item && i.rx))
   const watch =
-    !!data.billing && ((page === 'pos' && !!bills.waiting.length) || (page === 'stock' && pharmacy))
+    !!data.billing &&
+    ((page === 'pos' && (needsApproval || !!bills.waiting.length)) || (page === 'stock' && pharmacy))
   useEffect(() => {
     if (!watch) return
     const tick = () => {
@@ -273,7 +275,7 @@ function Workspace({
         item.active === false ||
         data.blocked?.includes(item.item_no) ||
         item.price !== l.price ||
-        item.rx !== !!l.approval ||
+        (!item.rx && !!l.approval) ||
         (!!l.approval &&
           !data.approvals.some((a) => a.id === l.approval && a.item === l.item && a.qty === l.qty)) ||
         (!item.service &&
@@ -324,7 +326,7 @@ function Workspace({
       invalid.reportValidity()
       return
     }
-    if (pending || staleBill || !lines.length) return
+    if (pending || staleBill || needsApproval || !lines.length) return
     bills.toggle(false)
     if (!shift) {
       show('shift')
@@ -365,9 +367,24 @@ function Workspace({
     return () => window.removeEventListener('keydown', hot)
   })
   function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string, fromSearch = true) {
-    if (pending || data.blocked?.includes(i.item_no) || i.active === false || i.rx !== !!approval) return
+    if (pending || data.blocked?.includes(i.item_no) || i.active === false || (!i.rx && approval)) return
+    if (approval) {
+      if (lines.some((l) => l.approval === approval)) return
+      const draft = lines.find((l) => l.item === i.id && !l.approval)
+      if (draft) {
+        if (
+          !data.approvals.some((a) => a.id === approval && a.item === i.id && a.qty === qty) ||
+          lines.filter((l) => l.item === i.id && l !== draft).reduce((n, l) => n + l.qty, qty) > i.stock
+        )
+          return
+        cart(lines.map((l) => (l === draft ? { ...l, price: i.price, qty, approval } : l)))
+        bills.added(i)
+        warn('')
+        search('')
+        return
+      }
+    }
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
-    if (line && approval) return
     if (!i.service && lines.filter((l) => l.item === i.id).reduce((n, l) => n + l.qty, 0) + qty > i.stock) {
       warn('Insufficient eligible stock')
       return
@@ -387,6 +404,7 @@ function Workspace({
     else focus.current?.blur()
   }
   async function checkout() {
+    if (!pending && (needsApproval || staleBill)) return
     const payload = pending || {
       id: key.current,
       ...bills.payload,
@@ -498,6 +516,7 @@ function Workspace({
               return (
                 <div className="cartLine" key={i}>
                   <strong>{l.name}</strong>
+                  {item?.rx && !l.approval && <Tag tone="amber">{t('Approval before payment')}</Tag>}
                   <small>
                     {item?.item_no && item.item_no + ' · '}
                     {l.qty} × LKR {money(l.price)} {item?.unit && ' · ' + t(item.unit)}
@@ -607,9 +626,11 @@ function Workspace({
                 </Button>
               </>
             ) : (
-              <Button disabled={!lines.length || staleBill} onClick={review}>
+              <Button disabled={!lines.length || staleBill || needsApproval} onClick={review}>
                 <Banknote size={19} />
-                {t(shift ? 'Checkout' : 'Open shift to check out')} · F8
+                {needsApproval
+                  ? t('Select an approved prescription')
+                  : t(shift ? 'Checkout' : 'Open shift to check out') + ' · F8'}
               </Button>
             )}
           </BillFrame>
@@ -1009,7 +1030,7 @@ function Workspace({
                 <span>LKR {money(Math.abs(change))}</span>
               </h2>
               {warning && <p>{t(warning)}</p>}
-              <Button disabled={change < -0.001 || (!pending && !!staleBill)}>
+              <Button disabled={change < -0.001 || (!pending && (staleBill || needsApproval))}>
                 {t(pending ? 'Retry' : 'Complete sale')}
               </Button>
             </form>
