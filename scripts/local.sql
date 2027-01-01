@@ -1,0 +1,11 @@
+do $$begin create role authenticated nologin; exception when duplicate_object then null; end$$;
+do $$begin create role anon nologin; exception when duplicate_object then null; end$$;
+do $$begin create role service_role nologin; exception when duplicate_object then null; end$$;
+create schema auth;
+create table auth.users(id uuid primary key,email text unique,email_confirmed_at timestamptz default now());
+create function auth.jwt() returns jsonb language sql stable as $$select current_setting('request.jwt.claims',true)::jsonb$$;
+create function auth.uid() returns uuid language sql stable as $$select (auth.jwt()->>'sub')::uuid$$;
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean);
+create table storage.objects(bucket_id text,name text);
+alter table storage.objects enable row level security;
