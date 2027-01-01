@@ -817,8 +817,10 @@ tbody tr:hover {
   padding: 9px 0;
 }
 .auth {
+  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   background: radial-gradient(ellipse at 90% 0, #d6f4ed, transparent 60%), #f3f7fa;
   padding: 18px;
@@ -826,12 +828,46 @@ tbody tr:hover {
 .auth .panel {
   width: min(100%, 440px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 20px;
   padding: 32px;
   box-shadow: 0 20px 60px #1235410a;
 }
 .auth .panel > p {
   margin-top: -12px;
+}
+.auth .form input,
+.auth .form select,
+.auth .btn {
+  width: 100%;
+  min-height: 46px;
+}
+.auth .form input {
+  font-size: 16px;
+}
+.auth img[alt='Authenticator QR'] {
+  justify-self: center;
+  max-width: 100%;
+}
+.workspace,
+.heading > *,
+.row > *,
+.metric > *,
+.modal > *,
+.crumb {
+  min-width: 0;
+}
+.heading,
+.modal,
+.metric,
+.product,
+.cartLine,
+.crumb {
+  overflow-wrap: anywhere;
+}
+.check input[type='checkbox'] {
+  flex-shrink: 0;
 }
 @media (max-width: 1180px) {
   .shell {
@@ -869,16 +905,27 @@ tbody tr:hover {
     display: block;
   }
   .hamb {
-    display: block;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    margin-left: -10px;
   }
   aside {
     position: fixed;
     left: -280px;
-    width: 252px;
+    top: 0;
+    width: min(280px, 86vw);
+    visibility: hidden;
+    overscroll-behavior: contain;
     z-index: 31;
   }
   aside.visible {
+    visibility: visible;
     left: 0;
+  }
+  body:has(aside.visible) {
+    overflow: hidden;
   }
   .workspace > main {
     padding: 22px 18px;
@@ -974,16 +1021,110 @@ tbody tr:hover {
     min-height: 44px;
   }
   .auth {
-    display: flex;
+    padding: clamp(12px, 4vw, 28px);
+  }
+  .auth .panel {
+    padding: clamp(16px, 5vw, 28px);
+  }
+  .language select {
+    font-size: 14px;
+    min-height: 42px;
   }
   .modal {
-    padding: 19px;
+    width: min(calc(100vw - 24px), 520px);
+    padding: clamp(14px, 4vw, 20px);
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+  }
+  .modal > .row:first-child {
+    flex-wrap: nowrap;
+  }
+  .modal > .row:first-child > button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    margin: -8px;
+  }
+  .form input:not([type='checkbox']),
+  .form select,
+  .form textarea {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+  }
+  .form label:not(.check) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .range input {
+    flex: 1 1 0;
+    min-height: 42px;
+  }
+  .range {
+    width: min(100%, 280px);
+  }
+  .filters > .search,
+  .filters > select {
+    flex: 1 1 136px;
+  }
+  .heading > .flex {
+    width: 100%;
+  }
+  .heading > .flex > .btn {
+    flex: 1 1 auto;
+  }
+  .auth .brand {
+    gap: 7px;
+  }
+  .crumb {
+    line-height: 1.25;
+  }
+  header {
+    min-height: 60px;
+    height: auto;
+    padding-block: 7px;
+    gap: 8px;
+  }
+  .tools {
+    flex-shrink: 0;
+  }
+  .counter button {
+    padding: 12px;
   }
   .event {
     flex-wrap: wrap;
   }
   .event .grow {
     max-width: 65%;
+  }
+}
+@media (max-width: 380px) {
+  .auth .brand {
+    font-size: 16px;
+  }
+  .auth .brand svg {
+    width: 30px;
+  }
+  .language > svg:first-child {
+    display: none;
+  }
+  .language {
+    padding-inline: 7px;
+  }
+  .auth h1 {
+    font-size: 22px;
+  }
+}
+@media screen and (max-height: 540px) {
+  .auth {
+    padding-block: 10px;
+  }
+  .auth .panel {
+    padding-block: 14px;
+    gap: 14px;
+  }
+  .auth .form {
+    gap: 10px;
   }
 }
 #print-area {
