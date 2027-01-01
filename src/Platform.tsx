@@ -26,12 +26,29 @@ import { branchSlug } from './branchSlug'
 import { Button, Empty, Find, Form, Heading, Load, Modal, Tag } from './ui'
 import { t } from './i18n'
 import type { Centre, Overview, Props, EventRow, Run, Input } from './types'
+
+// Sri Lanka Department of Census and Statistics, Census 2024, table 2.4.
+// Keep the stored value consistent when users switch languages.
+const districts = [
+  'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo',
+  'Galle', 'Gampaha', 'Hambantota', 'Jaffna', 'Kalutara',
+  'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar',
+  'Matale', 'Matara', 'Moneragala', 'Mullaitivu', 'Nuwara Eliya',
+  'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya',
+] as const
+
+function DistrictOptions() {
+  return districts.map((district) => (
+    <option key={district} value={district}>{t(district)}</option>
+  ))
+}
+
 const schema = z.object({
   name: z.string().trim().min(2),
   slug: z.string().regex(/^[a-z0-9-]{2,60}$/),
   mode: z.string(),
   org: z.string(),
-  district: z.string().min(2),
+  district: z.enum(districts),
   address: z.string().min(2),
   hours: z.string().min(1),
   lang: z.string(),
@@ -90,6 +107,11 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
                 {n}
               </option>
             ))}
+          </select>
+        ) : name === 'district' ? (
+          <select {...register(name)} defaultValue="" required aria-invalid={!!errors.district}>
+            <option value="" disabled>{t('Select district')}</option>
+            <DistrictOptions />
           </select>
         ) : name === 'mode' || name === 'lang' ? (
           <select {...register(name)}>
@@ -208,7 +230,7 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
             {logo && <img width="60" alt="" src={logo} />}
             <h2>{data.name}</h2>
             <p>
-              {data.mode} · {data.district}
+              {t(data.mode)} · {t(data.district)}
             </p>
             <p>
               {data.address} · {data.hours}
@@ -423,7 +445,7 @@ function CentreTable({ rows, choose }: { rows: Centre[]; choose: (c: Centre) => 
                     </span>
                     <span>
                       <strong>{c.name}</strong>
-                      <small>{c.district}</small>
+                      <small>{t(c.district)}</small>
                     </span>
                   </button>
                 </td>
@@ -459,6 +481,7 @@ export default function Platform({ branch, role, page, run, go }: Props) {
   const owner = role === 'Super Admin',
     b = branch.id || null
   const [add, wizard] = useState(false),
+    [district, setDistrict] = useState(''),
     [id, choose] = useState(''),
     [q, search] = useState(''),
     [filter, apply] = useState<Input>({}),
@@ -479,7 +502,8 @@ export default function Platform({ branch, role, page, run, go }: Props) {
           total = (key: 'staff' | 'net' | 'sales' | 'visits') => rows.reduce((n, c) => n + c[key], 0)
         const filtered = rows.filter(
           (c) =>
-            (c.name + ' ' + c.district + ' ' + c.slug).toLowerCase().includes(q.toLowerCase()) &&
+            (!district || c.district === district) &&
+            [c.name, c.district, t(c.district), c.slug].join(' ').toLowerCase().includes(q.toLowerCase()) &&
             (!filter.mode || filter.mode === c.mode) &&
             (!filter.active || String(c.active) === filter.active) &&
             (!filter.recent || (c.last_activity && Date.now() - Date.parse(c.last_activity) < 86400000)),
@@ -698,6 +722,10 @@ export default function Platform({ branch, role, page, run, go }: Props) {
               </div>
               {page === 'centres' && (
                 <div className="filters">
+                    <select aria-label={t('Filter by district')} value={district} onChange={(e) => setDistrict(e.target.value)}>
+                      <option value="">{t('All districts')}</option>
+                      <DistrictOptions />
+                    </select>
                   <select aria-label="Mode" onChange={(e) => apply({ ...filter, mode: e.target.value })}>
                     <option value="">{t('All modes')}</option>
                     {['Clinic', 'Pharmacy', 'Combined'].map((m) => (
@@ -727,7 +755,7 @@ export default function Platform({ branch, role, page, run, go }: Props) {
                 }}
               >
                 <p>
-                  {focus.organisation} · {focus.district} · {focus.mode}
+                  {focus.organisation} · {t(focus.district)} · {t(focus.mode)}
                 </p>
                 <div className="row">
                   <Tag tone="gray">
