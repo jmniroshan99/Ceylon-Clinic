@@ -484,7 +484,7 @@ test('Catalogue request, held bill and split checkout',async({page:p,context})=>
  await expect(p.locator('.till-bill')).toContainText('LKR 350.00')
  await expect(p.locator('.waiting')).toContainText('MAXIGRA')
  await p.keyboard.press('F9')
- await p.getByLabel('Payment method',{exact:true}).selectOption('Debit card')
+ await p.getByRole('combobox',{name:'Payment method'}).selectOption('Debit card')
  await p.getByLabel('Recorded amount').fill('200')
  await expect(p.getByLabel('Cash tendered')).toHaveValue('150')
  await p.getByLabel('Payment confirmed separately').check()
