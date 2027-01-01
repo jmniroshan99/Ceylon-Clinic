@@ -289,7 +289,7 @@ begin
      update clinic.inventory_document set state='Rejected',approved_by=u where branch=b and id=k;
    else post:=true;end if;
  elsif op='reverse_grn' and r='Pharmacist' then
-   select * into strict d from clinic.inventory_document where branch=b and id=k and kind='GRN' and state='Completed' for update;
+   select * into strict d from clinic.inventory_document where branch=b and id=k and inventory_document.kind='GRN' and state='Completed' for update;
    perform clinic.require(length(trim(x->>'reason'))>=3);
    perform set_config('clinic.document',d.code,true);
    for line in select value from jsonb_array_elements(d.payload->'received') loop
