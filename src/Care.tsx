@@ -211,6 +211,19 @@ function Workspace({ role, run, page, data, branch }: Props & { data: Data }) {
                         </>
                       )}
                     </div>
+                    {(desk||doctor)&&data.services&&<details>
+                      <summary>{t(doctor?'Diagnosis and charges':'Consultation charges')}</summary>
+                      <div id={'slip'+v.id}><strong>{branch.name} · #{v.token}</strong><p>{person(v.person)?.name} · {date(v.at)} {time(v.at)}</p><p>{data.doctors.find(d=>d.id===v.doctor)?.name}</p></div>
+                      <Button variant="outline" onClick={async()=>{if(await run('print',{id:v.id}))printBlock('slip'+v.id)}}>{t('Print appointment slip')}</Button>
+                      {(() => {
+                        const details=data.extras?.find(a=>a.visit===v.id)
+                        return <>{details?.sale&&<Tag>{t('Paid')}</Tag>}
+                          <Form fields={[
+                            ...(doctor?[[ 'diagnosis','Diagnosis','textarea',details?.diagnosis,true],['lab','Laboratory request','textarea',details?.lab,true]] as Field[]:[]),
+                            ...(!details?.sale?[[ 'service','Service',data.services.map(i=>[i.id,i.name+' · LKR '+money(i.price)]),details?.service,true]] as Field[]:[])
+                          ]} save={async x=>{await run('visit_details',{...x,id:v.id})}}/></>
+                      })()}
+                    </details>}
                     {note && (
                       <div id={'note' + v.id}>
                         <p>{note.summary}</p>

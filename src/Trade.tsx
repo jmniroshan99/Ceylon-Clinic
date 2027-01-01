@@ -1,3 +1,6 @@
+import {BillFrame,Quantity,Requests,useBills} from './Bills'
+import {TillSummary,Journal,ReceiptCode,entryTotal,SaleAction,paymentStatus} from './Payments'
+import './billing.css'
 import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
 import { Banknote, Minus, Plus, Printer, ShoppingCart, Trash2, ArrowRight } from 'lucide-react'
@@ -85,7 +88,7 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
     </div>
   )
 }
-function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pick<Props, 'branch' | 'run'>) {
+function Receipt({ sale, copy, branch, run, logo }: { sale: Sale; copy: boolean;logo?:string } & Pick<Props, 'branch' | 'run'>) {
   const [paper, size] = useState(localStorage.getItem('receipt-size') || '80mm')
   return (
     <>
@@ -102,7 +105,11 @@ function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pi
         ))}
       </select>
       <article id="receipt" className="receipt" data-paper={paper}>
+        {logo?.startsWith('data:image/png;base64,')&&<img alt="" src={logo} width="52"/>}
         <h2>{branch.name}</h2>
+        {sale.receipt_info&&<><p>{sale.receipt_info.address}</p><b>{sale.receipt_info.invoice}</b>
+        <p>{t('Cashier')} · {sale.receipt_info.cashier}</p>
+        <p>{t('Customer')} · {sale.receipt_info.customer||t('Walk-in customer')}</p></>}
         <strong>
           {t('Receipt')} #{sale.num} {copy && t('COPY')} {sale.reversed && t('Reversed')}
         </strong>
@@ -114,7 +121,7 @@ function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pi
             <span>
               {l.name}
               <small>
-                {l.qty} × {money(l.price)}
+                {l.qty} {l.unit&&t(l.unit)} × {money(l.price)}
               </small>
             </span>
             {money(l.qty * l.price)}
@@ -134,16 +141,20 @@ function Receipt({ sale, copy, branch, run }: { sale: Sale; copy: boolean } & Pi
             </div>
           ),
         )}
-        <p>{branch.header === 'Thank you for visiting' ? t(branch.header) : branch.header}</p>
+        {!!sale.credit&&<p>{t('Customer credit')} · LKR {money(sale.credit)}</p>}
+        {!!sale.returned&&<p>{t('Partial refund')} · LKR {money(sale.returned)}</p>}
+        <p>{t(sale.receipt_info?.header||branch.header||'Thank you for visiting')}</p>
+        <p>{sale.receipt_info?.footer}</p>
+        <ReceiptCode code={String(sale.num)}/>
       </article>
-      <Button
+      <Button id="print-receipt"
         onClick={async () => {
           if (await run('print', { id: sale.id })) printBlock('receipt')
         }}
       >
         <Printer size={17} />
         {t('Print receipt')}
-      </Button>
+      </Button><small>{t('Select Save as PDF in the print dialog to download.')}</small>
     </>
   )
 }
@@ -169,7 +180,7 @@ function Workspace({
   refresh,
 }: Props & { data: Stock; refresh: () => Promise<boolean> }) {
   const [target, route] = useState('')
-  const bill = useRef<HTMLElement>(null)
+  const [saleDate,pickDate]=useState(''),[seller,pickSeller]=useState(''),[limit,more]=useState(30)
   const [catalogue, browse] = useState(data.batches?.length === 0)
   const [selection, pick] = useState<Selection>()
   const medicine = selection?.medicine
@@ -190,6 +201,15 @@ function Workspace({
     shift = data.shifts[0]
   const pharmacy = role === 'Pharmacist',
     admin = role === 'Admin'
+  const bills=useBills(data,run,lines,cart,discount,reduce,!!pending,session.uid,search,warn)
+  const watch=!!data.billing&&((page==='pos'&&!!bills.waiting.length)||(page==='stock'&&pharmacy))
+  useEffect(()=>{
+    if(!watch)return
+    const tick=()=>{if(!document.hidden&&navigator.onLine)void refresh()}
+    const timer=window.setInterval(tick,30000)
+    window.addEventListener('focus',tick)
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',tick)}
+  },[watch,refresh])
   const approveRefund = (id: string) => admin && data.sales.find((v) => v.id === id)?.actor !== session.uid
   const name = (id: string) => data.items.find((i) => i.id === id)?.name
   const matches = (i: Item) => matchesItem(i, q) && i.active !== false
@@ -198,16 +218,16 @@ function Workspace({
   const receipts =
     page === 'sales'
       ? data.sales.filter(
-          (s) =>
-            String(s.num).includes(receiptQuery) ||
-            s.lines.some((l) => l.name.toLowerCase().includes(receiptQuery)),
+          (s) => (!saleDate||day(new Date(s.at))===saleDate)&&(!seller||s.actor===seller)&&(
+            s.receipt_info?.invoice.toLowerCase().includes(receiptQuery)||s.receipt_info?.customer?.toLowerCase().includes(receiptQuery)||String(s.num).includes(receiptQuery) ||
+            s.lines.some((l) => l.name.toLowerCase().includes(receiptQuery))),
         )
       : []
-  const staleBill = lines.some((l) => {
+  const staleBill = (!!bills.ticket&&!data.tickets?.some(v=>v.visit===bills.ticket&&lines.some(l=>l.item===v.item&&l.qty===1)))||lines.some((l) => {
     const item = data.items.find((i) => i.id === l.item)
     return (
       !item ||
-      item.active === false ||
+      item.active === false ||data.blocked?.includes(item.item_no)||
       item.price !== l.price ||
       item.rx !== !!l.approval ||
       (!!l.approval &&
@@ -217,13 +237,13 @@ function Workspace({
     )
   })
   const subtotal = lines.reduce((s, l) => s + Math.round(l.price * 100) * l.qty, 0),
-    off = discount ? Math.round((subtotal * branch.discount) / 100) : 0,
+    off = data.billing?lines.reduce((sum,l)=>sum+((discount||l.discount)?Math.round(Math.round(l.price*100)*l.qty*Math.round(branch.discount*100)/10000):0),0):discount ? Math.round((subtotal * branch.discount) / 100) : 0,
     fee = Math.round(((subtotal - off) * branch.tax) / 100),
     due = (subtotal - off + fee) / 100
   const amount = method === 'Cash' ? 0 : Number(other),
-    change = Number(cash) + amount - due
+    change = (Math.round(Number(cash)*100)+Math.round(amount*100)-Math.round(due*100))/100
   const expected = shift
-    ? shift.float +
+    ? shift.float + entryTotal(data,shift.id)+
       data.sales.filter((s) => s.shift === shift.id && !s.reversed).reduce((n, s) => n + s.cash, 0)
     : 0
   const close = () => {
@@ -244,6 +264,7 @@ function Workspace({
   }
   const review = () => {
     if (pending || staleBill || !lines.length) return
+    bills.toggle(false)
     if (!shift) {
       show('shift')
       return
@@ -257,12 +278,14 @@ function Workspace({
   useEffect(() => {
     if (page !== 'pos') return
     function hot(e: KeyboardEvent) {
-      if (mode) return
+      if(e.key==='F10'&&(mode==='receipt'||mode==='copy')){e.preventDefault();document.getElementById('print-receipt')?.click();return}
+      if (mode||bills.panel||document.querySelector('.modal:not(:has(.mobile-cart))')) return
+      if (e.key==='F4'||e.key==='F6'){e.preventDefault();if(e.key==='F4')void bills.hold();else bills.viewCustomer();return}
       if (e.key === 'F2') {
         e.preventDefault()
         focus.current?.focus()
       }
-      if (e.key === 'F8') {
+      if (e.key === 'F8'||e.key==='F9') {
         e.preventDefault()
         review()
       }
@@ -271,7 +294,7 @@ function Workspace({
     return () => window.removeEventListener('keydown', hot)
   })
   function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string) {
-    if (pending || i.active === false || i.rx !== !!approval) return
+    if (pending || data.blocked?.includes(i.item_no)||i.active === false || i.rx !== !!approval) return
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
     if (line && approval) return
     if (!i.service && lines.filter((l) => l.item === i.id).reduce((n, l) => n + l.qty, 0) + qty > i.stock) {
@@ -279,6 +302,8 @@ function Workspace({
       return
     }
     warn('')
+    if(qty>0)bills.added(i)
+    if(line&&qty+line.qty<=0&&data.tickets?.some(v=>v.visit===bills.ticket&&v.item===i.id))bills.setTicket('')
     cart(
       line
         ? lines.map((l) => (l === line ? { ...l, qty: l.qty + qty } : l)).filter((l) => l.qty > 0)
@@ -291,6 +316,7 @@ function Workspace({
   async function checkout() {
     const payload = pending || {
       id: key.current,
+      ...bills.payload,
       lines,
       cash: Number(cash),
       other: amount,
@@ -310,8 +336,7 @@ function Workspace({
     if (result) {
       lock(undefined)
       receipt(result)
-      cart([])
-      reduce(false)
+      bills.reset(true)
       key.current = crypto.randomUUID()
       show('receipt')
     } else if (!rejected) warn('Check receipts before changing this sale. Retry uses the same request.')
@@ -328,6 +353,7 @@ function Workspace({
       <Heading title={heading[page]} sub={branch.name}>
         {page === 'pos' && (
           <>
+            {bills.toolbar}
             <Tag tone={shift ? 'green' : 'amber'}>{t(shift ? 'Shift open' : 'Shift closed')}</Tag>
             <Button variant="outline" onClick={() => show(shift ? 'close' : 'shift')}>
               {t(shift ? 'Close shift' : 'Open shift')}
@@ -349,15 +375,18 @@ function Workspace({
           <Button onClick={() => show('service')}>{t('Service fees')}</Button>
         )}
       </Heading>
+      {page==='pos'&&data.billing&&<TillSummary data={data} uid={session.uid} run={run}/>}
+      {page==='pos'&&!data.billing&&<p className="medicine-note">{t('Run 08-billing.sql to enable held bills and requests.')}</p>}
+      {page==='stock'&&pharmacy&&<Requests data={data} run={run} go={go}/>}
       {page === 'pos' && (
         <div className="pos">
-          {!!lines.length && (
-            <Button className="bill-jump" onClick={() => bill.current?.scrollIntoView({ block: 'start' })}>
-              <ShoppingCart size={17} />
+          {!!(lines.length+bills.waiting.length) && (
+            <Button className="bill-jump" onClick={() => bills.toggle(true)}>
+              <ShoppingCart size={17} /><span aria-hidden="true">{lines.length+bills.waiting.length}</span>
               {t('View bill')} · LKR {money(due)}
             </Button>
           )}
-          <TillSearch
+          <TillSearch queue={bills.queue} waiting={bills.waiting} scope={"favorites:"+session.uid+":"+branch.id} servicesOnly={role==="Receptionist"||branch.mode==="Clinic"}
             data={data}
             items={items}
             query={q}
@@ -371,13 +400,15 @@ function Workspace({
             pending={!!pending}
             refresh={refresh}
           />
-          <section className="panel stack till-bill" ref={bill}>
+          <BillFrame mobile={bills.mobile} close={()=>bills.toggle(false)}>
             <h2 className="flex gap-2 items-center">
               <ShoppingCart size={20} />
               {t('Current sale')}
             </h2>
+            <small>{branch.label} · {date(day())} · {t('Draft')} {bills.draft?.id.slice(0,8)||key.current.slice(0,8)}</small>
+            {bills.header}
             {!shift && <p className="medicine-note">{t('Open a shift before checkout.')}</p>}
-            {!lines.length && <Empty text="Scan or select a product" />}
+            {!lines.length&&!bills.waiting.length && <Empty text="Scan or select a product" />}
             {lines.map((l, i) => {
               const item = data.items.find((v) => v.id === l.item)
               const step = item?.sealed ? item.box * item.strip : 1
@@ -388,6 +419,7 @@ function Workspace({
                     {item?.item_no && item.item_no + ' · '}
                     {l.qty} × LKR {money(l.price)}
                   </small>
+                  {data.billing&&branch.discount>0&&<label className="check"><input type="checkbox" disabled={!!pending||discount} checked={discount||!!l.discount} onChange={e=>cart(lines.map(a=>a===l?{...a,discount:e.target.checked}:a))}/>{t('Discount')} {branch.discount}%</label>}
                   <div className="row">
                     <div className="counter">
                       {item && !l.approval && (
@@ -399,7 +431,7 @@ function Workspace({
                           <Minus size={15} />
                         </button>
                       )}
-                      {l.qty}
+                      {item&&!l.approval?<Quantity qty={l.qty} step={step} max={item.service?undefined:item.stock} disabled={!!pending||staleBill} change={n=>add(item,n-l.qty)}/>:l.qty}
                       {item && !l.approval && (
                         <button
                           disabled={!!pending || staleBill}
@@ -414,7 +446,7 @@ function Workspace({
                     <button
                       disabled={!!pending}
                       aria-label="Remove"
-                      onClick={() => cart(lines.filter((a) => a !== l))}
+                      onClick={() => {cart(lines.filter((a) => a !== l));if(data.tickets?.some(v=>v.visit===bills.ticket&&v.item===l.item))bills.setTicket('')}}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -422,6 +454,9 @@ function Workspace({
                 </div>
               )
             })}
+            {bills.footer}
+            <div className="row">{t('Subtotal')}<b>{money(subtotal/100)}</b></div>
+            {!!off&&<div className="row">{t('Discount')}<b>−{money(off/100)}</b></div>}
             {branch.discount > 0 && (
               <label className="check">
                 <input
@@ -460,22 +495,30 @@ function Workspace({
                 {t(shift ? 'Checkout' : 'Open shift to check out')} · F8
               </Button>
             )}
-          </section>
+          </BillFrame>
         </div>
       )}
       {page === 'sales' && (
         <section className="panel stack">
+          {data.billing&&<Journal data={data} run={run} admin={admin} uid={session.uid}/>}
           <Find value={q} set={search} placeholder="Receipt number or product" />
+          <div className="till-tools"><input aria-label={t('Date')} type="date" value={saleDate} onChange={e=>pickDate(e.target.value)}/>
+          {admin&&<select aria-label={t('Cashier')} value={seller} onChange={e=>pickSeller(e.target.value)}><option value="">{t('All staff')}</option>{Object.entries(data.staff||{}).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>}</div>
+          {receipts.length>limit&&<Button variant="outline" onClick={()=>more(limit+30)}>{t('Show more')}</Button>}
           {!receipts.length && <Empty />}
-          {receipts.map((s) => (
+          {receipts.slice(0,limit).map((s) => (
             <div className="row list" key={s.id}>
               <div className="receipt-info">
                 <strong>
                   #{s.num} · {date(s.at)} {time(s.at)}
                 </strong>
+                {s.receipt_info&&<small>{s.receipt_info.invoice} · {s.receipt_info.cashier} · {s.receipt_info.customer||t('Walk-in customer')}</small>}
                 <small>{s.lines.map((l) => l.name).join(', ')}</small>
               </div>
               <strong>LKR {money(s.total)}</strong>
+              {!s.reversed&&<Tag>{t(paymentStatus(s))}</Tag>}
+              {data.billing&&!s.reversed&&<SaleAction data={data} sale={s} run={run} uid={session.uid}/>}
+              
               <Button
                 variant="outline"
                 onClick={() => {
@@ -486,7 +529,7 @@ function Workspace({
                 <Printer size={16} />
                 {t('Receipt')}
               </Button>
-              {s.reversed ? (
+              {branch.denied?.includes("Refund")||data.journal?.some(j=>j.sale===s.id&&j.accepted!==false)?null:s.reversed ? (
                 <Tag tone="red">{t('Reversed')}</Tag>
               ) : s.requested && !approveRefund(s.id) ? (
                 <Tag>{t('Requested')}</Tag>
@@ -726,13 +769,14 @@ function Workspace({
                     record(false)
                   }}
                 >
-                  {['Cash', 'Card', 'Bank', 'LankaQR'].map((m) => (
+                  {(data.methods||['Cash','Card','Bank','LankaQR']).filter(m=>m!=='Customer credit'||(bills.customer&&bills.customer.cap>bills.customer.debt)).map((m) => (
                     <option key={m} value={m}>
                       {t(m)}
                     </option>
                   ))}
                 </select>
               </label>
+              {method==='Customer credit'&&<p>{t('Available')} · LKR {money((bills.customer?.cap||0)-(bills.customer?.debt||0))}</p>}
               {method !== 'Cash' && (
                 <>
                   <label>
@@ -745,7 +789,7 @@ function Workspace({
                       step=".01"
                       disabled={!!pending}
                       value={other}
-                      onChange={(e) => split(e.target.value)}
+                      onChange={(e) => {split(e.target.value);record(false);pay(String(Math.max(0, Math.round((due-Number(e.target.value))*100)/100)))}}
                     />
                   </label>
                   <label className="check">
@@ -756,7 +800,7 @@ function Workspace({
                       disabled={!!pending}
                       onChange={(e) => record(e.target.checked)}
                     />
-                    {t('Payment confirmed separately')}
+                    {t(method==='Customer credit'?'Confirm customer credit':'Payment confirmed separately')}
                   </label>
                 </>
               )}
@@ -773,16 +817,20 @@ function Workspace({
                   onChange={(e) => pay(e.target.value)}
                 />
               </label>
+              <div className="till-tools cash-keys">
+               <Button type="button" disabled={!!pending} variant="outline" onClick={()=>pay(String(Math.max(0,Math.round((due-amount)*100)/100)))}>{t('Exact amount')}</Button>
+               {[20,50,100,500,1000,2000,5000].map(n=><Button type="button" key={n} disabled={!!pending} variant="outline" onClick={()=>pay(String(n))}>{n}</Button>)}
+              </div>
               <h2 className="row">
-                {t('Change')}
-                <span>LKR {money(change)}</span>
+                {t(change<0?'Outstanding':'Change')}
+                <span>LKR {money(Math.abs(change))}</span>
               </h2>
               {warning && <p>{t(warning)}</p>}
               <Button disabled={change < -0.001}>{t(pending ? 'Retry' : 'Complete sale')}</Button>
             </form>
           )}
           {['receipt', 'copy'].includes(mode) && sale && (
-            <Receipt branch={branch} run={run} sale={sale} copy={mode === 'copy'} />
+            <Receipt logo={data.logo} branch={branch} run={run} sale={sale} copy={mode === 'copy'} />
           )}
           {mode === 'refund' && (
             <Form

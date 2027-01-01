@@ -127,6 +127,7 @@ function App() {
   const branch = session && branchFor(session, root === 'c' ? slug : '')
   const role = branch?.role ?? 'Patient'
   const pages = navigation[role].filter((p) => branch?.mode !== 'Clinic' || !['stock', 'orders'].includes(p))
+  if (role==='Receptionist'&&branch?.take_payment&&branch.mode!=='Pharmacy') pages.push('pos','sales')
   if (role === 'Admin' && branch?.inventory_access?.sellAdmin) pages.push('pos')
   if (role === 'Pharmacist' && branch?.inventory_access?.sellPharmacy) pages.push('pos', 'sales')
   const requested = (session?.owner ? slug : root === 'c' && branch?.slug === slug ? path : '') as Page

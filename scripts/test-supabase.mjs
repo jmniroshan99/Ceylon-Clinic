@@ -1,3 +1,4 @@
+import {billingInstall,billingVerify} from './billing.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -61,6 +62,9 @@ try {
   await db.query(installInventory)
   await db.query(installInventory)
   assert.ok(Object.values((await db.query(verifyInventory)).rows[0]).every(Boolean))
+  await db.query(billingInstall)
+  await db.query(billingInstall)
+  assert.ok(Object.values((await db.query(billingVerify)).rows[0]).every(Boolean))
   const template = readFileSync('scripts/supabase/02-owner.sql', 'utf8')
   await assert.rejects(db.query(template), /No owner assigned/)
   await assert.rejects(

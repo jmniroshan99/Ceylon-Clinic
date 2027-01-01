@@ -9,6 +9,7 @@
     "dev": "vite",
     "medicines": "node scripts/medicines.mjs",
     "inventory": "node scripts/inventory.mjs",
+    "billing": "node scripts/billing.mjs",
     "supabase:setup": "node scripts/supabase-setup.mjs",
     "supabase:check": "node --use-system-ca scripts/supabase-config.mjs",
     "supabase:dev": "npm run supabase:check && vite --host 127.0.0.1 --port 5174 --strictPort --bypass-lock",
@@ -20,7 +21,7 @@
     "db:start": "node scripts/database.mjs start",
     "db:reset": "node scripts/database.mjs reset",
     "db:stop": "node scripts/database.mjs stop",
-    "test:db": "node scripts/access.mjs && node scripts/acceptance.mjs && node scripts/phone.mjs && node scripts/operations.mjs && node scripts/restore.mjs && node scripts/test-supabase.mjs && node scripts/test-inventory.mjs",
+    "test:db": "node scripts/access.mjs && node scripts/acceptance.mjs && node scripts/phone.mjs && node scripts/operations.mjs && node scripts/restore.mjs && node scripts/test-supabase.mjs && node scripts/test-inventory.mjs && node scripts/test-billing.mjs",
     "test:e2e": "playwright test",
     "pilot": "npm run db:start && vite --mode localpilot"
   },

@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict'
+import {randomUUID as uuid} from 'node:crypto'
+import pg from 'pg'
+import {config,reset} from './database.mjs'
+import {call} from './caller.mjs'
+import {billingVerify} from './billing.mjs'
+await reset('checks')
+const db=new pg.Pool(config('checks'))
+try{
+ const {uid,branches}=(await call(db,'cashier','session')).data
+ const b=branches[0].id
+ async function ok(role,op,x={}){
+   const res=await call(db,role,op,b,x)
+   assert.equal(res.error,null,role+' '+op+' '+res.error)
+   return res.data
+ }
+ async function deny(role,op,x={}){assert.ok((await call(db,role,op,b,x)).error,op)}
+ const stock=()=>ok('cashier','stock')
+ const otc=(await stock()).items.find(i=>i.barcode==='1001')
+ const number='MED-004740'
+ const req={kind:'stock',number}
+ const ask=await ok('cashier','request_item',req)
+ assert.equal((await ok('cashier','request_item',req)).id,ask.id)
+ assert.equal((await ok('pharmacy','stock')).requests[0].number,number)
+ assert.equal((await ok('till2','stock')).requests.length,0)
+ await deny('till2','finish_request',ask)
+ await deny('patient','request_item',req)
+ await ok('pharmacy','finish_request',ask)
+ await ok('owner','catalogue',{number,hold:true})
+ await deny('cashier','request_item',req)
+ await ok('owner','catalogue',{number,hold:false})
+ const buyer=(await ok('cashier','new_buyer',{label:'Sample buyer'})).id
+ const lines=[{item:otc.id,name:otc.name,qty:2,price:otc.price}]
+ const hold={id:uuid(),buyer,lines,waiting:[req]}
+ await ok('cashier','hold_bill',hold)
+ assert.equal((await stock()).items.find(i=>i.id===otc.id).stock,10)
+ assert.equal((await ok('till2','stock')).drafts.length,0)
+ await deny('till2','cancel_bill',{id:hold.id,revision:1})
+ await ok('cashier','shift',{float:100})
+ const sale={id:uuid(),buyer,lines,cash:151,method:'Debit card',other:100,confirmed:true,expected:251,draft:hold.id,revision:1}
+ await deny('cashier','checkout',{...sale,confirmed:false})
+ await deny('cashier','checkout',{...sale,revision:2})
+ assert.equal((await stock()).drafts.length,1)
+ const paid=await ok('cashier','checkout',sale)
+ assert.equal(paid.receipt_info.customer,'Sample buyer')
+ assert.equal(paid.other,100)
+ assert.deepEqual(await ok('cashier','checkout',sale),paid)
+ await deny('cashier','checkout',{...sale,id:uuid()})
+ assert.equal((await stock()).drafts.length,0)
+ const policy=await ok('admin','billing_policy')
+ await deny('cashier','billing_policy')
+ const restrict={id:uid,role:'Cashier',denied:['Print','Create']}
+ await deny('cashier','permissions',restrict)
+ await ok('admin','permissions',restrict)
+ await deny('cashier','print')
+ await deny('cashier','hold_bill',hold)
+ await ok('admin','permissions',{...restrict,denied:[]})
+ const reception=policy.staff.find(m=>m.role==='Receptionist')
+ await deny('reception','stock')
+ await ok('admin','permissions',{id:reception.uid,role:reception.role,denied:[],pay:true})
+ const receptionStock=await ok('reception','stock')
+ assert.ok(receptionStock.items.every(i=>i.service))
+ await ok('reception','shift',{float:0})
+ const cash={id:uuid(),buyer,lines,cash:251,method:'Cash',other:0,expected:251}
+ await deny('reception','checkout',cash)
+ const visit=(await ok('doctor','care')).visits.find(v=>!['Cancelled','No-show'].includes(v.status))
+ const service=receptionStock.items[0]
+ await ok('doctor','visit_details',{id:visit.id,lab:'Synthetic lab',diagnosis:'Synthetic',service:service.id})
+ assert.equal((await ok('reception','care')).extras[0].diagnosis,undefined)
+ await ok('reception','checkout',{...cash,id:uuid(),ticket:visit.id,lines:[{item:service.id,qty:1}],expected:service.price,cash:service.price})
+ assert.equal((await ok('reception','stock')).tickets.length,0)
+ await ok('owner','plan',{plan:'Pilot',credit:true})
+ await ok('admin','till_settings',{footer:'Thank you',methods:['Cash','Customer credit']})
+ await deny('cashier','checkout',{...sale,id:uuid(),draft:null})
+ await deny('cashier','credit_limit',{id:buyer,cap:300})
+ await ok('admin','credit_limit',{id:buyer,cap:300})
+ const credit={...cash,id:uuid(),method:'Customer credit',cash:0,other:251,confirmed:true}
+ await ok('cashier','checkout',credit)
+ await deny('cashier','checkout',{...credit,id:uuid()})
+ const collection={id:uuid(),kind:'Collection',amount:100,sale:credit.id,reason:'Payment',confirmed:true}
+ await ok('cashier','cash_entry',collection)
+ await ok('cashier','cash_entry',collection)
+ assert.equal((await stock()).buyers[0].debt,151)
+ await deny('cashier','cash_entry',{...collection,id:uuid(),amount:152})
+ await ok('cashier','checkout',cash)
+ const partial={id:uuid(),kind:'Partial refund',amount:20,sale:cash.id,reason:'Adjustment'}
+ await ok('cashier','cash_entry',partial)
+ await deny('cashier','decide_cash',{id:partial.id,accept:true})
+ await deny('cashier','close',{counted:582})
+ await ok('admin','decide_cash',{id:partial.id,accept:true})
+ await deny('cashier','refund',{id:cash.id})
+ await ok('cashier','close',{counted:582})
+ assert.equal((await stock()).closed[0].counted,582)
+ assert.ok(Object.values((await db.query(billingVerify)).rows[0]).every(Boolean))
+ console.log('Billing, requests, held bill isolation, revisions, split tender, credit, journal, service charges and permissions passed')
+}finally{await db.end()}

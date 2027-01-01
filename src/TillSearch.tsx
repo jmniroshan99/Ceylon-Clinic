@@ -1,13 +1,17 @@
 import { useState, type RefObject } from 'react'
-import { Barcode, Plus, RefreshCw, LockKeyhole } from 'lucide-react'
+import { Star, Barcode, Plus, RefreshCw, LockKeyhole } from 'lucide-react'
 import { money, date } from './api'
 import { t } from './i18n'
 import { Button, Tag } from './ui'
 import { useMedicineSearch } from './Medicines'
-import { tillSelection } from './stockMath'
-import type { Item, Line, Stock } from './types'
+import { categories,tillSelection } from './stockMath'
+import type { Item, Line, Stock, Waiting } from './types'
 
 type Props = {
+  queue:(v:Waiting,send:boolean)=>void
+  waiting:Waiting[]
+  scope:string
+  servicesOnly:boolean
   data: Stock
   items: Item[]
   query: string
@@ -19,32 +23,46 @@ type Props = {
   refresh: () => Promise<boolean>
 }
 
-export function TillSearch({ data, items, query, search, input, lines, add, pending, refresh }: Props) {
+export function TillSearch({ data, items, query, search, input, lines, add, pending, refresh,queue,waiting,scope,servicesOnly }: Props) {
   const [packs, setPacks] = useState<Record<string, number>>({})
   const [limit, more] = useState(12)
   const [referenceLimit, showMore] = useState(5)
   const [message, setMessage] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const q = query.trim()
-  const showRegister = q.length >= 2
+  const [filter,setFilter]=useState('')
+  const [favorites,star]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem(scope)||'[]')}catch{return []}})
+  const sales=data.sales.filter(v=>!v.reversed).flatMap(v=>v.lines.map(l=>l.item))
+  const frequency=new Map<string,number>()
+  for(const id of sales) frequency.set(id,(frequency.get(id)||0)+1)
+  const showRegister = !servicesOnly&&q.length >= 2
+  function actions(v:Waiting){
+   if(!data.billing||servicesOnly)return null
+   const sent=data.requests.some(a=>!a.completed&&a.number===v.number&&a.kind===v.kind&&a.actor===scope.split(':')[1])
+   return <div className="till-tools">
+     <Button variant="outline" disabled={pending||waiting.some(a=>a.number===v.number)} onClick={()=>queue(v,false)}>{t(waiting.some(a=>a.number===v.number)?'In pending cart':'Add to pending cart')}</Button>
+     <Button disabled={pending||sent} onClick={()=>queue(v,true)}>{t(sent?'Requested':v.kind==='stock'?'Request stock':'Request review')}</Button>
+   </div>
+  }
   const { data: register, results, isError, refetch } = useMedicineSearch(q, '', showRegister)
   const referenceIds = new Set(results.map(({ m }) => register?.snapshot + ':' + m.rows[0]))
   const linked = new Set(data.items.map((i) => i.nmra_id))
   const references = results.filter(({ m }) => !linked.has(register?.snapshot + ':' + m.rows[0]))
   const matching = new Set(items.map((i) => i.id))
-  const products = showRegister
+  const hits = showRegister
     ? data.items.filter(
         (i) => i.active !== false && (matching.has(i.id) || (!!i.nmra_id && referenceIds.has(i.nmra_id))),
       )
     : items
+  const products=hits.filter(i=>!filter|| (filter==='Favourites'?favorites.includes(i.id):filter==='Recent'||filter==='Frequent'?frequency.has(i.id):i.category===filter))
   const inCart = new Map<string, number>()
   for (const l of lines) inCart.set(l.item, (inCart.get(l.item) || 0) + l.qty)
   const remaining = (i: Item) => i.stock - (inCart.get(i.id) || 0)
   const pack = (i: Item) => (i.sealed ? i.box * i.strip : packs[i.id] || 1)
-  const available = (i: Item) => i.service || remaining(i) >= pack(i)
+  const available = (i: Item) => !data.blocked?.includes(i.item_no)&&(i.service || remaining(i) >= pack(i))
   const rank = (i: Item) =>
     q && (i.barcode === q || i.item_no === q.toUpperCase()) ? -1 : i.rx ? 2 : available(i) ? 0 : 1
-  const sorted = [...products].sort((a, b) => rank(a) - rank(b))
+  const sorted = [...products].sort((a, b) => rank(a)-rank(b)||(filter==='Recent'?sales.indexOf(a.id)-sales.indexOf(b.id):filter==='Frequent'?(frequency.get(b.id)||0)-(frequency.get(a.id)||0):0))
   const approvals = data.approvals.filter((a) => products.some((i) => i.id === a.item))
   function choose(i: Item) {
     if (i.rx) {
@@ -112,6 +130,12 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
         />
         <kbd>F2</kbd>
       </label>
+      <div className="till-tools">
+       <select aria-label={t('Product filter')} value={filter} onChange={e=>{setFilter(e.target.value);more(12)}}>
+        <option value="">{t('All items')}</option>
+        {['Favourites','Recent','Frequent',...new Set(data.items.map(i=>i.category).filter(Boolean))].map(k=><option key={k} value={k}>{t(categories[k]||k)}</option>)}
+       </select>
+      </div>
       {message && (
         <p role="status" className="medicine-note">
           {t(message)}
@@ -123,7 +147,7 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
           <Button
             key={a.id}
             variant="outline"
-            disabled={pending || lines.some((l) => l.approval === a.id) || remaining(i) < a.qty}
+            disabled={pending || data.blocked?.includes(i.item_no)|| lines.some((l) => l.approval === a.id) || remaining(i) < a.qty}
             onClick={() => {
               setMessage('')
               add(i, a.qty, a.id)
@@ -140,6 +164,7 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
             return (
               <div key={i.id} className="till-item">
                 <div className="till-description">
+                  <button className="star" aria-label={t('Favourite')+' '+i.name} aria-pressed={favorites.includes(i.id)} onClick={()=>{const next=favorites.includes(i.id)?favorites.filter(id=>id!==i.id):[...favorites,i.id];star(next);try{localStorage.setItem(scope,JSON.stringify(next))}catch{/* private browsing */}}}><Star size={17} fill={favorites.includes(i.id)?'currentColor':'none'}/></button>
                   <strong>{i.name}</strong>
                   {i.generic && i.generic !== i.name && <small>{i.generic}</small>}
                   <small>
@@ -148,6 +173,8 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
                       .join(' · ')}
                   </small>
                   <div className="till-tags">
+                  {data.blocked?.includes(i.item_no)&&<Tag tone="red">{t('Catalogue hold')}</Tag>}
+                  {!i.stock&&data.reasons?.[i.id]?.map(v=><Tag key={v} tone="red">{t(v)}</Tag>)}
                     <Tag tone={i.service || remaining(i) > 0 ? 'green' : i.stock ? 'amber' : 'red'}>
                       {i.service
                         ? t('Service')
@@ -190,6 +217,7 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
                     </Button>
                   )}
                 </div>
+                {!data.blocked?.includes(i.item_no)&&!i.service&&(i.rx||!i.stock)&&actions({name:i.name,number:i.item_no,kind:i.stock?"review":"stock"})}
               </div>
             )
           })}
@@ -201,8 +229,8 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
         </div>
       ) : (
         <p role="status" className="medicine-note">
-          {t(q ? 'No matching product in this branch.' : 'No products have been added to this branch.')}{' '}
-          {t('A pharmacist can receive stock.')}
+          {t(filter?'No matches for this filter':q ? 'No matching product in this branch.' : 'No products have been added to this branch.')}{' '}
+          {!filter&&!servicesOnly&&t('A pharmacist can receive stock.')}
         </p>
       )}
       {showRegister && isError && (
@@ -232,7 +260,9 @@ export function TillSearch({ data, items, query, search, input, lines, add, pend
               <small>
                 {m.manufacturer} · {m.form}
               </small>
+              <Tag>{t('Catalogue only')}</Tag>
               {!!m.flags.length && <Tag tone="amber">{t('Review only')}</Tag>}
+              {data.blocked?.includes(m.number)?<Tag tone="red">{t('Catalogue hold')}</Tag>:actions({number:m.number,name:m.brand||m.generic,kind:'stock'})}
             </div>
           ))}
           {references.length > referenceLimit && (

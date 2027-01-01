@@ -2,6 +2,8 @@ import type { Item, Stock, Batch, GoodsLine } from './types'
 import { day, date, time } from './api'
 export const categories: Record<string, string> = {
   MED: 'Medicines',
+  DEV:'Medical devices',
+  SUP:'Supplements',
   EQP: 'Medical equipment',
   SUR: 'Surgical products',
   VIT: 'Vitamins',
