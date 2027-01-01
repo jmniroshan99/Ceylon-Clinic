@@ -2,19 +2,18 @@ import { useState, useRef, useEffect } from 'react'
 import Papa from 'papaparse'
 import {
   Banknote,
-  Barcode,
   Minus,
   Plus,
   Printer,
   ShoppingCart,
   Trash2,
-  Package,
   ArrowRight,
 } from 'lucide-react'
 import { useData, money, date, time, day } from './api'
 import { Button, Modal, Form, Find, Heading, Empty, Load, Tag, printBlock, type Field } from './ui'
 import { t } from './i18n'
 import { Inventory, Monitor } from './Inventory'
+import { TillSearch } from './TillSearch'
 import { matchesItem } from './stockMath'
 import { Medicines, recallUrl, type Selection } from './Medicines'
 import type { Input, Stock, Sale, Line, Props, Item } from './types'
@@ -162,11 +161,13 @@ export default function Trade(props: Props) {
 }
 function BranchTrade(props: Props) {
   const query = useData<Stock>('stock', props.branch.id)
-  return <Load query={query}>{(data) => <Workspace {...props} data={data} />}</Load>
+  // Keep an in-progress bill mounted if a manual stock refresh fails.
+  if(query.data)return <Workspace {...props} data={query.data} refresh={async()=>!(await query.refetch()).isError}/>
+  return <Load query={query}>{()=>null}</Load>
 }
-function Workspace({ data, branch, run, role, page, session, go }: Props & { data: Stock }) {
-  const [target, route] = useState(''),
-    [selling, unit] = useState<Record<string, number>>({})
+function Workspace({ data, branch, run, role, page, session, go,refresh }: Props & { data: Stock;refresh:()=>Promise<boolean> }) {
+  const [target, route] = useState('')
+  const bill=useRef<HTMLElement>(null)
   const [catalogue, browse] = useState(data.batches?.length === 0)
   const [selection, pick] = useState<Selection>()
   const medicine = selection?.medicine
@@ -191,6 +192,13 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
   const name = (id: string) => data.items.find((i) => i.id === id)?.name
   const matches = (i: Item) => matchesItem(i, q) && i.active !== false
   const items = data.items.filter(matches)
+  const receipts=data.sales.filter(s=>String(s.num).includes(q.trim().replace(/^#/,''))||s.lines.some(l=>l.name.toLowerCase().includes(q.trim().toLowerCase())))
+  const staleBill=lines.some(l=>{
+    const item=data.items.find(i=>i.id===l.item)
+    return !item||item.active===false||item.price!==l.price||item.rx!==!!l.approval||
+      (!!l.approval&&!data.approvals.some(a=>a.id===l.approval&&a.item===l.item&&a.qty===l.qty))||
+      (!item.service&&lines.filter(line=>line.item===l.item).reduce((sum,line)=>sum+line.qty,0)>item.stock)
+  })
   const subtotal = lines.reduce((s, l) => s + Math.round(l.price * 100) * l.qty, 0),
     off = discount ? Math.round((subtotal * branch.discount) / 100) : 0,
     fee = Math.round(((subtotal - off) * branch.tax) / 100),
@@ -218,6 +226,8 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
     return ok
   }
   const review = () => {
+    if(pending||staleBill||!lines.length)return
+    if(!shift){show('shift');return}
     if (lines.length && shift) {
       pay(String(due))
       split('')
@@ -242,8 +252,8 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
     window.addEventListener('keydown', hot)
     return () => window.removeEventListener('keydown', hot)
   })
-  function add(i: Item, qty = selling[i.id] || (i.sealed ? i.strip * i.box : 1), approval?: string) {
-    if (pending) return
+  function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string) {
+    if (pending||i.active===false||i.rx!==!!approval) return
     const line = lines.find((l) => l.item === i.id && l.approval === approval)
     if (line && approval) return
     if (!i.service && lines.filter((l) => l.item === i.id).reduce((n, l) => n + l.qty, 0) + qty > i.stock) {
@@ -257,7 +267,8 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
         : [...lines, { item: i.id, name: i.name, price: i.price, qty, approval }],
     )
     search('')
-    focus.current?.focus()
+    if(!window.matchMedia('(pointer: coarse)').matches)focus.current?.focus()
+    else focus.current?.blur()
   }
   async function checkout() {
     const payload = pending || {
@@ -322,107 +333,19 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
       </Heading>
       {page === 'pos' && (
         <div className="pos">
-          <section className="panel stack">
-            <label className="search">
-              <Barcode size={20} />
-              <input
-                autoFocus
-                ref={focus}
-                value={q}
-                placeholder={t('Scan barcode or search products')}
-                onChange={(e) => search(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const exact = items.filter(
-                      (a) => !a.rx && (a.barcode === q || a.item_no === q.trim().toUpperCase()),
-                    )
-                    const i =
-                      exact.length === 1
-                        ? exact[0]
-                        : !exact.length &&
-                            items.length === 1 &&
-                            !items[0].rx &&
-                            /^\d+$/.test(q) &&
-                            Number(items[0].item_no?.split('-')[1]) === Number(q)
-                          ? items[0]
-                          : null
-                    if (i) add(i)
-                    else warn('Check barcode or prescription approval')
-                  }
-                }}
-              />
-              <kbd>F2</kbd>
-            </label>
-            {data.approvals.map((a) => (
-              <Button
-                key={a.id}
-                variant="outline"
-                onClick={() =>
-                  add(
-                    data.items.find((i) => i.id === a.item)!,
-                    a.qty,
-                    a.id,
-                  )
-                }
-              >
-                {t('Approved')} · #{a.token} · {name(a.item)} × {a.qty}
-              </Button>
-            ))}
-            <div className="products">
-              {items
-                .filter((i) => !i.rx)
-                .map((i) => (
-                  <div className="sale-option" key={i.id}>
-                    <button
-                      className="product"
-                      disabled={(!i.service && !i.stock) || !!pending}
-                      key={i.id}
-                      onClick={() => add(i)}
-                    >
-                      <span className="row">
-                        <Package size={19} />
-                        <small>{i.service ? t('Service') : i.stock + ' ' + t('in stock')}</small>
-                      </span>
-                      <strong>{i.name}</strong>
-                      <small>
-                        {i.strength} {i.form} ·{' '}
-                        {i.item_no && i.item_no !== i.barcode ? i.item_no + ' · ' : ''}
-                        {i.barcode}
-                      </small>
-                      <b>LKR {money(i.price * (selling[i.id] || (i.sealed ? i.box * i.strip : 1)))}</b>
-                    </button>
-                    {i.box * i.strip > 1 && (
-                      <select
-                        disabled={i.sealed}
-                        aria-label={i.item_no + ' ' + t('Selling unit')}
-                        value={selling[i.id] || (i.sealed ? i.strip * i.box : 1)}
-                        onChange={(e) => unit({ ...selling, [i.id]: +e.target.value })}
-                      >
-                        <option value="1">{t(i.unit)}</option>
-                        {i.strip > 1 && i.box > 1 && (
-                          <option value={i.strip}>
-                            {t('Strip')} × {i.strip}
-                          </option>
-                        )}
-                        <option value={i.box * i.strip}>
-                          {t('Box')} × {i.strip * i.box}
-                        </option>
-                      </select>
-                    )}
-                  </div>
-                ))}
-            </div>
-            {!items.some((i) => !i.rx) && <Empty text="No eligible products" />}
-          </section>
-          <section className="panel stack">
+          {!!lines.length&&<Button className="bill-jump" onClick={()=>bill.current?.scrollIntoView({block:'start'})}><ShoppingCart size={17}/>{t('View bill')} ? LKR {money(due)}</Button>}
+          <TillSearch data={data} items={items} query={q} search={v=>{search(v);warn('')}} input={focus} lines={lines} add={add} pending={!!pending} refresh={refresh}/>
+          <section className="panel stack till-bill" ref={bill}>
             <h2 className="flex gap-2 items-center">
               <ShoppingCart size={20} />
               {t('Current sale')}
             </h2>
+            {!shift&&<p className="medicine-note">{t('Open a shift before checkout.')}</p>}
             {!lines.length && <Empty text="Scan or select a product" />}
             {lines.map((l, i) => (
               <div className="cartLine" key={i}>
                 <strong>{l.name}</strong>
+                <small>{data.items.find(v=>v.id===l.item)?.item_no} ? {l.qty} ? LKR {money(l.price)}</small>
                 <div className="row">
                   <div className="counter">
                     {!l.approval && (
@@ -489,6 +412,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
               <span>LKR {money(due)}</span>
             </h2>
             {warning && <p role="alert">{t(warning)}</p>}
+            {staleBill&&!pending&&<p role="alert">{t('Stock, approval or price changed. Remove affected lines and add them again.')}</p>}
             {pending ? (
               <>
                 <Button onClick={checkout}>{t('Retry')}</Button>
@@ -497,7 +421,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                 </Button>
               </>
             ) : (
-              <Button disabled={!lines.length || !shift} onClick={review}>
+              <Button disabled={!lines.length || staleBill} onClick={review}>
                 <Banknote size={19} />
                 {t('Checkout')} · F8
               </Button>
@@ -507,11 +431,9 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
       )}
       {page === 'sales' && (
         <section className="panel stack">
-          <Find value={q} set={search} placeholder="Receipt number" />
-          {!data.sales.length && <Empty />}
-          {data.sales
-            .filter((s) => String(s.num).includes(q))
-            .map((s) => (
+          <Find value={q} set={search} placeholder="Receipt number or product" />
+          {!receipts.length && <Empty />}
+          {receipts.map((s) => (
               <div className="row list" key={s.id}>
                 <button
                   className="link"
@@ -523,6 +445,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                   #{s.num} · {date(s.at)} {time(s.at)}
                 </button>
                 <strong>LKR {money(s.total)}</strong>
+                <Button variant="outline" onClick={()=>{receipt(s);show('copy')}}><Printer size={16}/>{t('Receipt')}</Button>
                 {s.reversed ? (
                   <Tag tone="red">{t('Reversed')}</Tag>
                 ) : s.requested && !approveRefund(s.id) ? (
