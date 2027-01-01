@@ -53,7 +53,7 @@ begin
    on conflict(branch,uid) do update set active=excluded.active,role=excluded.role,label=excluded.label where member.role not in ('Admin','Patient');
   perform clinic.require(found);
  elsif op='settings' and r='Admin' then
-  update clinic.branch set discount=(x->>'discount')::numeric,tax=(x->>'tax')::numeric,warning=(x->>'warning')::int,header=x->>'header,hours=x->>'hours' where id=b;
+  update clinic.branch set discount=(x->>'discount')::numeric,tax=(x->>'tax')::numeric,warning=(x->>'warning')::int,header=x->>'header',hours=x->>'hours' where id=b;
  elsif op='audit' and r in ('Admin','Super Admin') then
   return (select coalesce(jsonb_agg(q),'[]') from (select * from clinic.event where
     (branch=b or (r='Super Admin' and b is null))
