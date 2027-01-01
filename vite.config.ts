@@ -24,6 +24,8 @@ export default defineConfig(async ({ mode, command }) => {
     },
     server: {
       host: '127.0.0.1',
+      // Keep the in-memory pilot session intact while test artifacts are written.
+      ...(local && process.env.CLINIC_E2E ? { watch: null, hmr: false as const } : {}),
       fs: { deny: ['.env', '.env.*', '**/.local/**', '**/.git/**', '**/*.pem', '**/*.crt'] },
     },
   }
