@@ -29,12 +29,12 @@ Use **Settings** to enable admin or pharmacist checkout, choose electronic payme
 
 ## Cashier guide
 
-For the synthetic pilot, apply [upgrade 11](SUPABASE.md) after Centre Admin stock entry. New Centre Admin products linked to unflagged register entries in the app’s I or II A categories default to direct billing. The upgrade also corrects untouched products created via **Add stock** with that automatic restriction. It skips holds, existing prescriptions and edited products. Matching review requests close and the audit log records each correction. Verify current classification, pricing and dispensing requirements separately before any live use.
+For the synthetic pilot, apply [upgrade 12](SUPABASE.md) after Centre Admin stock entry. It includes upgrade 11. New Centre Admin products linked to unflagged register entries in the app’s I or II A categories default to direct billing. The upgrade also corrects untouched products created via **Add stock** with that automatic restriction. It skips holds, existing prescriptions and edited products. Matching review requests close and the audit log records each correction. Verify current classification, pricing and dispensing requirements separately before any live use.
 
-- Use **Add to bill** for available branch stock. A draft shows the line amount immediately. Direct items can proceed to payment during an open shift.
-- **Approval before payment** marks a draft prescription line. Use **Refresh stock** and select the correct approved token to replace that line with its authorised quantity. Checkout remains locked until all required approvals are linked or the corresponding lines are removed.
-
-- Sign into the assigned branch. Select **Open shift**, check the opening cash and confirm. You can prepare the cart first.
+- Sign into the assigned branch and use **Add to bill** for available stock. A cashier with normal Create access can take payment directly. Choose **Cash**, **Card**, **LankaQR** or **Bank** on the bill, or use **Checkout** for the full method list enabled by the centre.
+- On the first cashier payment, enter the actual opening cash if the drawer starts above LKR 0. The shift opens when payment succeeds. **Open shift** is also available before the first transaction.
+- Cash defaults to the exact total. For a non-cash payment, check the external confirmation before marking the payment received. This app only records the transaction. To split a bill, enter the non-cash portion and check the automatically calculated cash balance. Approved customer credit is limited to the available balance.
+- For prescription items, use an existing approved token if available. Otherwise a cashier can collect payment and reserve stock for pharmacist handover. The receipt identifies the reserved lines. A paid receipt alone cannot authorise dispensing. Use the refund workflow if the prescription cannot be matched.
 - Use **F2** to search by name, item number, generic, strength or barcode. **Enter** selects a unique match. Check the product, unit and price before using **Add to bill**. Use the star for device-local favourites.
 - For a catalogue-only product use **Add to pending cart** to keep it in the draft. Use **Request stock** to notify the pharmacist in the app. Use **Request review** for a prescription. Pending rows have no selling price and contribute zero to the total. Removing a pending row leaves a sent request in the pharmacy queue.
 - Use **Refresh stock** or return to the tab. Pending carts and the pharmacist inventory check for changes every 30 seconds while visible. After receipt, choose **Review product** and select the correct product or authorised approval token. Never treat a reviewed request as a prescription approval.
@@ -46,6 +46,8 @@ For the synthetic pilot, apply [upgrade 11](SUPABASE.md) after Centre Admin stoc
 - Request an expense or withdrawal in **Today**. A different administrator reviews it under **Receipts → Cash journal**. Resolve open requests before closing. Count cash, close the shift, then expand the closed shift in **Today** to print. Review later reversals against the original shift.
 
 ## Pharmacist and clinic guide
+
+Review **Prescriptions → Paid reservations**. For a matching signed prescription choose **Approve quantity**, select the **Paid receipt** and verify the customer, item, quantity and prescription. Only a valid unused reservation in the same branch can be linked. Then use **Hand over** after the usual checks. The sale allocates stock once at payment. Linking the receipt and handing over leave stock and tender totals unchanged. If there is no matching signed prescription in this branch, keep the item on hold and arrange a refund when needed. This pilot has no external prescription integration.
 
 In **Inventory → Cashier requests**, use **Review product** to locate a requested catalogue entry or existing branch item. Verify the physical product and [receive the batch](INVENTORY.md). Record the actual lot, expiry, quantity, verified price and classification. Check the visit and prescription before approving a fill under **Prescriptions**. Mark a request reviewed after handling it. A product-level request contains no patient identifier. Verify the correct patient and token separately. Expired, held, recalled and quarantined quantities remain unavailable.
 
