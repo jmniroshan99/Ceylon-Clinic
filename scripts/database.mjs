@@ -17,7 +17,8 @@ export function config(database = 'pilot') {
   }
 }
 export async function reset(name) {
-  if (!['pilot', 'checks', 'browser', 'restore'].includes(name)) throw Error('Unknown test database')
+  if (!['pilot', 'checks', 'browser', 'restore', 'setup_test'].includes(name))
+    throw Error('Unknown test database')
   const root = new pg.Client(config('postgres'))
   await root.connect()
   try {
@@ -28,7 +29,7 @@ export async function reset(name) {
   } finally {
     await root.end()
   }
-  if (name === 'restore') return
+  if (name === 'restore' || name === 'setup_test') return
   const db = new pg.Client(config(name))
   await db.connect()
   try {

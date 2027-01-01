@@ -1,0 +1,43 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+export function installer() {
+  const names = readdirSync('supabase/migrations')
+    .filter((n) => n.endsWith('.sql'))
+    .sort()
+  const versions = names.map((name) => name.split('_')[0])
+  if (!names.length || new Set(versions).size !== names.length || versions.some((v) => !/^\d{14}$/.test(v))) {
+    throw Error('Check Supabase migration filenames and versions')
+  }
+  return [
+    '-- Ceylon Clinic. Run this entire file once in the SQL Editor of a NEW pilot project.',
+    '-- Do not combine this installer with supabase db push for the same versions.',
+    'begin;',
+    "do $$ begin if to_regnamespace('clinic') is not null then raise exception 'Ceylon Clinic schema already exists. Use the verification script instead.'; end if; end $$;",
+    ...names.map((name) => '-- ' + name + '\n' + readFileSync('supabase/migrations/' + name, 'utf8').trim()),
+    "notify pgrst, 'reload schema';",
+    'commit;',
+    "select 'Schema installed. Create the verified owner account next.' as result;",
+    '',
+  ].join('\n\n')
+}
+
+export function prepare() {
+  const path = resolve('.local/supabase')
+  mkdirSync(path, { recursive: true })
+  writeFileSync(path + '/01-install.sql', installer())
+  for (const script of ['02-owner.sql', '03-verify.sql']) {
+    writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
+  }
+  if (!existsSync('.env.local')) {
+    writeFileSync(
+      '.env.local',
+      '# Browser values only. Paste from Supabase Connect.\nVITE_SUPABASE_URL=\nVITE_SUPABASE_PUBLISHABLE_KEY=\n',
+      { flag: 'wx', mode: 0o600 },
+    )
+  }
+  console.log('Dashboard SQL files prepared in', path)
+  console.log('Open docs/SUPABASE.md for the installation order. Existing .env.local settings are preserved.')
+  console.log('No remote changes were made.')
+}
+if (import.meta.main) prepare()

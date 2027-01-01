@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "vite",
+    "supabase:setup": "node scripts/supabase-setup.mjs",
+    "supabase:check": "node scripts/supabase-config.mjs",
+    "supabase:dev": "npm run supabase:check && vite --host 127.0.0.1 --port 5174 --strictPort --bypass-lock",
     "types": "node scripts/types.mjs",
     "scan": "node scripts/scan.mjs",
     "verify": "npm run build && npm test && npm run test:db && npm run test:e2e && node scripts/hosting.mjs && npm run scan",
@@ -15,7 +18,7 @@
     "db:start": "node scripts/database.mjs start",
     "db:reset": "node scripts/database.mjs reset",
     "db:stop": "node scripts/database.mjs stop",
-    "test:db": "node scripts/access.mjs && node scripts/acceptance.mjs && node scripts/phone.mjs && node scripts/operations.mjs && node scripts/restore.mjs",
+    "test:db": "node scripts/access.mjs && node scripts/acceptance.mjs && node scripts/phone.mjs && node scripts/operations.mjs && node scripts/restore.mjs && node scripts/test-supabase.mjs",
     "test:e2e": "playwright test",
     "pilot": "npm run db:start && vite --mode localpilot"
   },

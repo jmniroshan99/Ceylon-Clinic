@@ -1,5 +1,7 @@
 # Ceylon Clinic
 
+**Connecting a Supabase project?** Start with the [Supabase setup guide](docs/SUPABASE.md). Run `npm run supabase:setup` for the SQL Editor files. Use `npm run supabase:dev` to test your project on port 5174. The local pilot on port 5173 is separate.
+
 A trilingual Sri Lankan clinic and pharmacy pilot. Run it with the supplied fictional branches, test the counter and dispensing workflows, and review the operational controls before connecting any hosted services. **Use synthetic data only.** No live payment processing, clinical advice, automatic purchases or real SMS are enabled.
 
 [Role guides](docs/ROLES.md) · [Hosting and recovery](docs/OPERATIONS.md) · [Original specification](CEYLON_CLINIC_PROMPT.md) · [Verification and limits](docs/VERIFICATION.md)
