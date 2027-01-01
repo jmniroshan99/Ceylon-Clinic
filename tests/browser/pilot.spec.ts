@@ -235,7 +235,19 @@ for (const lang of ['en', 'si', 'ta']) {
     }
     await expect(p.locator('#receipt')).toContainText('376.50')
     await expect(p.locator('#receipt')).toContainText(tr('Change'))
+    const receipt = p.locator('#receipt')
+    await expect(receipt).toHaveAttribute('data-paper', 'A4')
+    await expect(receipt.locator('.receipt-code svg rect').first()).toBeAttached()
+    await expect(receipt.locator('.receipt-landscape')).toBeVisible()
     await shot(p, 'receipt-' + lang)
+    for (const width of ['58', '80']) {
+      await button(p, width + ' mm').click()
+      await expect(receipt.locator('.receipt-landscape')).toBeHidden()
+      await expect(receipt.locator('.receipt-math').first()).toBeVisible()
+      expect(await receipt.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+    }
+    const paper = lang === 'en' ? 'A4' : lang === 'si' ? '58mm' : '80mm'
+    await button(p, paper === 'A4' ? 'A4 / PDF' : paper.replace('mm', ' mm')).click()
     await p.evaluate(() => {
       window.print = () => {
         const node = document.querySelector('#print-area')!
@@ -248,6 +260,8 @@ for (const lang of ['en', 'si', 'ta']) {
     await expect(p.locator('body')).toHaveAttribute('data-print', /123.50/)
     await p.emulateMedia({ media: 'print' })
     await expect(p.locator('#print-area')).toBeVisible()
+    await expect(p.locator('#print-area')).toHaveAttribute('data-paper', paper)
+    await expect(p.locator('#print-area button')).toHaveCount(0)
     await expect(p.locator('#root')).toBeHidden()
     expect(await p.locator('#print-area').evaluate((n) => n.scrollWidth <= n.clientWidth)).toBeTruthy()
     await p.locator('#print-area').screenshot({ path: '.local/screens/print-' + lang + '.png' })
@@ -328,6 +342,7 @@ test('Cashier records QR payment first, pharmacist matches the paid receipt once
   await shot(p, 'cashier-payment-qr')
   await button(p, 'Complete sale').click()
   await expect(p.locator('#receipt')).toContainText('LankaQR')
+  await expect(p.locator('#receipt')).not.toContainText('Cash tendered')
   await expect(p.locator('#receipt')).toContainText('Reserved at payment')
   await p.keyboard.press('Escape')
   await role(p, 'pharmacy')
@@ -491,12 +506,15 @@ test('Cashier search, mobile bill, shift, payment and receipt lookup', async ({ 
   await button(p, 'Complete sale').click()
   await expect(p.locator('#receipt')).toContainText('Cotton roll')
   await expect(p.locator('#receipt')).toContainText('251.00')
+  expect(await p.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  await button(p, '80 mm').click()
   await p.keyboard.press('Escape')
   await p.setViewportSize({ width: 1366, height: 768 })
   await p.locator('nav').getByText('Receipts', { exact: true }).click()
   await p.getByPlaceholder('Receipt number or product').fill('Cotton')
   await button(p, 'Receipt').click()
   await expect(p.locator('#receipt')).toContainText('COPY')
+  await expect(p.locator('#receipt')).toHaveAttribute('data-paper', '80mm')
   await expect(button(p, 'Print receipt')).toBeVisible()
 })
 
