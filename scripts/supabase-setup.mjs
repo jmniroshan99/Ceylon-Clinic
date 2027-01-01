@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { medicineMigration, writeMedicineParts } from './medicines.mjs'
 
 export function installer() {
   const names = readdirSync('supabase/migrations')
-    .filter((n) => n.endsWith('.sql'))
+    .filter((n) => n.endsWith('.sql') && n !== medicineMigration)
     .sort()
   const versions = names.map((name) => name.split('_')[0])
   if (!names.length || new Set(versions).size !== names.length || versions.some((v) => !/^\d{14}$/.test(v))) {
@@ -26,6 +27,7 @@ export function prepare() {
   const path = resolve('.local/supabase')
   mkdirSync(path, { recursive: true })
   writeFileSync(path + '/01-install.sql', installer())
+  writeMedicineParts(path)
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { config, reset } from './database.mjs'
 import { installer } from './supabase-setup.mjs'
+import { medicineParts } from './medicines.mjs'
 import { checkProject, projectSettings } from './supabase-config.mjs'
 
 const env = {
@@ -34,6 +35,26 @@ try {
   await db.query(sql)
   await assert.rejects(db.query(sql), /already exists/)
   await db.query('rollback')
+  const [first, last] = medicineParts()
+  assert.ok(Buffer.byteLength(sql) < 850000)
+  await assert.rejects(db.query(last), /Run 04-medicines.sql first/)
+  await assert.rejects(db.query(first.replace('M018518', 'X018518')), /Incomplete medicine data/)
+  for (const part of [first.replaceAll('\n', '\r\n'), first]) {
+    const result = await db.query(part)
+    assert.equal(result.at(-1).rows[0].entries, '3324')
+  }
+  await assert.rejects(db.query(last.replace('WARFAGEN 5', 'BROKEN')), /Incomplete medicine data/)
+  assert.equal((await db.query('select count(*) from clinic.nmra_medicine')).rows[0].count, '3324')
+  for (const part of [last, first, last]) {
+    const result = await db.query(part)
+    if (part === last)
+      assert.deepEqual(result.at(-1).rows[0], {
+        entries: '6647',
+        registration_numbers: '6635',
+        review_only: '188',
+      })
+  }
+  console.log('Split SQL Editor import, out-of-order protection, integrity checks and safe retries passed')
   const owner = randomUUID()
   const template = readFileSync('scripts/supabase/02-owner.sql', 'utf8')
   await assert.rejects(db.query(template), /No owner assigned/)
