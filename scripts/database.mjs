@@ -7,6 +7,31 @@ const dir = resolve('.local/pg'),
   file = resolve('.local/password'),
   port = Number(process.env.CLINIC_PG_PORT || 56432)
 const run = (name, args) => execFileSync(name, args, { stdio: 'inherit' })
+function isRunning() {
+  if (!existsSync(resolve(dir, 'PG_VERSION'))) return false
+  try {
+    execFileSync('pg_ctl', ['-D', dir, 'status'], { stdio: 'pipe' })
+    return true
+  } catch (error) {
+    // pg_ctl status returns 3 for an idle cluster. Surface other failures.
+    if (error.status === 3) return false
+    throw error
+  }
+}
+
+function start() {
+  const log = resolve('.local/pg.log')
+  // All pilot clients use TCP. Avoid the system-owned socket directory on Ubuntu.
+  const options = `-h 127.0.0.1 -p ${port} -c unix_socket_directories=`
+  try {
+    run('pg_ctl', ['-D', dir, '-l', log, '-o', options, '-w', 'start'])
+  } catch (error) {
+    if (process.env.GITHUB_ACTIONS && existsSync(log))
+      console.error(readFileSync(log, 'utf8').trimEnd().split('\n').slice(-30).join('\n'))
+    throw error
+  }
+}
+
 export function config(database = 'pilot') {
   return {
     host: '127.0.0.1',
@@ -48,8 +73,10 @@ export async function reset(name) {
 }
 if (import.meta.main) {
   const action = process.argv[2]
-  if (action === 'stop') run('pg_ctl', ['-D', dir, 'stop'])
-  else {
+  if (action === 'stop') {
+    if (isRunning()) run('pg_ctl', ['-D', dir, '-w', 'stop'])
+    else console.log('Pilot PostgreSQL is already stopped.')
+  } else {
     mkdirSync('.local', { recursive: true })
     if (!existsSync(file)) writeFileSync(file, randomBytes(32).toString('hex'), { mode: 0o600 })
     if (!existsSync(dir + '/PG_VERSION'))
@@ -64,20 +91,7 @@ if (import.meta.main) {
         'scram-sha-256',
         '--pwfile=' + file,
       ])
-    try {
-      execFileSync('pg_ctl', ['-D', dir, 'status'], { stdio: 'ignore' })
-    } catch {
-      run('pg_ctl', [
-        '-D',
-        dir,
-        '-l',
-        resolve('.local/pg.log'),
-        '-o',
-        '-h 127.0.0.1 -p ' + port,
-        '-w',
-        'start',
-      ])
-    }
+    if (!isRunning()) start()
     const root = new pg.Client(config('postgres'))
     await root.connect()
     const exists = (await root.query("select 1 from pg_database where datname='pilot'")).rowCount
