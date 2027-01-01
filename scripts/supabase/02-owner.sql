@@ -3,8 +3,13 @@
 -- Never supply a password, API key, project ref or branch administrator UID.
 do $bootstrap$
 declare
-  owner_id uuid := 'REPLACE_WITH_OWNER_USER_UUID'::uuid;
+  owner_input text := 'REPLACE_WITH_OWNER_USER_UUID';
+  owner_id uuid;
 begin
+  if trim(owner_input) !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception 'No owner assigned. In Authentication > Users, copy the verified owner account User UID. Paste it between the quotes on line 6, then run the entire script.';
+  end if;
+  owner_id := trim(owner_input)::uuid;
   lock table clinic.owner_account, clinic.member in share row exclusive mode;
   if exists (select from clinic.owner_account) then
     raise exception 'A platform owner already exists. No changes made.';

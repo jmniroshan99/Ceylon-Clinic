@@ -35,10 +35,14 @@ try {
   await assert.rejects(db.query(sql), /already exists/)
   await db.query('rollback')
   const owner = randomUUID()
-  const bootstrap = readFileSync('scripts/supabase/02-owner.sql', 'utf8').replace(
-    'REPLACE_WITH_OWNER_USER_UUID',
-    owner,
+  const template = readFileSync('scripts/supabase/02-owner.sql', 'utf8')
+  await assert.rejects(db.query(template), /No owner assigned/)
+  await assert.rejects(
+    db.query(template.replace('REPLACE_WITH_OWNER_USER_UUID', 'wrong-id')),
+    /No owner assigned/,
   )
+  assert.equal((await db.query('select count(*) from clinic.owner_account')).rows[0].count, '0')
+  const bootstrap = template.replace('REPLACE_WITH_OWNER_USER_UUID', owner)
   await assert.rejects(db.query(bootstrap), /verify this Auth user/)
   await db.query('insert into auth.users(id,email) values($1,$2)', [owner, 'owner@example.invalid'])
   await db.query(bootstrap)
