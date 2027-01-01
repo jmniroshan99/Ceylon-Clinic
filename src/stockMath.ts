@@ -46,12 +46,12 @@ export const stockState = (i: Item) =>
 export function daysLeft(a: Batch) {
   return Math.round((Date.parse(a.expiry) - Date.parse(day())) / 86400000)
 }
-export function batchState(a: Batch, product?:Item) {
+export function batchState(a: Batch, product?: Item) {
   if (a.state !== 'Available') return a.state
   const n = daysLeft(a)
   return n < 0
     ? 'Expired'
-    : n <= Number(product?.details?.critical||30)
+    : n <= Number(product?.details?.critical || 30)
       ? 'Critical'
       : n <= 60
         ? 'Warning'
@@ -167,7 +167,12 @@ export function inventoryRows(data: Stock, report: string, from: string, to: str
         (a) =>
           report === 'Batch report' ||
           (a.qty > 0 &&
-            (report === 'Expired stock loss' ? daysLeft(a) < 0 : a.state==='Available'&&items.get(a.item)?.active&&daysLeft(a) >= 0 && daysLeft(a) <= Number(items.get(a.item)?.details?.warning||warning))),
+            (report === 'Expired stock loss'
+              ? daysLeft(a) < 0
+              : a.state === 'Available' &&
+                items.get(a.item)?.active &&
+                daysLeft(a) >= 0 &&
+                daysLeft(a) <= Number(items.get(a.item)?.details?.warning || warning))),
       )
       .map((a) => ({
         ...identity(items.get(a.item)!),
@@ -176,7 +181,7 @@ export function inventoryRows(data: Stock, report: string, from: string, to: str
         Stock: a.qty,
         Cost: a.cost,
         Value: (cents(a.cost) * a.qty) / 100,
-        Status: batchState(a,items.get(a.item)),
+        Status: batchState(a, items.get(a.item)),
       }))
   const costs = new Map<string, number>(),
     sold = new Map<string, number>(),
@@ -184,7 +189,8 @@ export function inventoryRows(data: Stock, report: string, from: string, to: str
     sales = new Map<string, number>()
   const accumulate = (map: Map<string, number>, k: string, v: number) => map.set(k, (map.get(k) || 0) + v)
   for (const a of data.batches)
-    if (items.get(a.item)?.active&&a.state === 'Available' && daysLeft(a) >= 0) accumulate(costs, a.item, a.qty * cents(a.cost))
+    if (items.get(a.item)?.active && a.state === 'Available' && daysLeft(a) >= 0)
+      accumulate(costs, a.item, a.qty * cents(a.cost))
   const validSales = new Set<string>()
   for (const s of data.inventory_sales ?? data.sales)
     if (!s.reversed && range(s.at)) {

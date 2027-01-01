@@ -42,7 +42,10 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
     <div className="stack">
       <a
         className="link"
-        href={'data:text/csv;charset=utf-8,' + encodeURIComponent([...headers,'ceiling_checked'].join(',') + '\n')}
+        href={
+          'data:text/csv;charset=utf-8,' +
+          encodeURIComponent([...headers, 'ceiling_checked'].join(',') + '\n')
+        }
         download="batch-template.csv"
       >
         {t('Download CSV template')}
@@ -66,7 +69,7 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
               const bad = data.findIndex(
                 (row, i) =>
                   headers.some((k) => k !== 'ceiling' && !row[k]) ||
-                  (!!row.ceiling && row.ceiling_checked!=='true') ||
+                  (!!row.ceiling && row.ceiling_checked !== 'true') ||
                   !['true', 'false'].includes(row.rx) ||
                   Number(row.price) <= 0 ||
                   data.slice(0, i).some((a) => a.barcode === row.barcode && a.lot === row.lot),
@@ -868,7 +871,7 @@ function Workspace({ data, branch, run, role, page, session, go }: Props & { dat
                   ...batchFields.filter(
                     ([key]) => !medicine || !['name', 'generic', 'form', 'rx'].includes(key),
                   ),
-                  ['ceiling_checked','Verify the price ceiling','checkbox',false,true],
+                  ['ceiling_checked', 'Verify the price ceiling', 'checkbox', false, true],
                   ...(medicine && ['I', 'IIA'].includes(medicine.schedule.replaceAll(' ', ''))
                     ? [['rx', 'Prescription only', 'checkbox', true, true] as Field]
                     : []),
