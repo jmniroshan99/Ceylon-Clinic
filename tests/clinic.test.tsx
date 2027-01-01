@@ -2,10 +2,22 @@ import { expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Form } from '../src/ui'
 import { day } from '../src/api'
+import { branchSlug } from '../src/branchSlug'
 import { mobile } from '../src/Care'
 import { phoneFlow } from '../supabase/functions/_shared/phone'
 import { webcrypto } from 'node:crypto'
 vi.stubGlobal('crypto', webcrypto)
+it('creates short, readable branch addresses from the name', () => {
+  const taken = new Set<string>()
+  expect(branchSlug('   ', taken)).toBe('')
+  expect(branchSlug('  St. Mary’s  Café & Pharmacy #2 ', taken)).toBe('st-marys-cafe-pharmacy-2')
+  expect(branchSlug('කොළඹ', taken)).toBe('kolamba')
+  expect(branchSlug('மருந்தகம்', taken)).toBe('marunthakam')
+})
+it('keeps duplicate suffixes within the database length limit', () => {
+  const base = 'a'.repeat(60)
+  expect(branchSlug(base + ' clinic', new Set([base, 'a'.repeat(58) + '-2']))).toBe('a'.repeat(58) + '-3')
+})
 it('uses Colombo midnight', () => {
   expect(day(new Date('2027-01-01T18:29:59Z'))).toBe('2027-01-01')
   expect(day(new Date('2027-01-01T18:30:00Z'))).toBe('2027-01-02')

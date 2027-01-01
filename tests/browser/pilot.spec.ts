@@ -13,6 +13,28 @@ async function role(p: Page, name: string) {
   await expect(p.locator('aside select[aria-label="Pilot account"]')).toHaveValue(name)
 }
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first()
+test('Branch name suggests a unique slug and respects manual edits and drafts', async ({ page: p }) => {
+  await p.goto('/platform/centres')
+  await button(p, 'Add centre').click()
+  const name = p.locator('[name=name]')
+  const slug = p.locator('[name=slug]')
+  await name.fill('Lotus')
+  await expect(slug).toHaveValue('lotus-2')
+  await name.pressSequentially(' Pharmacy')
+  await expect(slug).toHaveValue('lotus-pharmacy')
+  await expect(p.getByText('/c/lotus-pharmacy', { exact: true })).toBeVisible()
+  await slug.fill('my-centre')
+  await name.fill('Lotus Clinic')
+  await expect(slug).toHaveValue('my-centre')
+  await button(p, 'Save draft').click()
+  await button(p, 'Add centre').click()
+  await name.fill('Colombo Health')
+  await expect(slug).toHaveValue('my-centre')
+  await button(p, 'Use suggested slug').click()
+  await expect(slug).toHaveValue('colombo-health')
+  await name.fill('')
+  await expect(slug).toHaveValue('')
+})
 test('Owner creates a new pharmacy and assigns the first administrator', async ({ page: p }) => {
   await p.goto('/platform')
   await expect(p.getByText('Lotus Medical Centre').first()).toBeVisible()
@@ -20,12 +42,12 @@ test('Owner creates a new pharmacy and assigns the first administrator', async (
   await button(p, 'Add centre').click()
   for (const [name, v] of Object.entries({
     name: 'Cedar Pharmacy',
-    slug: 'cedar',
     district: 'Jaffna',
     address: 'Test street',
   }))
     await p.locator('[name=' + name + ']').fill(v)
   await p.locator('[name=mode]').selectOption('Pharmacy')
+  await expect(p.locator('[name=slug]')).toHaveValue('cedar-pharmacy')
   await button(p, 'Continue').click()
   await p.locator('[name=label]').fill('Cedar Admin')
   await p.locator('[name=email]').fill('newadmin@example.invalid')
@@ -33,6 +55,7 @@ test('Owner creates a new pharmacy and assigns the first administrator', async (
   await button(p, 'Create centre').click()
   await expect(p.getByText('Cedar Pharmacy').first()).toBeVisible()
   await role(p, 'newadmin')
+  await expect(p).toHaveURL(/\/c\/cedar-pharmacy\/overview$/)
   await expect(p.locator('h1')).toHaveText('Centre overview')
   await expect(p.locator('tbody')).not.toContainText('Lotus')
 })

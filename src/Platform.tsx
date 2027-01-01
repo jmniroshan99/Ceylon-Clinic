@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -22,6 +22,7 @@ import {
   FileClock,
 } from 'lucide-react'
 import { day, date, time, money, useData } from './api'
+import { branchSlug } from './branchSlug'
 import { Button, Empty, Find, Form, Heading, Load, Modal, Tag } from './ui'
 import { t } from './i18n'
 import type { Centre, Overview, Props, EventRow, Run, Input } from './types'
@@ -40,27 +41,42 @@ const schema = z.object({
 })
 type Setup = z.infer<typeof schema>
 function Wizard({ close, centres, run }: { close: () => void; centres: Centre[]; run: Run }) {
+  const taken = useMemo(() => new Set(centres.map((c) => c.slug)), [centres])
+  const [draft] = useState<Partial<Setup>>(() => JSON.parse(sessionStorage.getItem('setup') || '{}'))
+  const [customSlug, setCustomSlug] = useState(
+    () => !!draft.slug && draft.slug !== branchSlug(draft.name ?? '', taken),
+  )
   const [step, set] = useState(0),
     [logo, image] = useState(''),
     [issue, warn] = useState('')
   const {
     register,
+    setValue,
     watch,
     trigger,
     handleSubmit,
     formState: { errors },
   } = useForm<Setup>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(
+      schema.extend({
+        slug: schema.shape.slug.refine((value) => !taken.has(value), 'This URL slug is already in use'),
+      }),
+    ),
     defaultValues: {
       org: '',
       mode: 'Combined',
       lang: 'en',
       hours: '08:00 – 18:00',
       header: 'Thank you for visiting',
-      ...JSON.parse(sessionStorage.getItem('setup') || '{}'),
+      ...draft,
+      slug: draft.slug || branchSlug(draft.name ?? '', taken),
     },
   })
   const data = watch()
+  function suggestSlug(name: string) {
+    setCustomSlug(false)
+    setValue('slug', branchSlug(name, taken), { shouldValidate: !!errors.slug })
+  }
   const choices = { mode: ['Combined', 'Clinic', 'Pharmacy'], lang: ['en', 'si', 'ta'] }
   function field(name: keyof Setup, label: string) {
     return (
@@ -83,10 +99,37 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
               </option>
             ))}
           </select>
+        ) : name === 'name' ? (
+          <input
+            {...register('name', {
+              onChange: (e) => {
+                if (!customSlug) suggestSlug(e.target.value)
+              },
+            })}
+          />
+        ) : name === 'slug' ? (
+          <input
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={60}
+            {...register('slug', {
+              onChange: (e) => {
+                setCustomSlug(!!e.target.value && e.target.value !== branchSlug(data.name ?? '', taken))
+              },
+            })}
+          />
         ) : (
           <input {...register(name)} />
         )}
-        {errors[name] && <small role="alert">{t('Check this field')}</small>}
+        {errors[name] && (
+          <small role="alert">
+            {t(
+              name === 'slug' && taken.has(data.slug)
+                ? 'This URL slug is already in use'
+                : 'Check this field',
+            )}
+          </small>
+        )}
       </label>
     )
   }
@@ -119,7 +162,14 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
             {field('org', 'Organisation')}
             {field('name', 'Branch name')}
             {field('slug', 'URL slug')}
-            <small>/c/{data.slug}</small>
+            <div className="row">
+              <small className="break-all">/c/{data.slug}</small>
+              {(customSlug || (!data.slug && data.name?.trim())) && (
+                <button type="button" className="link" onClick={() => suggestSlug(data.name ?? '')}>
+                  {t('Use suggested slug')}
+                </button>
+              )}
+            </div>
             {field('mode', 'Mode')}
             {field('district', 'District')}
             {field('address', 'Address')}
