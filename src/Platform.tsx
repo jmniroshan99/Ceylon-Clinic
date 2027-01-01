@@ -21,7 +21,7 @@ import {
   Check,
   FileClock,
 } from 'lucide-react'
-import { day, date, time, money, useData } from './api'
+import { day, date, time, money, useData, local, supa } from './api'
 import { branchSlug } from './branchSlug'
 import { Button, Empty, Find, Form, Heading, Load, Modal, Tag } from './ui'
 import { t } from './i18n'
@@ -65,6 +65,9 @@ function DistrictOptions() {
   ))
 }
 
+const projectRef = !local && import.meta.env.VITE_SUPABASE_URL?.match(
+  /^https:\/\/([a-z0-9-]+)\.supabase\.co\/?$/,
+)?.[1]
 const schema = z.object({
   name: z.string().trim().min(2),
   slug: z.string().regex(/^[a-z0-9-]{2,60}$/),
@@ -76,7 +79,7 @@ const schema = z.object({
   lang: z.string(),
   header: z.string(),
   label: z.string().min(2),
-  email: z.email(),
+  email: z.string().trim().pipe(z.email()),
 })
 type Setup = z.infer<typeof schema>
 function Wizard({ close, centres, run }: { close: () => void; centres: Centre[]; run: Run }) {
@@ -90,6 +93,8 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
     [issue, warn] = useState('')
   const {
     register,
+    setError,
+    clearErrors,
     setValue,
     watch,
     trigger,
@@ -164,13 +169,18 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
               },
             })}
           />
+        ) : name === 'email' ? (
+          <input type="email" autoComplete="off" aria-invalid={!!errors.email}
+            {...register(name, { onChange: () => clearErrors('email') })} />
         ) : (
           <input {...register(name)} />
         )}
         {errors[name] && (
           <small role="alert">
             {t(
-              name === 'slug' && taken.has(data.slug)
+              name === 'email' && errors.email?.type === 'account'
+                ? errors.email.message!
+                : name === 'slug' && taken.has(data.slug)
                 ? 'This URL slug is already in use'
                 : 'Check this field',
             )}
@@ -197,7 +207,13 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
         className="form"
         onSubmit={handleSubmit(async (v) => {
           if (step !== 2) return
-          if (await run('create', { ...v, org: v.org || null, logo })) {
+          const created = await run('create', { ...v, org: v.org || null, logo }, null, (message) => {
+            if (message === 'A verified non-owner account is required') {
+              set(1)
+              setError('email', { type: 'account', message: 'Check that this email is confirmed and belongs to a different account from the Super Admin.' })
+            }
+          })
+          if (created) {
             sessionStorage.removeItem('setup')
             close()
           }
@@ -247,7 +263,14 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
           <>
             {field('label', 'Administrator name')}
             {field('email', 'Verified account email')}
-            <p>{t('Use an existing, verified account.')}</p>
+            <p>
+              {t('Use a separate account with a confirmed email. Creating a centre does not create a login.')}
+              {projectRef && (
+                <> <a className="link" href={`https://supabase.com/dashboard/project/${projectRef}/auth/users`} target="_blank" rel="noopener noreferrer">
+                  {t('Check or add a user in Supabase')}
+                </a></>
+              )}
+            </p>
           </>
         ) : (
           <div className="panel">
@@ -279,10 +302,15 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
               key="next"
               type="button"
               onClick={async () => {
-                if (
-                  await trigger(step ? ['label', 'email'] : ['name', 'slug', 'address', 'district', 'hours'])
-                )
-                  set(step + 1)
+                if (!(await trigger(step ? ['label', 'email'] : ['name', 'slug', 'address', 'district', 'hours']))) return
+                if (step === 1) {
+                  const ownerEmail = local ? 'owner@example.invalid' : (await supa?.auth.getSession())?.data.session?.user.email
+                  if (data.email.trim().toLowerCase() === ownerEmail?.toLowerCase()) {
+                    setError('email', { type: 'account', message: 'The Super Admin cannot be a centre administrator. Enter another email.' }, { shouldFocus: true })
+                    return
+                  }
+                }
+                set(step + 1)
               }}
             >
               {t('Continue')}
