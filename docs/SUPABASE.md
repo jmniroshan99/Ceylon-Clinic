@@ -15,7 +15,7 @@ npm ci
 npm run supabase:setup
 ```
 
-The setup command creates an ignored .env.local only if it is missing and generates seven SQL files under .local/supabase. It writes local files only, including a fresh owner template. For the [inventory upgrade](INVENTORY.md) alone, run `npm run inventory` to generate only 06 and 07.
+The setup command creates an ignored .env.local only if it is missing and generates nine SQL files under .local/supabase. It writes local files only, including a fresh owner template. For the [inventory upgrade](INVENTORY.md) alone, run `npm run inventory` to generate only 06 and 07.
 
 ## 2. Install the database once
 
@@ -34,6 +34,7 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 5. Create a **separate** verified account for the first centre administrator in Auth. Keep a copy of that user's email for the Add centre form.
 6. Install the [medicine catalogue](MEDICINES.md#existing-supabase-project) by running **04-medicines.sql** and then **05-medicines-finish.sql** in separate blank queries. Verify that the final result shows 6,647 entries.
 7. Run **06-inventory.sql** in a blank query, then **07-inventory-verify.sql** in another. Expect 6,647 numbered entries followed by seven true checks. See the [inventory guide](INVENTORY.md).
+8. Run **08-billing.sql**, then **09-billing-verify.sql** in separate queries. All seven checks should be true. Existing installations through step 7 can generate just these files with `npm run billing`. See the [billing guide](BILLING.md).
 
 ## 4. Connect the frontend
 
