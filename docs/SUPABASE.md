@@ -45,7 +45,8 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 
 14. For [performance and System Health](PERFORMANCE.md), run **15-performance.sql** after file 14. If 14 is already installed, run only 15. Expect `performance_installed = true`. This file can be run again safely. Apply it before updating the frontend. CLI migration users should apply `20270101001800_performance.sql` through their migration workflow instead.
 
-15. Apply **16-staff-management.sql** after file 15, then complete the [staff function and email setup](STAFF.md). Confirm `staff_management_installed = true` before connecting the new frontend.
+15. Apply **16-staff-management.sql** after file 15. Confirm `staff_management_installed = true`.
+16. Apply **17-staff-usernames.sql** after file 16 and confirm `staff_usernames_installed = true`. Deploy the [staff function and configure invitations](STAFF.md) before connecting the new frontend.
 
 ## 4. Connect the frontend
 

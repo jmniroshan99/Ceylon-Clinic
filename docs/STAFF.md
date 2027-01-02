@@ -4,12 +4,14 @@
 
 Keep public signup disabled. Preserve the existing owner, MFA configuration and private credentials. Use a staging project with synthetic identities first.
 
-1. For a dashboard installation through file 15, run `npm run supabase:setup` and execute **only** `.local/supabase/16-staff-management.sql` in the project SQL Editor. Check for `staff_management_installed = true`. For a CLI-managed database apply migration `20270101001900_staff_management.sql` through the existing migration workflow instead. Existing memberships receive IDs. Unknown historical joining dates stay blank.
+1. For a dashboard installation through file 15, run `npm run supabase:setup` and execute `.local/supabase/16-staff-management.sql` in the project SQL Editor. Check for `staff_management_installed = true`. For a CLI-managed database apply migration `20270101001900_staff_management.sql` through the existing migration workflow instead. Existing memberships receive IDs. Unknown historical joining dates stay blank.
+
+   If file 16 is already installed, start here. Run `npm run supabase:setup` to generate `.local/supabase/17-staff-usernames.sql`, run file 17 in the SQL Editor and confirm `staff_usernames_installed = true`. The corresponding CLI migration is `20270101002000_staff_usernames.sql`. Update the staff function to version 3 and publish the frontend together. Keep existing passwords and memberships.
 2. In the Supabase project, configure the Edge Function secret `ALLOWED_ORIGINS` as a comma-separated list of trusted app origins without paths or trailing slashes. Include the existing phone function's origins. The function already allows `http://127.0.0.1:5174` and `http://localhost:5174`. Use HTTPS for hosted sites.
 
 On Windows, check that `.env.local` points to the intended project and double-click **Install Staff.bat**. Use Node 24 and sign in to Supabase as a project owner if prompted. This deploys only the staff function and checks its version. To check without deploying, run `node --use-system-ca scripts/install-staff.mjs --check`.
 
-For the dashboard alternative, run that check to build `.local/supabase/staff-index.ts` even if the version check fails. In Edge Functions create or update **staff**, paste the entire generated file into `index.ts`, match the repository's `verify_jwt = false` setting for this function only and deploy. The function validates the bearer token itself. Repeat the check to confirm that version 2 responds.
+For the dashboard alternative, run that check to build `.local/supabase/staff-index.ts` even if the version check fails. In Edge Functions create or update **staff**, paste the entire generated file into `index.ts`, match the repository's `verify_jwt = false` setting for this function only and deploy. The function validates the bearer token itself. Repeat the check to confirm that version 3 responds.
 
 For manual CLI deployment from the repository root, run the following command.
 
@@ -36,15 +38,17 @@ Use a single trusted site for these links. Disable email click tracking. The app
 
 5. Publish the frontend after the database, email and function configuration. Check the app's /activate route via the SPA fallback, then test an invitation, a sign-in, MFA for an administrator and a reset with synthetic accounts that you control. Check the resulting access in a separate browser. Never share live credentials in a screenshot.
 
-## Create a login without email
+## Create a centre username without a personal email
 
-1. Open **Team → Add staff** or **Administrators → Add administrator**. Choose **Temporary password**, enter the person's name, select the role or centres and optionally enter a Sri Lankan mobile number.
-2. Save and verify the recipient. **Open WhatsApp** prepares a draft with the staff ID and, on HTTPS, an activation link. A local address only works on that computer. Use **Copy** or the device share sheet to send the one-time password separately and privately. Closing the dialog discards the displayed code. No message is sent automatically.
-3. The employee opens the link or chooses **Temporary password** on the sign-in screen, supplies their staff ID and code, and sets a private password of at least 12 characters. Sign in with the staff ID and new password to claim access. Existing MFA rules still apply.
+1. Open **Team → Add staff** or **Administrators → Add administrator**. Choose **Temporary password**, enter the person's name, select the role or centres and optionally enter a Sri Lankan mobile number. Check the suggested username and edit it if needed. Use 1 to 32 English letters or digits with optional internal dots, hyphens and underscores. For a name entirely in Sinhala or Tamil, enter an English username. The login address updates as you type.
+2. Save and verify the recipient. **Open WhatsApp** prepares a draft with the username and login address and, on HTTPS, an activation link. A local address only works on that computer. Use **Copy** or the device share sheet to send the one-time password separately and privately. Closing the dialog discards the displayed code. No message is sent automatically.
+3. The employee opens the link or chooses **Temporary password** on the sign-in screen, supplies their login address and code, and sets a private password of at least 12 characters. Sign in with the username on the home centre’s page or the full generated address on any sign-in page. Existing MFA rules still apply.
 
-This uses a new login ID for each account and a [Supabase invitation code](https://supabase.com/docs/reference/javascript/auth-admin-generatelink). This path needs no SMTP. The internal address ending in `@staff.invalid` has no inbox. The staff ID differs from the employee number. Use the email option instead when email recovery or an existing login is needed.
+For example, `kasun.perera` at `/c/colombo` gets `kasun.perera@colombo.staff.invalid`. The same username at `/c/kandy` is a different account. For a multi-centre administrator the first selected centre is the home centre. The username and domain remain fixed when the employee's name changes. The database reserves the address and rejects duplicates, including removed invitations. Use a different username for a replacement.
 
-If a code expires, is lost, or fails to issue, remove its pending assignments before creating a replacement. For a lost permanent password on a staff ID, suspend the old memberships and replace the login after checking identity. Ensure another administrator remains active. The app cannot recover old codes or reset another user's existing password.
+This uses a new login address for each account and a [Supabase invitation code](https://supabase.com/docs/reference/javascript/auth-admin-generatelink). This path needs no SMTP. The generated address has no inbox. Legacy CC- staff IDs and personal email logins continue to work. Employee numbers are separate. Use the email option instead when email recovery or an existing login is needed.
+
+If a code expires, is lost, or fails to issue, remove its pending assignments before creating a replacement. For a lost permanent password on an internal login, suspend the old memberships and replace the login after checking identity. Ensure another administrator remains active. The app cannot recover old codes or reset another user's existing password.
 
 If the function is missing, adding by email can still link a verified user. A new address stays pending without delivery. After installing, resend the email invitation from the directory. If a request timed out, refresh the directory before trying again. A session error after the automatic retry means the administrator should sign in again.
 
