@@ -24,6 +24,14 @@ function draftLink(channel: Channel, contact: string, subject: string, summary: 
   return 'https://mail.google.com/mail/?' + params
 }
 
+export function download(pdf: File) {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(pdf)
+    a.download = pdf.name
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  }
+
 export function ReceiptShare({
   channel,
   branch,
@@ -40,6 +48,7 @@ export function ReceiptShare({
   close: () => void
 }) {
   const [contact, setContact] = useState('')
+  const [confirmed,confirm]=useState(false)
   const [file, setFile] = useState<File>()
   const [failed, fail] = useState(false)
   const [notice, notify] = useState('')
@@ -47,12 +56,15 @@ export function ReceiptShare({
   const title = t('Receipt') + ' #' + sale.num + (copy ? ' · ' + t('COPY') : '')
   // Only the short summary goes into a compose URL. Never serialize the sale or the customer.
   const summary = [
-    branch,
-    title + ' · ' + t(status),
-    date(sale.at) + ' · ' + time(sale.at),
+    t('Thank you for visiting') + ' ' + branch + '.',
+    title,
+    t('Date')+' · '+date(sale.at) + ' · ' + time(sale.at),
     t('Total') + ' · LKR ' + money(sale.total),
+    t('Payment status')+' · '+t(status),
     sale.returned ? t('Partial refund') + ' · LKR ' + money(sale.returned) : '',
     sale.credit && !sale.reversed ? t('Balance') + ' · LKR ' + money(sale.balance ?? sale.credit) : '',
+    t('Thank you for choosing us.'),
+    t('Powered by Ceylon Clinic'),
   ]
     .filter(Boolean)
     .join('\n')
@@ -70,13 +82,6 @@ export function ReceiptShare({
       })
     return () => controller.abort()
   }, [sale.num])
-  function download(pdf: File) {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(pdf)
-    a.download = pdf.name
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-  }
   async function share(pdf: File) {
     notify('')
     try {
@@ -107,13 +112,15 @@ export function ReceiptShare({
               maxLength={whatsapp ? 25 : 254}
               placeholder={whatsapp ? '077 123 4567' : 'name@example.com'}
               value={contact}
-              onChange={(e) => setContact(e.target.value)}
+              onBlur={()=>{if(whatsapp && url && contact.trim())setContact(parsePhoneNumberFromString(contact.trim(), 'LK')?.formatInternational()||contact)}}
+              onChange={(e) => {confirm(false);setContact(e.target.value)}}
               aria-invalid={!url}
             />
           </label>
           {!url && <small role="alert">{t(whatsapp ? 'Check mobile number' : 'Check email address')}</small>}
+          {url&&contact.trim()?<label className="check"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>{t('Confirm recipient')}</label>:url&&<small>{t('Select recipient in app')}</small>}
           <Button
-            disabled={!url}
+            disabled={!url||!!contact.trim()&&!confirmed}
             onClick={() => {
               if (url) window.open(url, '_blank', 'noopener,noreferrer')
             }}
@@ -129,6 +136,7 @@ export function ReceiptShare({
         )}
       </small>
       <div className="share-files">
+        <Button variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(summary);notify('Copied')}catch{notify('Copy failed')}}}>{t('Copy summary')}</Button>
         {file ? (
           <>
             <Button variant="outline" onClick={() => download(file)}>

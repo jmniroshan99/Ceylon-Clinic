@@ -102,7 +102,14 @@
   font-size: 13px;
   font-weight: 570;
 }
-.share-fields input {
+.share-fields .check {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  cursor:pointer;
+}
+.share-fields input:not([type=checkbox]) {
   margin-top: 5px;
   background: white;
   width: 100%;

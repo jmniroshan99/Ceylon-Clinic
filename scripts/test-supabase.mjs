@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { config, reset } from './database.mjs'
-import { installer } from './supabase-setup.mjs'
+import { installer,receiptInstall } from './supabase-setup.mjs'
 import { medicineParts } from './medicines.mjs'
 import { installInventory, verifyInventory } from './inventory.mjs'
 import { checkProject, projectSettings } from './supabase-config.mjs'
@@ -117,6 +117,9 @@ try {
     private_functions: true,
     products_updated: '0',
   })
+  await db.query(receiptInstall())
+  await db.query(receiptInstall())
+  assert.equal((await db.query("select has_function_privilege('authenticated','clinic.receipts(uuid,jsonb,text,uuid)','execute') as exposed")).rows[0].exposed,false)
   const template = readFileSync('scripts/supabase/02-owner.sql', 'utf8')
   await assert.rejects(db.query(template), /No owner assigned/)
   await assert.rejects(

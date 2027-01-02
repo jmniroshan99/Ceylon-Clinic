@@ -19,6 +19,7 @@ export function installer() {
           stockMigration,
           cashierMigration,
           paymentMigration,
+          '20270101001600_receipts.sql',
         ].includes(n),
     )
     .sort()
@@ -39,6 +40,24 @@ export function installer() {
   ].join('\n\n')
 }
 
+export function receiptInstall(){
+  const receipts = readFileSync('supabase/migrations/20270101001600_receipts.sql', 'utf8')
+  return `-- Apply after 12-cashier-payment.sql
+begin;
+do $install_receipts$
+begin
+ perform pg_advisory_xact_lock(20270101001600);
+ if to_regprocedure('clinic.billing_before_payment(text,uuid,jsonb,text,uuid,text)') is null then
+   raise exception 'Run 12-cashier-payment.sql first';
+ end if;
+ if to_regprocedure('clinic.billing_before_receipts(text,uuid,jsonb,text,uuid,text)') is null then
+   ${receipts}
+ end if;
+end $install_receipts$;
+commit;
+select to_regprocedure('clinic.receipts(uuid,jsonb,text,uuid)') is not null as receipts_installed;
+`
+}
 export function prepare() {
   const path = resolve('.local/supabase')
   mkdirSync(path, { recursive: true })
@@ -49,6 +68,7 @@ export function prepare() {
   prepareStock(path)
   prepareCashier(path)
   preparePayment(path)
+  writeFileSync(path + '/13-receipts.sql', receiptInstall())
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }

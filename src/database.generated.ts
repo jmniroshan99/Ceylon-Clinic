@@ -157,6 +157,7 @@ export interface Tables {
     decided: string | null
     approved_by: string | null
     accepted: boolean | null
+    quantities: unknown | null
   }
   member: {
     branch: string
@@ -281,6 +282,8 @@ export interface Tables {
     buyer: string | null
     receipt_info: unknown | null
     credit: number
+    refund_reason: string | null
+    requested_at: string | null
   }
   schedule: {
     branch: string
