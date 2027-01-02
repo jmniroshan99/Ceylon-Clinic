@@ -853,3 +853,9 @@
     margin-bottom: 92px;
   }
 }
+
+@container (max-width:700px) {
+  .tx:has(.tx-new) .tx-board:last-of-type {
+    margin-bottom: 78px;
+  }
+}

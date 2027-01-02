@@ -829,5 +829,12 @@
   "more": "மேலும்",
   "Awaiting handover": "ஒப்படைக்கக் காத்திருக்கிறது",
   "Confirm recipient": "பெறுநரை உறுதிசெய்",
-  "Select recipient in app": "செயலியில் பெறுநரைத் தேர்ந்தெடு"
+  "Select recipient in app": "செயலியில் பெறுநரைத் தேர்ந்தெடு",
+  "Previous bills": "முந்தைய பில்கள்",
+  "Shift tools": "பணி நேரக் கருவிகள்",
+  "Refund requests": "பணம் திரும்பப் பெறும் கோரிக்கைகள்",
+  "Review refund": "பணம் திருப்பும் கோரிக்கையை மதிப்பிடு",
+  "Awaiting centre admin approval": "மைய நிர்வாகியின் ஒப்புதலுக்காகக் காத்திருக்கிறது",
+  "Send to centre admin": "மைய நிர்வாகிக்கு அனுப்பு",
+  "Sent to centre admin": "மைய நிர்வாகிக்கு அனுப்பப்பட்டது"
 }

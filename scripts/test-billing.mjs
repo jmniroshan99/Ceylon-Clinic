@@ -116,12 +116,22 @@ try {
   await deny('cashier', 'cash_entry', { ...collection, id: uuid(), amount: 152 })
   await ok('cashier', 'checkout', cash)
   const search = { receipts: 'page', q: otc.barcode, analytics: true }
-  const list = await ok('cashier', 'stock', search)
+  const history = await ok('cashier', 'stock', search)
+  for (const key of ['today', 'charts', 'staff', 'count']) assert.equal(key in history, false, key)
+  assert.equal(history.sales.length, 3)
+  assert.equal(history.hasMore, false)
+  assert.ok(history.sales.every((s) => s.actor === uid))
+  const pos = await stock()
+  assert.deepEqual(pos.sales, [])
+  assert.deepEqual(pos.journal, [])
+  assert.ok(pos.recent_items.includes(otc.id) && pos.frequent_items.includes(otc.id))
+  const list = await ok('admin', 'stock', search)
   assert.equal(list.count, 3)
-  assert.equal(list.charts.staff, null)
+  assert.ok(list.charts.staff['Amal Perera'] > 0)
+  assert.ok(list.today.receipts > 0)
   assert.equal(list.charts.methods.Cash, 502)
   assert.equal(list.charts.methods['Debit card'], 100)
-  assert.equal((await ok('till2', 'stock', search)).count, 0)
+  assert.deepEqual((await ok('till2', 'stock', search)).sales, [])
   await deny('patient', 'stock', search)
   await deny('owner', 'stock', search)
   await deny('cashier', 'stock', { ...search, report: true })
@@ -133,6 +143,7 @@ try {
   assert.ok(!JSON.stringify(report.rows).includes('Sample buyer'))
   const page = await ok('cashier', 'stock', { ...search, size: 1, page: 1, sort: 'num', asc: true })
   assert.equal(page.sales.length, 1)
+  assert.equal(page.hasMore, true)
   assert.equal(page.sales[0].id, credit.id)
   const partial = { id: uuid(), kind: 'Partial refund', amount: 20, sale: cash.id, reason: 'Adjustment' }
   await ok('cashier', 'cash_entry', partial)
@@ -141,7 +152,12 @@ try {
   await ok('admin', 'decide_cash', { id: partial.id, accept: true })
   await deny('cashier', 'refund', { id: cash.id })
   await ok('cashier', 'close', { counted: 582 })
-  assert.equal((await stock()).closed[0].counted, 582)
+  assert.deepEqual((await stock()).closed, [])
+  assert.ok(
+    (await ok('admin', 'stock', { receipts: 'journal' })).reconciliation.some(
+      (s) => s.actor === uid && s.counted === 582,
+    ),
+  )
   const reports = await ok('admin', 'report', { from: '2000-01-01', to: '2099-01-01' })
   assert.equal(reports['Outstanding credit'][0].Outstanding, 151)
   assert.ok(reports['Cashier performance'].some((c) => c.Cashier === 'Amal Perera' && c.Refunded === 20))
@@ -166,16 +182,39 @@ try {
   await ok('cashier', 'cash_entry', request)
   await ok('cashier', 'cash_entry', request)
   await deny('cashier', 'cash_entry', { ...request, id: uuid() })
-  assert.equal((await ok('cashier', 'stock', { ...search, state: 'Refund requested' })).count, 1)
+  assert.equal((await ok('cashier', 'stock', { ...search, state: 'Refund requested' })).sales.length, 1)
+  await deny('cashier', 'decide_cash', { id: request.id, accept: true })
+  await deny('other', 'decide_cash', { id: request.id, accept: true })
   await ok('admin', 'decide_cash', { id: request.id, accept: true })
   await deny('cashier', 'cash_entry', { ...request, id: uuid(), quantities: [3] })
   await deny('cashier', 'cash_entry', { ...request, id: uuid(), quantities: undefined })
   const updated = await ok('cashier', 'stock', { ...search, q: otc.item_no, state: 'Partially refunded' })
   assert.deepEqual(updated.sales.find((s) => s.id === multi.id).history[0].quantities, [1])
-  assert.equal((await ok('cashier', 'stock', { receipts: 'journal' })).reconciliation[0].expected, 271)
+  await deny('cashier', 'stock', { receipts: 'journal' })
+  assert.equal(
+    (await ok('admin', 'stock', { receipts: 'journal' })).reconciliation.find(
+      (s) => s.id === updated.sales.find((s) => s.id === multi.id).shift,
+    ).expected,
+    271,
+  )
   assert.equal((await stock()).items.find((i) => i.id === otc.id).stock, 1)
   await ok('cashier', 'refund', { id: paid.id, reason: 'Billing error' })
   await deny('cashier', 'reverse', { id: paid.id })
+  const waiting = (await ok('admin', 'stock', { ...search, state: 'Refund requested' })).sales.find(
+    (s) => s.id === paid.id,
+  )
+  assert.equal(waiting.refunded, 0)
+  const decline = { id: paid.id, kind: 'Full refund', requested_at: waiting.requested_at, accept: false }
+  await deny('cashier', 'decide_cash', decline)
+  await deny('other', 'decide_cash', decline)
+  await ok('admin', 'decide_cash', decline)
+  const declined = (await ok('cashier', 'stock', search)).sales.find((s) => s.id === paid.id)
+  assert.equal(declined.requested, false)
+  assert.equal(declined.refund_rejections[0].reason, 'Billing error')
+  await deny('admin', 'reverse', { id: paid.id })
+  await ok('cashier', 'refund', { id: paid.id, reason: 'Billing error' })
+  await deny('admin', 'decide_cash', decline)
+  await deny('admin', 'reverse', { id: paid.id, requested_at: decline.requested_at })
   await ok('admin', 'reverse', { id: paid.id })
   const reversed = (await ok('cashier', 'stock', { ...search, state: 'Reversed' })).sales[0]
   assert.equal(reversed.refund_reason, 'Billing error')

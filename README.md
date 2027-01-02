@@ -30,7 +30,7 @@ For [billing, role permissions and pharmacist requests](docs/BILLING.md), run `n
 
 For [Centre Admin stock entry](docs/INVENTORY.md#centre-admin-deliveries), run `node scripts/admin-stock.mjs` and apply `.local/supabase/10-admin-stock.sql` after billing verification. Then run `node scripts/cashier-payment.mjs` and apply `.local/supabase/12-cashier-payment.sql` (includes 11) for [cashier billing](docs/BILLING.md#cashier-guide).
 
-For [Receipts & Transactions](docs/RECEIPTS.md), run `npm run supabase:setup` and apply `.local/supabase/13-receipts.sql` once after file 12. Existing branches keep their receipt numbers and history.
+For [Receipts & Transactions](docs/RECEIPTS.md), run `npm run supabase:setup` and apply `.local/supabase/13-receipts.sql` after file 12, then `.local/supabase/14-cashier-history.sql` for cashier restrictions and centre approval. Existing branches keep their receipt numbers and history.
 
 Use Node 24.19.0, npm and PostgreSQL 17 or 18 with the PostgreSQL bin directory on PATH. Run as an ordinary user. The local profile needs no Docker, cloud login, card, external SMS, email or existing database credentials.
 

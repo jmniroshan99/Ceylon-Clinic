@@ -41,6 +41,8 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 
 12. For [Receipts & Transactions](RECEIPTS.md), run `npm run supabase:setup` and apply only **13-receipts.sql** in a fresh SQL Editor query after 12. Look for `receipts_installed = true`. The installer is safe to repeat. Refresh the Receipts page.
 
+13. For cashier bill history and centre-admin refund decisions, run **14-cashier-history.sql** after file 13. If 13 is already installed, use only file 14. Check that `cashier_history_installed` is true, then refresh the application.
+
 ## 4. Connect the frontend
 
 In the project's **Connect** dialog, copy its Project URL and **publishable** key. The latter starts with `sb_publishable_`. See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys). In the repository root, edit the ignored **.env.local** file with those two values. Replace both examples.

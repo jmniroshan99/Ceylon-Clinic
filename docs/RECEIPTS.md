@@ -1,12 +1,12 @@
 # Receipts & Transactions
 
-Open **Receipts** in the branch sidebar. This pilot uses synthetic records. Cashiers see their own receipts. Centre admins see their branch and can filter by staff. The platform owner retains the existing aggregate dashboard and audit access.
+Open **Receipts** in the branch sidebar. This pilot uses synthetic records. Cashiers see **Previous bills** with their own individual receipts, including completed sales from earlier today. Their history and POS omit daily totals, receipt counts, journal reports, expected till balances and payment analytics. They can still count and close their shift. Centre admins see their branch and can filter by staff. The platform owner retains the existing aggregate dashboard and audit access.
 
 ## Install on a pilot
 
-- Existing Supabase SQL Editor installation through file 12 — run `npm run supabase:setup`, then run only `.local/supabase/13-receipts.sql` in a new SQL Editor query. Check for `receipts_installed = true` and refresh the app. The file can be retried. Until installed, the previous list remains available.
-- Migration-managed installations — apply `20270101001600_receipts.sql` after the cashier payment migration using your existing migration process. Choose one installation method.
-- Fresh local databases include the migration. For an existing local pilot through file 12, start the database, generate the SQL file as above, and apply it to the local pilot using a PostgreSQL client. No reset is needed.
+- Existing Supabase SQL Editor installation through file 13 — run `npm run supabase:setup`, then run `.local/supabase/14-cashier-history.sql` in a new SQL Editor query. Check for `cashier_history_installed = true` and refresh the app. If upgrading from file 12, install file 13 first. File 14 enforces the cashier restrictions in the database.
+- Migration-managed installations — apply `20270101001600_receipts.sql` and then `20270101001700_cashier_history.sql` after the cashier payment migration using your existing migration process. Choose one installation method.
+- Fresh local databases include the migration. For an existing local pilot through file 13, start the database, generate the SQL file as above, and apply it to the local pilot using a PostgreSQL client. No reset is needed.
 
 ## Find or share a bill
 
@@ -16,7 +16,9 @@ Open a row to see its receipt and transaction history. The three-dot menu includ
 
 ## Reconcile and refund
 
-- The first four cards describe today. The pending count spans all dates. Net sales deduct full reversals and approved partial refunds on the day processed. The average uses original completed bill totals. Collections use net cash and external tenders plus confirmed credit collections, less refunds. Outstanding credit is excluded from collected funds.
+- On a cashier receipt choose **More options (…) → Request full refund** or **Partial refund** when eligible. Enter a reason, review the amount and select **Send to centre admin**. Submitting a request leaves stock and payment unchanged.
+- In the same centre, a different administrator opens **Receipts → Refund requests → More options (…) → Review refund**. Choose **Approve refund** or **Reject**. Both Refund and Approve permissions are required. Refresh the receipt to check the decision in **Transaction history**. These requests stay inside the app.
+- On the admin dashboard the first four cards describe today. The pending count spans all dates. Net sales deduct full reversals and approved partial refunds on the day processed. The average uses original completed bill totals. Collections use net cash and external tenders plus confirmed credit collections, less refunds. Outstanding credit is excluded from collected funds.
 - Filters, analytics and reports group by the original receipt date. They reflect subsequent adjustments on those receipts. Top products count original units sold on unreversed bills. Comparison with today's cards can differ for refunds and collections processed on another day.
 - **Cash journal** lists authorized open shifts and shifts closed within 30 days. Expected cash includes the opening float, cash sales and confirmed collections, less reversed cash, approved partial refunds, withdrawals and expenses. The variance is counted cash less expected cash. Missing counts display a dash. Pending entries have no impact until approved.
 - For an eligible cash-only sale with an open shift, choose **Partial refund**, enter quantities and a reason, review the calculated amount, then request approval. A different admin approves or rejects it under **Cash journal**. The server validates cumulative quantities and prorates the original discounts and tax to cents. Prior amount-only refunds cannot be assigned to items automatically. Partial adjustments never add stock.

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { config, reset } from './database.mjs'
-import { installer, receiptInstall } from './supabase-setup.mjs'
+import { installer, receiptInstall, cashierHistoryInstall } from './supabase-setup.mjs'
 import { medicineParts } from './medicines.mjs'
 import { installInventory, verifyInventory } from './inventory.mjs'
 import { checkProject, projectSettings } from './supabase-config.mjs'
@@ -119,6 +119,8 @@ try {
   })
   await db.query(receiptInstall())
   await db.query(receiptInstall())
+  await db.query(cashierHistoryInstall())
+  await db.query(cashierHistoryInstall())
   assert.equal(
     (
       await db.query(

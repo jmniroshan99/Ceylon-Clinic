@@ -6,6 +6,7 @@ export type Transaction = Sale & {
   waiting: boolean
   status: string
   payment: string
+  refund_rejections?: { at: string; reason?: string; requested_at?: string }[]
   refund_reason?: string
   requested_at?: string
   refunded: number
@@ -39,13 +40,14 @@ export type Charts = {
 }
 export type ReceiptPage = {
   receipts_version: number
-  count: number
+  count?: number
+  hasMore?: boolean
   sales: Transaction[]
   logo?: string
-  staff: Record<string, string>
+  staff?: Record<string, string>
   canSell: boolean
   openShift: boolean
-  today: {
+  today?: {
     d: string
     receipts: number
     gross: number

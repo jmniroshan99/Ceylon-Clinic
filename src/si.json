@@ -829,5 +829,12 @@
   "more": "තවත්",
   "Awaiting handover": "භාර දීමට ඇත",
   "Confirm recipient": "ලබන්නා තහවුරු කරන්න",
-  "Select recipient in app": "යෙදුමෙන් ලබන්නා තෝරන්න"
+  "Select recipient in app": "යෙදුමෙන් ලබන්නා තෝරන්න",
+  "Previous bills": "පෙර බිල්පත්",
+  "Shift tools": "වැඩ මුර මෙවලම්",
+  "Refund requests": "මුදල් ආපසු ඉල්ලීම්",
+  "Review refund": "ආපසු ගෙවීම සමාලෝචනය කරන්න",
+  "Awaiting centre admin approval": "මධ්‍යස්ථාන පරිපාලක අනුමැතිය අපේක්ෂිතයි",
+  "Send to centre admin": "මධ්‍යස්ථාන පරිපාලක වෙත යවන්න",
+  "Sent to centre admin": "මධ්‍යස්ථාන පරිපාලක වෙත යවා ඇත"
 }

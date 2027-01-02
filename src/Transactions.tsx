@@ -118,6 +118,11 @@ function SaleHistory({ sale: s }: { sale: Transaction }) {
           {t('Pharmacist handover')} · {t(s.handover)}
         </p>
       )}
+      {s.refund_rejections?.map((v) => (
+        <p key={v.at}>
+          {date(v.at)} {time(v.at)} · {t('Refund')} · {t('Rejected')} · {v.reason}
+        </p>
+      ))}
       {s.requested && (
         <p>
           {s.requested_at && date(s.requested_at) + ' ' + time(s.requested_at)} · {t('Refund requested')} ·{' '}
@@ -151,7 +156,8 @@ function SaleHistory({ sale: s }: { sale: Transaction }) {
 
 export function Transactions(props: Props & { legacy: ReactNode }) {
   const { role, session, branch, run, go } = props
-  const admin = role === 'Admin',
+  const cashier = role === 'Cashier',
+    admin = role === 'Admin',
     allowed = (action: string) => !branch.denied?.includes(action)
   const [clock, tick] = useState(() => new Date()),
     today = day(clock)
@@ -175,7 +181,7 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
   const query = useData<ReceiptPage>(
     'stock',
     branch.id,
-    { ...params, page, size, sort, asc, analytics, receipts: 'page', today },
+    { ...params, page, size, sort, asc, analytics: !cashier && analytics, receipts: 'page', today },
     !invalid,
   )
   const journalQuery = useData('stock', branch.id, { receipts: 'journal' }, false)
@@ -193,6 +199,7 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
   const snapshot = data || recent
   const sale = data?.sales.find((s) => s.id === saleId)
   const pages = Math.max(1, Math.ceil((data?.count || 0) / size))
+  const hasNext = data?.hasMore ?? page + 1 < pages
   const apply = (update: Partial<typeof filter>) => {
     move(0)
     setFilter((old) => ({ ...old, ...update }))
@@ -239,8 +246,8 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
     return () => clearTimeout(id)
   }, [input, filter.q])
   useEffect(() => {
-    if (data && page >= pages) move(pages - 1)
-  }, [page, pages, data])
+    if (data && page && !data.sales.length) move(0)
+  }, [page, data])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (document.querySelector('.modal')) {
@@ -287,7 +294,7 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
         <option value="">{t(all)}</option>
         {values.map((v) => (
           <option key={v} value={v}>
-            {key === 'seller' ? snapshot?.staff[v] : t(v === 'Bank' ? 'Bank transfer' : v)}
+            {key === 'seller' ? snapshot?.staff?.[v] : t(v === 'Bank' ? 'Bank transfer' : v)}
           </option>
         ))}
       </select>
@@ -309,6 +316,33 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
     data?.openShift &&
     sale.cash === sale.total &&
     (sale.lines.some((l) => l.qty > 1) || sale.lines.length > 1)
+  const canReview =
+    admin && !own && allowed('Refund') && allowed('Approve') && sale?.status === 'Refund requested'
+  function refundActions(s: Transaction) {
+    return (
+      <>
+        {partial && !s.history.some((j) => j.accepted && !j.quantities) && (
+          <button onClick={() => open(s, 'Partial refund')}>
+            <RotateCcw size={18} />
+            {t('Partial refund')}
+          </button>
+        )}
+        {refundable && !adjustable && (
+          <button onClick={() => open(s, 'Request full refund')}>
+            <Undo2 size={18} />
+            {t('Request full refund')}
+          </button>
+        )}
+        {canReview && (
+          <button onClick={() => open(s, 'Review refund')}>
+            <CheckCircle2 size={18} />
+            {t('Review refund')}
+          </button>
+        )}
+        {cashier && s.status === 'Refund requested' && <small>{t('Awaiting centre admin approval')}</small>}
+      </>
+    )
+  }
   function menu(s: Transaction) {
     const item = (name: string, Icon: typeof Eye, kind = name) => (
       <button onClick={() => open(s, kind)}>
@@ -340,37 +374,15 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
             {t('Copy invoice number')}
           </button>
           {item('Transaction history', History, 'history')}
-          {own &&
+          {!cashier &&
+            own &&
             data?.openShift &&
             !!s.balance &&
             !s.requested &&
             !s.reversed &&
             allowed('Create') &&
             item('Collection', HandCoins)}
-          <div>
-            {partial &&
-              !s.history.some((j) => j.accepted && !j.quantities) &&
-              item('Partial refund', RotateCcw)}
-            {refundable && !adjustable && item('Request full refund', Undo2)}
-            {admin &&
-              !own &&
-              s.requested &&
-              !s.reversed &&
-              allowed('Refund') &&
-              !adjustable &&
-              item('Approve refund', CheckCircle2)}
-            {admin && !own && allowed('Approve') && s.waiting && (
-              <button
-                onClick={() => {
-                  close()
-                  ledger(true)
-                  requestAnimationFrame(() => document.querySelector('.tx-cash-toggle')?.scrollIntoView())
-                }}
-              >
-                {t('Cash journal')}
-              </button>
-            )}
-          </div>
+          <div>{refundActions(s)}</div>
         </div>
       </Modal>
     )
@@ -379,7 +391,7 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
     <div className="tx">
       <div className="tx-heading">
         <div>
-          <h1>{t('Receipts & Transactions')}</h1>
+          <h1>{t(cashier ? 'Previous bills' : 'Receipts & Transactions')}</h1>
           <p>
             {branch.name} <span>·</span> <Clock3 size={14} /> {date(today)} · {time(clock.toISOString())}
           </p>
@@ -395,6 +407,19 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
             <RotateCw size={16} className={query.isFetching ? 'animate-spin' : ''} />
             <span>{t('Refresh')}</span>
           </Button>
+          {admin && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                clear()
+                apply({ state: 'Refund requested' })
+              }}
+            >
+              <Undo2 size={16} />
+              {t('Refund requests')}
+              {snapshot?.today?.pending ? ' (' + snapshot.today.pending + ')' : ''}
+            </Button>
+          )}
           {admin && allowed('Export') && (
             <Button
               variant="outline"
@@ -418,11 +443,12 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
           )}
         </div>
       </div>
-      {snapshot ? (
-        <Metrics today={snapshot.today} />
-      ) : (
-        <div className="tx-placeholder" aria-busy={query.isFetching} />
-      )}
+      {!cashier &&
+        (snapshot?.today ? (
+          <Metrics today={snapshot.today} />
+        ) : (
+          <div className="tx-placeholder" aria-busy={query.isFetching} />
+        ))}
       <section className="tx-board">
         <div className="tx-search-row">
           <div
@@ -540,7 +566,7 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
           <div role="status" className="tx-loading">
             {t('Loading')}
           </div>
-        ) : !data.count ? (
+        ) : !data.sales.length ? (
           <div className="tx-empty">
             <ReceiptText size={32} />
             <strong>{t('No matching receipts')}</strong>
@@ -660,48 +686,60 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
                 </tbody>
               </table>
             </div>
-            <div className="tx-page">
-              <span>
-                {page * size + 1}–{Math.min(data.count, (page + 1) * size)} / {data.count}
-              </span>
-              <select
-                aria-label={t('Rows per page')}
-                value={size}
-                onChange={(e) => {
-                  resize(Number(e.target.value))
-                  move(0)
-                }}
-              >
-                {[10, 25, 50, 100].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-              <button disabled={!page} aria-label={t('Previous')} onClick={() => move(page - 1)}>
-                <ChevronLeft size={17} />
-              </button>
-              {page + 1} / {pages}
-              <button disabled={page + 1 >= pages} aria-label={t('Next')} onClick={() => move(page + 1)}>
-                <ChevronRight size={17} />
-              </button>
-            </div>
+            {(!cashier || page > 0 || hasNext) && (
+              <div className="tx-page">
+                {!cashier && data.count !== undefined && (
+                  <>
+                    <span>
+                      {page * size + 1}–{Math.min(data.count, (page + 1) * size)} / {data.count}
+                    </span>
+                    <select
+                      aria-label={t('Rows per page')}
+                      value={size}
+                      onChange={(e) => {
+                        resize(Number(e.target.value))
+                        move(0)
+                      }}
+                    >
+                      {[10, 25, 50, 100].map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </>
+                )}
+                <button disabled={!page} aria-label={t('Previous')} onClick={() => move(page - 1)}>
+                  <ChevronLeft size={17} />
+                </button>
+                {!cashier && (
+                  <>
+                    {page + 1} / {pages}
+                  </>
+                )}
+                <button disabled={!hasNext} aria-label={t('Next')} onClick={() => move(page + 1)}>
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            )}
           </>
         )}
       </section>
-      <section className="tx-extras">
-        <button className="tx-cash-toggle" aria-expanded={journal} onClick={() => ledger(!journal)}>
-          <Wallet size={19} />
-          {t('Cash journal')}
-          <ChevronDown size={16} />
-        </button>
-        {journal && <CashPanel {...props} />}
-        <button aria-expanded={analytics} onClick={() => chart(!analytics)}>
-          <ChartColumn size={19} />
-          {t('Payment analytics')}
-          <ChevronDown size={16} />
-        </button>
-        {analytics &&
-          (data?.charts ? <Analytics charts={data.charts} admin={admin} /> : <small>{t('Loading')}</small>)}
-      </section>
+      {!cashier && (
+        <section className="tx-extras">
+          <button className="tx-cash-toggle" aria-expanded={journal} onClick={() => ledger(!journal)}>
+            <Wallet size={19} />
+            {t('Cash journal')}
+            <ChevronDown size={16} />
+          </button>
+          {journal && <CashPanel {...props} />}
+          <button aria-expanded={analytics} onClick={() => chart(!analytics)}>
+            <ChartColumn size={19} />
+            {t('Payment analytics')}
+            <ChevronDown size={16} />
+          </button>
+          {analytics &&
+            (data?.charts ? <Analytics charts={data.charts} admin={admin} /> : <small>{t('Loading')}</small>)}
+        </section>
+      )}
       {action === 'report' && <ReportDialog run={run} branch={branch} filters={params} close={close} />}
       {action === 'service' && (
         <Modal title="Service fees" close={close}>
@@ -737,6 +775,7 @@ export function Transactions(props: Props & { legacy: ReactNode }) {
               copy
             />
             <SaleHistory sale={sale} />
+            <div className="tx-menu">{refundActions(sale)}</div>
           </Modal>
         ))}
       {canSell && allowed('Create') && (

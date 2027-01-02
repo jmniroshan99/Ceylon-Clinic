@@ -284,6 +284,7 @@ export interface Tables {
     credit: number
     refund_reason: string | null
     requested_at: string | null
+    refund_rejections: unknown
   }
   schedule: {
     branch: string

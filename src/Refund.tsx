@@ -17,26 +17,49 @@ export function Refund({
   close: () => void
 }) {
   const partial = kind === 'Partial refund',
-    approve = kind === 'Approve refund'
+    approve = kind === 'Review refund'
+  const pending = approve
+    ? sale.history.find((j) => j.kind === 'Partial refund' && j.accepted === null)
+    : undefined
   const [key] = useState(() => crypto.randomUUID())
-  const [qty, setQty] = useState(sale.lines.map((l) => (partial ? 0 : l.qty)))
+  const [qty, setQty] = useState(
+    () => pending?.quantities ?? sale.lines.map((l) => (partial || pending ? 0 : l.qty)),
+  )
   const [reason, setReason] = useState(''),
     [notes, setNotes] = useState('')
   const [review, setReview] = useState(approve),
     [busy, setBusy] = useState(false)
   const used = previousUnits(sale)
-  const amount = partial ? partialAmount(sale, qty) : sale.total
-  const detail = approve ? sale.refund_reason : [t(reason), notes.trim()].filter(Boolean).join(' · ')
+  const amount = pending?.amount ?? (partial ? partialAmount(sale, qty) : sale.total)
+  const detail = approve
+    ? (pending?.reason ?? sale.refund_reason)
+    : [t(reason), notes.trim()].filter(Boolean).join(' · ')
   const valid =
     !!reason &&
     (reason !== 'Other' || !!notes.trim()) &&
     (!partial || (amount > 0 && cents(amount) + cents(sale.refunded) < cents(sale.total)))
-  async function submit() {
-    if (busy || (!approve && !valid)) return
+  async function submit(accept: boolean) {
+    if (busy || (!approve && !valid) || (approve && !pending && (!sale.requested || sale.reversed))) return
     setBusy(true)
-    const result = partial
-      ? await run('cash_entry', { id: key, kind, amount, sale: sale.id, reason: detail, quantities: qty })
-      : await run(approve ? 'reverse' : 'refund', { id: sale.id, reason: detail })
+    let result
+    if (pending) result = await run('decide_cash', { id: pending.id, accept })
+    else if (approve)
+      result = await run(accept ? 'reverse' : 'decide_cash', {
+        id: sale.id,
+        kind: 'Full refund',
+        accept,
+        requested_at: sale.requested_at ?? null,
+      })
+    else if (partial)
+      result = await run('cash_entry', {
+        id: key,
+        kind,
+        amount,
+        sale: sale.id,
+        reason: detail,
+        quantities: qty,
+      })
+    else result = await run('refund', { id: sale.id, reason: detail })
     if (result) close()
     setBusy(false)
   }
@@ -83,15 +106,28 @@ export function Refund({
         {review ? (
           <>
             <p>{detail}</p>
-            <p>{t(approve ? 'Confirm full reversal and quarantine' : 'Requires separate admin approval')}</p>
+            <p>
+              {t(
+                approve
+                  ? pending
+                    ? 'Partial refund'
+                    : 'Confirm full reversal and quarantine'
+                  : 'Requires separate admin approval',
+              )}
+            </p>
             <div className="row">
               {!approve && (
                 <Button variant="outline" disabled={busy} onClick={() => setReview(false)}>
                   {t('Back')}
                 </Button>
               )}
-              <Button variant="danger" disabled={busy} onClick={submit}>
-                {t(approve ? 'Approve refund' : 'Request refund')}
+              {approve && (pending || sale.refund_rejections) && (
+                <Button disabled={busy} variant="outline" onClick={() => submit(false)}>
+                  {t('Reject')}
+                </Button>
+              )}
+              <Button variant="danger" disabled={busy} onClick={() => submit(true)}>
+                {t(approve ? 'Approve refund' : 'Send to centre admin')}
               </Button>
             </div>
           </>

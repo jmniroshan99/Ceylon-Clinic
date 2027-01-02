@@ -220,6 +220,8 @@ export type Entry = {
   accepted: boolean | null
 }
 export interface Stock {
+  recent_items?: string[]
+  frequent_items?: string[]
   cashier_payment?: boolean
   admin_stock?: boolean
   attempts?: { at: string; status: string; entity: string }[]

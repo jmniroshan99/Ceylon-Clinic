@@ -70,7 +70,7 @@ function Metric({
     </article>
   )
 }
-export function Metrics({ today: v }: { today: ReceiptPage['today'] }) {
+export function Metrics({ today: v }: { today: NonNullable<ReceiptPage['today']> }) {
   const sales = cents(v.gross) - cents(v.refunds),
     delta = sales - cents(v.previous)
   const cash = cents(v.tenders.Cash || 0),

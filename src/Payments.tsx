@@ -117,13 +117,19 @@ function Totals({ sales }: { sales: Sale[] }) {
     </>
   )
 }
-export function TillSummary({ data, uid, run }: Ledger) {
-  const today = data.sales.filter((s) => s.actor === uid && day(new Date(s.at)) === day())
+export function TillSummary({ data, uid, run, cashier }: Ledger & { cashier: boolean }) {
+  const today = cashier ? [] : data.sales.filter((s) => s.actor === uid && day(new Date(s.at)) === day())
   const requests = data.requests.filter((v) => v.actor === uid && !v.completed)
   return (
     <details className="till-summary">
       <summary>
-        {t('Today')} · {today.length} {t('Receipts')} · {requests.length} {t('Pending')}
+        {cashier ? (
+          t('Shift tools')
+        ) : (
+          <>
+            {t('Today')} · {today.length} {t('Receipts')} · {requests.length} {t('Pending')}
+          </>
+        )}
       </summary>
       <div className="two">
         <div className="stack">
@@ -156,49 +162,50 @@ export function TillSummary({ data, uid, run }: Ledger) {
           )}
         </div>
         <div>
-          {data.closed.map((v) => {
-            const sales = data.sales.filter((s) => s.shift === v.id)
-            const expected =
-              v.float +
-              entryTotal(data, v.id) +
-              sales.filter((s) => !s.reversed).reduce((a, s) => a + s.cash, 0)
-            return (
-              <details key={v.id}>
-                <summary>
-                  {t('Shift closed')} · {date(v.closed)} {time(v.closed)}
-                </summary>
-                <article className="stack" id={'shift-' + v.id}>
-                  <strong>
-                    {t('Shift report')} · {date(v.opened)} {time(v.opened)} – {date(v.closed)}{' '}
-                    {time(v.closed)}
-                  </strong>
-                  <Totals sales={sales} />
-                  <p>
-                    {t('Opening cash')} · {money(v.float)}
-                  </p>
-                  <p>
-                    {t('Cash journal')} · {money(entryTotal(data, v.id))}
-                  </p>
-                  <p>
-                    {t('Expected cash')} · {money(expected)}
-                  </p>
-                  <p>
-                    {t('Cash counted')} · {money(v.counted)}
-                  </p>
-                  <b>
-                    {t('Variance')} · {money(v.counted - expected)}
-                  </b>
-                  <Button
-                    onClick={async () => {
-                      if (await run('print', { id: v.id })) printBlock('shift-' + v.id)
-                    }}
-                  >
-                    {t('Print')}
-                  </Button>
-                </article>
-              </details>
-            )
-          })}
+          {!cashier &&
+            data.closed.map((v) => {
+              const sales = data.sales.filter((s) => s.shift === v.id)
+              const expected =
+                v.float +
+                entryTotal(data, v.id) +
+                sales.filter((s) => !s.reversed).reduce((a, s) => a + s.cash, 0)
+              return (
+                <details key={v.id}>
+                  <summary>
+                    {t('Shift closed')} · {date(v.closed)} {time(v.closed)}
+                  </summary>
+                  <article className="stack" id={'shift-' + v.id}>
+                    <strong>
+                      {t('Shift report')} · {date(v.opened)} {time(v.opened)} – {date(v.closed)}{' '}
+                      {time(v.closed)}
+                    </strong>
+                    <Totals sales={sales} />
+                    <p>
+                      {t('Opening cash')} · {money(v.float)}
+                    </p>
+                    <p>
+                      {t('Cash journal')} · {money(entryTotal(data, v.id))}
+                    </p>
+                    <p>
+                      {t('Expected cash')} · {money(expected)}
+                    </p>
+                    <p>
+                      {t('Cash counted')} · {money(v.counted)}
+                    </p>
+                    <b>
+                      {t('Variance')} · {money(v.counted - expected)}
+                    </b>
+                    <Button
+                      onClick={async () => {
+                        if (await run('print', { id: v.id })) printBlock('shift-' + v.id)
+                      }}
+                    >
+                      {t('Print')}
+                    </Button>
+                  </article>
+                </details>
+              )
+            })}
         </div>
       </div>
     </details>
@@ -263,6 +270,7 @@ export function Journal({
             </Tag>
             {admin &&
               !denied.includes('Approve') &&
+              (j.kind !== 'Partial refund' || !denied.includes('Refund')) &&
               uid !== j.actor &&
               j.accepted === null &&
               [true, false].map((accept) => (

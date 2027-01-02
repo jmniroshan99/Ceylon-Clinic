@@ -52,9 +52,11 @@ export function TillSearch({
       return []
     }
   })
-  const sales = data.sales.filter((v) => !v.reversed).flatMap((v) => v.lines.map((l) => l.item))
+  const sales =
+    data.recent_items ?? data.sales.filter((v) => !v.reversed).flatMap((v) => v.lines.map((l) => l.item))
   const frequency = new Map<string, number>()
-  for (const id of sales) frequency.set(id, (frequency.get(id) || 0) + 1)
+  if (data.frequent_items) data.frequent_items.forEach((id, i, items) => frequency.set(id, items.length - i))
+  else for (const id of sales) frequency.set(id, (frequency.get(id) || 0) + 1)
   const showRegister = !servicesOnly && q.length >= 2
   function actions(v: Waiting, onBill = false) {
     if (!data.billing || servicesOnly) return null

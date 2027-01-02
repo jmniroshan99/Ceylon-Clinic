@@ -105,7 +105,13 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
 export default function Trade(props: Props) {
   if (props.role === 'Super Admin') return <Monitor run={props.run} />
   if (props.page === 'sales')
-    return <Transactions {...props} key={props.branch.id} legacy={<BranchTrade {...props} />} />
+    return (
+      <Transactions
+        {...props}
+        key={props.branch.id + props.session.uid + props.role}
+        legacy={<BranchTrade {...props} />}
+      />
+    )
   return <BranchTrade key={props.branch.id} {...props} />
 }
 function BranchTrade(props: Props) {
@@ -229,11 +235,12 @@ function Workspace({
     due = (subtotal - off + fee) / 100
   const amount = method === 'Cash' ? 0 : Number(other),
     change = (Math.round(Number(cash) * 100) + Math.round(amount * 100) - Math.round(due * 100)) / 100
-  const expected = shift
-    ? shift.float +
-      entryTotal(data, shift.id) +
-      data.sales.filter((s) => s.shift === shift.id && !s.reversed).reduce((n, s) => n + s.cash, 0)
-    : 0
+  const expected =
+    role !== 'Cashier' && shift
+      ? shift.float +
+        entryTotal(data, shift.id) +
+        data.sales.filter((s) => s.shift === shift.id && !s.reversed).reduce((n, s) => n + s.cash, 0)
+      : 0
   const close = () => {
     key.current = crypto.randomUUID()
     show('')
@@ -403,7 +410,9 @@ function Workspace({
           <Button onClick={() => show('service')}>{t('Service fees')}</Button>
         )}
       </Heading>
-      {page === 'pos' && data.billing && <TillSummary data={data} uid={session.uid} run={run} />}
+      {page === 'pos' && data.billing && (
+        <TillSummary data={data} uid={session.uid} run={run} cashier={role === 'Cashier'} />
+      )}
       {page === 'pos' && !data.billing && (
         <p className="medicine-note">{t('Run 08-billing.sql to enable held bills and requests.')}</p>
       )}
@@ -616,7 +625,9 @@ function Workspace({
       )}
       {page === 'sales' && (
         <section className="panel stack">
-          {data.billing && <Journal data={data} run={run} admin={admin} uid={session.uid} />}
+          {role !== 'Cashier' && data.billing && (
+            <Journal data={data} run={run} admin={admin} uid={session.uid} />
+          )}
           <Find value={q} set={search} placeholder="Receipt number or product" />
           <div className="till-tools">
             <input
@@ -880,9 +891,11 @@ function Workspace({
           )}
           {mode === 'close' && (
             <>
-              <p>
-                {t('Expected cash')} · LKR {money(expected)}
-              </p>
+              {role !== 'Cashier' && (
+                <p>
+                  {t('Expected cash')} · LKR {money(expected)}
+                </p>
+              )}
               <Form
                 fields={[['counted', 'Cash counted', 'number']]}
                 submit="Close shift"

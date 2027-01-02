@@ -287,7 +287,11 @@ function App() {
           setSession(fresh)
         }
         await client.invalidateQueries()
-        setNotice('Saved')
+        setNotice(
+          op === 'refund' || (op === 'cash_entry' && x.kind === 'Partial refund')
+            ? 'Sent to centre admin'
+            : 'Saved',
+        )
       }
       return result
     } catch (e) {
