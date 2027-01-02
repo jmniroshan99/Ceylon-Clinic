@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
       { status: 403, headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } },
     )
   }
-  if (req.method === 'GET') return Response.json({ version: 2 }, { headers })
+  if (req.method === 'GET') return Response.json({ version: 3 }, { headers })
   if (req.method === 'OPTIONS') return new Response(null, { headers })
   try {
     const authorization = req.headers.get('Authorization')

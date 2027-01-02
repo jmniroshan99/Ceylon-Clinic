@@ -11,31 +11,31 @@ export async function provision(
   const { op, b, x } = body
   if (!x || !(op === 'create' || (op === 'staff' && ['add', 'resend', 'recover'].includes(String(x.action)))))
     throw Error()
-  // Only an entirely new, server-generated ID can receive a handoff code.
-  // Never give an admin a token for a supplied address, including on resend.
   const temporary = x.method === 'temporary'
-  if (temporary && (op !== 'staff' || x.action !== 'add' || !issue || x.email)) throw Error()
-  const login = temporary ? 'cc-' + crypto.randomUUID().replaceAll('-', '').slice(0, 16) : ''
-  const alias = login + '@staff.invalid'
-  if (
-    !temporary &&
-    String(x.email || '')
-      .trim()
-      .toLowerCase()
-      .endsWith('@staff.invalid')
-  )
-    throw Error()
-  const result = await authorize(op, b, temporary ? { ...x, email: alias } : x)
+  const username = String(x.username || '')
+    .trim()
+    .toLowerCase()
+  if (temporary && (op !== 'staff' || x.action !== 'add' || !issue || 'email' in x)) throw Error()
+  if (/[@.]staff\.invalid$/i.test(String(x.email || '').trim())) throw Error()
+  // The authenticated RPC derives the centre domain and reserves a new login atomically.
+  const result = await authorize(op, b, x)
   if (result.error || !result.data) return result
   const { delivery, recipient, ...safe } = result.data
   if (temporary) {
-    if (delivery !== 'invite' || recipient !== alias) throw Error()
-    const password = await issue!(alias).catch(() => undefined)
+    if (
+      delivery !== 'invite' ||
+      typeof recipient !== 'string' ||
+      !/^[a-z0-9][a-z0-9._-]{0,31}@[a-z0-9-]{2,60}\.staff\.invalid$/.test(recipient) ||
+      recipient.split('@')[0] !== username
+    )
+      throw Error()
+    const login = recipient
+    const password = await issue!(login).catch(() => undefined)
     if (!password || !/^\d{6,10}$/.test(password))
       return { ...result, data: { ...safe, delivery: 'issue-failed', login } }
     return { ...result, data: { ...safe, delivery: 'temporary', login, password } }
   }
-  if (typeof recipient === 'string' && recipient.toLowerCase().endsWith('@staff.invalid'))
+  if (typeof recipient === 'string' && /[@.]staff\.invalid$/i.test(recipient))
     return { ...result, data: null, error: 'Use a new staff login for this account.' }
   if ((delivery === 'recover' || delivery === 'invite') && typeof recipient === 'string') {
     let sent = false

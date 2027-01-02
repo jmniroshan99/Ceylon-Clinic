@@ -29,7 +29,7 @@ async function ready() {
       headers: { Origin: 'http://127.0.0.1:5174' },
       signal: AbortSignal.timeout(10000),
     })
-    return response.ok && (await response.json()).version === 2
+    return response.ok && (await response.json()).version === 3
   } catch {
     return false
   }
@@ -37,7 +37,7 @@ async function ready() {
 async function install() {
   if (process.argv[2] === '--check') {
     const ok = await ready()
-    console.log(ok ? 'Staff function v2 is responding.' : 'Could not verify staff function v2.')
+    console.log(ok ? 'Staff function v3 is responding.' : 'Could not verify staff function v3.')
     return ok ? 0 : 1
   }
   const pem = resolve(folder, 'system-ca.pem')
@@ -62,7 +62,7 @@ async function install() {
   if (!cli('functions', 'deploy', 'staff', target, '--use-api', '--yes')) return 1
   for (let attempt = 0; attempt < 6; attempt++) {
     if (await ready()) {
-      console.log('Staff function v2 is responding. Return to Team and refresh the page.')
+      console.log('Staff function v3 is responding. Return to Team and refresh the page.')
       return 0
     }
     await delay(2000)

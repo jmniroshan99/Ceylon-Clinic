@@ -22,12 +22,12 @@ test('only send to the server-selected address and allow recovery after failed d
   }
 })
 
-test('temporary credentials can only be issued for a fresh server-generated staff identity', async () => {
-  const request = { ...body, x: { action: 'add', method: 'temporary' } }
+test('temporary credentials can only be issued for a new centre login reserved by the database', async () => {
+  const request = { ...body, x: { action: 'add', method: 'temporary', username: 'kasun' } }
   const issue = vi.fn(async () => '012345')
   const mail = vi.fn()
   const authorize = vi.fn(async (_op: string, _b: string | null, x: Record<string, unknown>) => ({
-    data: { delivery: 'invite', recipient: x.email },
+    data: { delivery: 'invite', recipient: x.username + '@lotus.staff.invalid' },
   }))
   await expect(
     provision({ ...body, x: { ...body.x, method: 'temporary' } }, authorize, mail, issue),
@@ -44,10 +44,21 @@ test('temporary credentials can only be issued for a fresh server-generated staf
     ),
   ).rejects.toThrow()
   await provision(request, async () => ({ error: 'Access denied', data: null }), mail, issue)
+  await expect(
+    provision(
+      request,
+      async () => ({ data: { delivery: 'invite', recipient: 'someone@lotus.staff.invalid' } }),
+      mail,
+      issue,
+    ),
+  ).rejects.toThrow()
+  await expect(
+    provision({ ...body, x: { ...body.x, email: 'kasun@lotus.staff.invalid' } }, authorize, mail, issue),
+  ).rejects.toThrow()
   expect(issue).not.toHaveBeenCalled()
   const result = await provision(request, authorize, mail, issue)
-  expect(result.data?.login).toMatch(/^cc-[0-9a-f]{16}$/)
-  expect(issue).toHaveBeenCalledWith(result.data?.login + '@staff.invalid')
+  expect(result.data?.login).toBe('kasun@lotus.staff.invalid')
+  expect(issue).toHaveBeenCalledWith(result.data?.login)
   expect(result.data?.password).toBe('012345')
   expect(result.data).not.toHaveProperty('recipient')
   expect(JSON.stringify(authorize.mock.calls)).not.toContain('012345')
