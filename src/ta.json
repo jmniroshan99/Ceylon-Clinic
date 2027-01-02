@@ -925,5 +925,18 @@
   "Invitation expired or centre disabled": "அழைப்பு காலாவதியானது அல்லது மையம் முடக்கப்பட்டது",
   "Centre disabled": "மையம் முடக்கப்பட்டது",
   "Access suspended": "அணுகல் இடைநிறுத்தப்பட்டது",
-  "Enter a Sri Lankan mobile number": "இலங்கை கைபேசி எண்ணை உள்ளிடவும்"
+  "Enter a Sri Lankan mobile number": "இலங்கை கைபேசி எண்ணை உள்ளிடவும்",
+  "Ask your centre administrator to check your membership in Team, then check access again.": "குழுப் பட்டியலில் உங்கள் உறுப்பினர் நிலையைச் சரிபார்க்குமாறு நிர்வாகியிடம் கேட்டு மீண்டும் முயலவும்.",
+  "Administrator added": "நிர்வாகி சேர்க்கப்பட்டார்",
+  "Staff added": "பணியாளர் சேர்க்கப்பட்டார்",
+  "Invitation issued": "அழைப்பு வழங்கப்பட்டது",
+  "Invitation renewed": "அழைப்பு புதுப்பிக்கப்பட்டது",
+  "Invitation accepted": "அழைப்பு ஏற்கப்பட்டது",
+  "Recovery requested": "மீட்பு கோரப்பட்டது",
+  "Role changed": "பொறுப்பு மாற்றப்பட்டது",
+  "Profile updated": "சுயவிவரம் புதுப்பிக்கப்பட்டது",
+  "Access restored": "அணுகல் மீட்டமைக்கப்பட்டது",
+  "Access removed": "அணுகல் நீக்கப்பட்டது",
+  "Enter a valid email": "சரியான மின்னஞ்சலை உள்ளிடவும்",
+  "Enter a name": "பெயரை உள்ளிடவும்"
 }

@@ -128,6 +128,8 @@ function App() {
     [notice, setNotice] = useState(''),
     [online, network] = useState(navigator.onLine),
     [busy, setBusy] = useState(false)
+  const [picking, pick] = useState(false),
+    [accessReason, explain] = useState('')
   const active = useRef(false),
     epoch = useRef(0)
   const menuToggle = useRef<HTMLButtonElement>(null)
@@ -161,13 +163,13 @@ function App() {
   const base = branch?.id ? '/c/' + branch.slug : '/platform'
   // Membership can change while the user waits on a platform or branch URL.
   useEffect(() => {
-    if (!session || !branch) return
+    if (!session || !branch || (picking && session.branches.length > 1)) return
     if (session.owner) {
       if (root !== 'platform') navigate('/platform', { replace: true })
     } else if (root !== 'c' || branch.slug !== slug || (path || 'overview') !== page) {
       navigate(base + '/' + page, { replace: true })
     }
-  }, [session, branch, root, slug, path, page, base, navigate])
+  }, [session, branch, root, slug, path, page, base, navigate, picking])
   function go(p: string) {
     drawer(false)
     navigate(base + (p === 'overview' ? '' : '/' + p))
@@ -181,7 +183,14 @@ function App() {
     partition(data.uid, next ? next.id + ':' + next.role : 'platform')
     setUser(account || '')
     setSession(data)
-    setNotice((!next && claim.reason) || '')
+    pick(
+      !local &&
+        !data.owner &&
+        data.branches.length > 1 &&
+        !data.branches.some((d) => root === 'c' && slug === d.slug),
+    )
+    explain(claim.reason || '')
+    setNotice('')
   }
   async function retryAccess() {
     if (active.current || !session) return
@@ -216,6 +225,8 @@ function App() {
     void supa?.auth.signOut({ scope: 'local' })
     sessionStorage.removeItem('setup')
     partition('', '')
+    pick(false)
+    explain('')
     setSession(undefined)
     setUser('')
     drawer(false)
@@ -319,7 +330,7 @@ function App() {
       }
       return result
     } catch (e) {
-      if (e instanceof BusinessError) reject?.(e.message)
+      if (e instanceof BusinessError || op === 'staff' || op === 'create') reject?.((e as Error).message)
       if (epoch.current === current) setNotice((e as Error).message)
     } finally {
       active.current = false
@@ -339,6 +350,34 @@ function App() {
         {notice && <p className="toast">{t(notice)}</p>}
       </>
     )
+  if (picking && session.branches.length > 1)
+    return (
+      <div className="auth">
+        <section className="panel stack">
+          <div className="row">
+            <Brand />
+            <Language />
+          </div>
+          <h1>{t('Select a centre')}</h1>
+          {session.branches.map((d) => (
+            <Button
+              variant="outline"
+              key={d.id}
+              onClick={() => {
+                partition(session.uid, d.id + ':' + d.role)
+                navigate('/c/' + d.slug, { replace: true })
+                pick(false)
+              }}
+            >
+              {d.name} · {t(d.role)}
+            </Button>
+          ))}
+          <Button variant="ghost" onClick={signOut}>
+            {t('Sign out')}
+          </Button>
+        </section>
+      </div>
+    )
   if (!branch)
     return (
       <div className="auth">
@@ -347,14 +386,12 @@ function App() {
             <Brand />
             <Language />
           </div>
-          <h2>{t('No active branch')}</h2>
+          <h2>{t(accessReason || 'No active branch')}</h2>
           <p>
             {t('Signed in as')} <strong>{local ? accounts[user] : user}</strong>
           </p>
           <div className="medicine-note">
-            {t(
-              'Ask your branch admin to open Team, enter your verified email, select your role and tick Active. Then check access again.',
-            )}
+            {t('Ask your centre administrator to check your membership in Team, then check access again.')}
           </div>
           <Button disabled={busy} onClick={retryAccess}>
             {t(busy ? 'Loading' : 'Check access again')}
