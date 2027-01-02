@@ -40,6 +40,12 @@ export async function rpc<T>(
       const { data } = await supa.rpc(op === 'public' ? 'centre_info' : 'waiting_room', x)
       return data
     }
+    if (op === 'create' || (op === 'staff' && ['add', 'resend', 'recover'].includes(String(x.action)))) {
+      const { data, error } = await supa.functions.invoke('staff', { body: { op, b, x } })
+      if (error || !data) throw Error('Check your session and team setup.')
+      if (data.error) throw new BusinessError(data.error)
+      return data.data
+    }
     const request = supa.rpc('clinic_rpc', { op, b, x })
     const { data, error } = await (signal ? request.abortSignal(signal) : request)
     if (error) throw Error('Session or connection unavailable')
@@ -121,6 +127,8 @@ export function invalidateAfter(op: string, b: string | null) {
       if (input?.view === 'register') return false
       if (branch && b && branch !== b && op !== 'transfer') return false
       if (key === 'audit' || key === 'overview') return true
+      if (op === 'staff' || op === 'permissions' || op === 'appoint')
+        return ['staff', 'billing_policy', 'stock', 'care', 'report'].includes(String(key))
       if (access) return true
       if (drafts) return key === 'stock' && input?.view !== 'metrics'
       if (visits) return ['care', 'report', 'stock'].includes(String(key))

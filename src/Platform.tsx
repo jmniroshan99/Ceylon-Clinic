@@ -66,8 +66,6 @@ function DistrictOptions() {
   ))
 }
 
-const projectRef =
-  !local && import.meta.env.VITE_SUPABASE_URL?.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co\/?$/)?.[1]
 const schema = z.object({
   name: z.string().trim().min(2),
   slug: z.string().regex(/^[a-z0-9-]{2,60}$/),
@@ -212,14 +210,8 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
         onSubmit={handleSubmit(async (v) => {
           if (step !== 2) return
           const created = await run('create', { ...v, org: v.org || null, logo }, null, (message) => {
-            if (message === 'A verified non-owner account is required') {
-              set(1)
-              setError('email', {
-                type: 'account',
-                message:
-                  'Check that this email is confirmed and belongs to a different account from the Super Admin.',
-              })
-            }
+            set(1)
+            setError('email', { type: 'account', message })
           })
           if (created) {
             sessionStorage.removeItem('setup')
@@ -270,23 +262,8 @@ function Wizard({ close, centres, run }: { close: () => void; centres: Centre[];
         ) : step === 1 ? (
           <>
             {field('label', 'Administrator name')}
-            {field('email', 'Verified account email')}
-            <p>
-              {t('Use a separate account with a confirmed email. Creating a centre does not create a login.')}
-              {projectRef && (
-                <>
-                  {' '}
-                  <a
-                    className="link"
-                    href={`https://supabase.com/dashboard/project/${projectRef}/auth/users`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t('Check or add a user in Supabase')}
-                  </a>
-                </>
-              )}
-            </p>
+            {field('email', 'Email')}
+            <p>{t('New users receive an email invitation. Verified users can sign in directly.')}</p>
           </>
         ) : (
           <div className="panel">

@@ -39,6 +39,7 @@ import '@fontsource-variable/noto-sans-sinhala'
 import '@fontsource-variable/noto-sans-tamil'
 import './style.css'
 import { PageBoundary, Skeleton } from './PageBoundary'
+const Activation = lazy(() => import('./Activation'))
 const Health = lazy(() => import('./Health'))
 const Platform = lazy(() => import('./Platform')),
   Trade = lazy(() => import('./Trade')),
@@ -171,13 +172,14 @@ function App() {
   }
   async function login(name?: string) {
     if (local) await rpc('login', null, { name })
+    const claim = await rpc<{ reason?: string }>('staff', null, { action: 'claim' })
     const data = await rpc<Session>('session')
     const next = branchFor(data, root === 'c' ? slug : '')
     const account = local ? name : !next ? (await supa?.auth.getSession())?.data.session?.user.email : ''
     partition(data.uid, next ? next.id + ':' + next.role : 'platform')
     setUser(account || '')
     setSession(data)
-    setNotice('')
+    setNotice((!next && claim.reason) || '')
   }
   async function retryAccess() {
     if (active.current || !session) return
@@ -300,9 +302,17 @@ function App() {
         if (op === 'checkout') void invalidateAfter(op, b)
         else await invalidateAfter(op, b)
         setNotice(
-          op === 'refund' || (op === 'cash_entry' && x.kind === 'Partial refund')
-            ? 'Sent to centre admin'
-            : 'Saved',
+          (result as { delivery?: string })?.delivery === 'retry'
+            ? 'Saved. Email delivery failed. Resend from the directory.'
+            : (result as { delivery?: string })?.delivery === 'sent'
+              ? 'Email sent'
+              : (result as { delivery?: string })?.delivery === 'signin'
+                ? 'Account verified. Ask them to sign in.'
+                : local && ['invite', 'recover'].includes((result as { delivery?: string })?.delivery || '')
+                  ? 'Saved in demo. No email sent.'
+                  : op === 'refund' || (op === 'cash_entry' && x.kind === 'Partial refund')
+                    ? 'Sent to centre admin'
+                    : 'Saved',
         )
       }
       return result
@@ -314,6 +324,12 @@ function App() {
       setBusy(false)
     }
   }
+  if (!local && pathname === '/activate')
+    return (
+      <Suspense fallback={<Skeleton />}>
+        <Activation />
+      </Suspense>
+    )
   if (!session)
     return (
       <>
