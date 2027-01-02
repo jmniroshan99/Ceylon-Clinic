@@ -31,7 +31,7 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 2. In **Authentication → Users**, use **Add user → Create new user** for a dedicated platform owner. For a synthetic account you control, set a strong unique password and confirm the email through the administrator's verified provisioning process. No invitation email or SMS is needed for this setup.
 3. Copy that account's **User UID**. Open **02-owner.sql** in a new SQL Editor query, replace only `REPLACE_WITH_OWNER_USER_UUID` inside the quotes and run it. The owner cannot already hold a branch role. The script will refuse to replace an existing owner.
 4. Run **03-verify.sql** in another query. All seven result columns should be true. If one fails, stop and inspect the matching grant, policy, bucket or account. Do not disable RLS.
-5. Create a **separate** verified account for the first centre administrator in Auth. Keep a copy of that user's email for the Add centre form.
+5. Reserve a separate email for the first centre administrator. The setup below enables invitations from the application.
 6. Install the [medicine catalogue](MEDICINES.md#existing-supabase-project) by running **04-medicines.sql** and then **05-medicines-finish.sql** in separate blank queries. Verify that the final result shows 6,647 entries.
 7. Run **06-inventory.sql** in a blank query, then **07-inventory-verify.sql** in another. Expect 6,647 numbered entries followed by seven true checks. See the [inventory guide](INVENTORY.md).
 8. Run **08-billing.sql**, then **09-billing-verify.sql** in separate queries. All seven checks should be true. Existing installations through step 7 can generate just these files with `npm run billing`. See the [billing guide](BILLING.md).
@@ -44,6 +44,8 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 13. For cashier bill history and centre-admin refund decisions, run **14-cashier-history.sql** after file 13. If 13 is already installed, use only file 14. Check that `cashier_history_installed` is true, then refresh the application.
 
 14. For [performance and System Health](PERFORMANCE.md), run **15-performance.sql** after file 14. If 14 is already installed, run only 15. Expect `performance_installed = true`. This file can be run again safely. Apply it before updating the frontend. CLI migration users should apply `20270101001800_performance.sql` through their migration workflow instead.
+
+15. Apply **16-staff-management.sql** after file 15, then complete the [staff function and email setup](STAFF.md). Confirm `staff_management_installed = true` before connecting the new frontend.
 
 ## 4. Connect the frontend
 

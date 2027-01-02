@@ -34,6 +34,8 @@ Centre admins can open **Reports → Centre sales**, choose a date range and sel
 
 For [Receipts & Transactions](docs/RECEIPTS.md), run `npm run supabase:setup` and apply `.local/supabase/13-receipts.sql` after file 12, then `.local/supabase/14-cashier-history.sql` for cashier restrictions and centre approval. Existing branches keep their receipt numbers and history.
 
+**Team and administrators** — After file 15, apply **16-staff-management.sql**, deploy the staff function and set up [activation emails](docs/STAFF.md) before updating the frontend. Centre Admins add staff through **Team**. Super Admins add administrators to one or more centres through **Administrators**. Existing verified accounts keep their passwords.
+
 After file 14, apply **15-performance.sql** from `.local/supabase` before publishing this frontend. It adds smaller report and cashier queries, paged medicine searches and **Super Admin → System Health**. Generated PDFs, Excel files and CSVs stay on the device. See [deployment, measurements and testing](docs/PERFORMANCE.md).
 
 Use Node 24.19.0, npm and PostgreSQL 17 or 18 with the PostgreSQL bin directory on PATH. Run as an ordinary user. The local profile needs no Docker, cloud login, card, external SMS, email or existing database credentials.

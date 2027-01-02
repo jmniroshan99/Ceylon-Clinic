@@ -2,19 +2,19 @@
 
 See the [billing upgrade, role matrix and cashier guide](BILLING.md) for the branch permission controls, held bills, payment approvals and pharmacy requests.
 
-These are fictional accounts. In the local pilot choose **Switch role**. In the local Supabase profile use the matching email from the private login file. All examples use example.invalid. Never share credentials. In a hosted pilot the owner must provision verified synthetic accounts first.
+These are fictional accounts. In the local pilot choose **Switch role**. In the local Supabase profile use the matching email from the private login file. All examples use example.invalid. Never share credentials. For the hosted pilot, configure [staff invitations](STAFF.md) once and use synthetic accounts you control.
 
 ## Super Admin · owner
 
 Open /platform. Choose the reporting dates. The summary counts active staff memberships and sums recorded net receipts. The chart always covers 14 days ending at the selected end date. Select a centre for alerts and scoped audit history. The latest reported build indicates activity from an authenticated client, not independent uptime monitoring.
 
-Use **Add centre**, choose a new organisation or existing parent, enter branch details and the verified email newadmin@example.invalid. Use a lowercase URL slug, such as cedar. Preview the setup and create the branch. Save draft retains only branch details until sign-out. Switch to New administrator to confirm access. Register hosts under Deployments. Suspend only after checking the branch and confirming a reason. Restore from the same screen. Previous records remain.
+Use **Add centre**, choose a new organisation or existing parent, enter branch details and an administrator email such as newadmin@example.invalid. Use a lowercase URL slug, such as cedar. Preview the setup and create the branch. Save draft retains only branch details until sign-out. Switch to New administrator to confirm access. Register hosts under Deployments. Suspend only after checking the branch and confirming a reason. Restore from the same screen. Previous records remain.
 
 ## Centre Admin · admin or other
 
 In a pharmacy or combined centre, use **Inventory → Add stock** to [receive one batch](INVENTORY.md#centre-admin-deliveries) from the register or an existing product. Check the branch name before confirming.
 
-Use the top left branch selector to choose Lotus Medical Centre or Lakeside Clinic. Fern Admin belongs only to Fern Pharmacy. Under Team, provision a preverified account such as spare@example.invalid, choose a role, and keep Active checked. To disable staff, submit the same email with Active cleared. Use a separate account for patients. Only the platform owner can appoint another administrator.
+Use the top left branch selector to choose Lotus Medical Centre or Lakeside Clinic. Fern Admin belongs only to Fern Pharmacy. Under Team choose Add staff, enter the name and email, choose a role and create the membership. Use the row menu to manage permissions, suspend access or resend a pending invitation. Use a separate account for patients. Only the platform owner can appoint another administrator.
 
 Under Settings, set approved discounts, tax, warning threshold, hours and receipt header. Zero is the pilot tax default. Verify local rules before any live configuration. Under Receipts add or update consultation fees by service code, or approve a different cashier's full refund after reviewing it. Under Reports choose a date range and a report, then print or export. Keep exports private. Cash variance is counted cash minus expected cash. Review late reversals against their original shifts.
 
