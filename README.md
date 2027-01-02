@@ -6,6 +6,8 @@ A trilingual Sri Lankan clinic and pharmacy pilot. Run it with the supplied fict
 
 [Role guides](docs/ROLES.md) · [Hosting and recovery](docs/OPERATIONS.md) · [Original specification](CEYLON_CLINIC_PROMPT.md) · [Verification and limits](docs/VERIFICATION.md)
 
+**Adding pharmacy products and services?** See [upgrade 19, catalogue coverage and installation](docs/RETAIL.md). Existing projects on upgrade 18 can generate just the new files with `npm run retail`.
+
 ## Windows quick start
 
 Double-click **Start Ceylon Clinic.bat** in the project folder for the configured Supabase app. The browser opens after the connection check. Keep the terminal open while using the app.

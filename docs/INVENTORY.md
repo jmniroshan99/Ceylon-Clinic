@@ -1,5 +1,7 @@
 # Ceylon Clinic inventory
 
+For reviewed non-medicine products, sealed packs, equipment and stockless services, use the [retail workflow and verification guide](RETAIL.md). It describes the 19-series upgrade, centre-specific stock, transfers and report scope.
+
 ## Upgrade an existing Supabase dashboard installation
 
 1. Confirm that [the catalogue import](MEDICINES.md) through 05-medicines-finish.sql completed with 6,647 entries. Keep a database backup and schedule a quiet minute for the item table lock.

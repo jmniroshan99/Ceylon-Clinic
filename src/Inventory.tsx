@@ -921,10 +921,12 @@ export function Monitor({ run }: { run: Run }) {
   return (
     <div className="stack inventory">
       <Heading title="Inventory" sub="All centres">
-        <div className="range">
-          <input type="date" value={from} max={to} onChange={(e) => start(e.target.value)} />
-          <input type="date" min={from} value={to} onChange={(e) => end(e.target.value)} />
-        </div>
+        {mode === 'Overview' && (
+          <div className="range">
+            <input type="date" value={from} max={to} onChange={(e) => start(e.target.value)} />
+            <input type="date" min={from} value={to} onChange={(e) => end(e.target.value)} />
+          </div>
+        )}
       </Heading>
       <div className="stock-tabs">
         {['Overview', 'Other products', 'Services', 'Category report'].map((v) => (

@@ -6,6 +6,7 @@ import { Button, Load, Modal, Tag, Empty } from './ui'
 import type { Stock, Item, Run, Input } from './types'
 import { Grid } from './StockGrid'
 import { categories, type Row } from './stockMath'
+import manifest from '../catalogue/sources.json'
 import './retail.css'
 
 type Variant = {
@@ -61,7 +62,7 @@ function Summary({ row: r }: { row: Ref }) {
   return (
     <div className="rc-summary">
       <small>
-        {r.code} · {t(groups[r.category])} / {t(r.family)}
+        {r.code} · {t(groups[r.category])} {r.family !== groups[r.category] && ' / ' + t(r.family)}
       </small>
       <strong>{r.label}</strong>
       {a.schedule && (
@@ -69,6 +70,7 @@ function Summary({ row: r }: { row: Ref }) {
           {a.schedule} · {a.issued} · {a.term}
         </small>
       )}
+      {a.brand && a.brand !== r.label && <small>{a.brand}</small>}
       {a.manufacturer && <span>{[a.manufacturer, a.country, a.form].filter(Boolean).join(' · ')}</span>}
       {a.compatible && (
         <b>
@@ -76,7 +78,18 @@ function Summary({ row: r }: { row: Ref }) {
         </b>
       )}
       <small>
-        {t(sources[r.source])}
+        {r.page ? (
+          <a
+            className="link"
+            href={manifest.find((v) => v.id === r.source)?.page}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {t(sources[r.source])} ↗
+          </a>
+        ) : (
+          t(sources[r.source])
+        )}
         {r.page ? ' · p. ' + r.page + ' / ' + a.row : ''} {a.validTo && ' · ' + date(a.validTo)}
       </small>
     </div>
@@ -85,7 +98,7 @@ function Summary({ row: r }: { row: Ref }) {
 function classes(r: Ref) {
   if (r.category === 'SRV') return ['Service']
   if (r.source === 'MD' || r.category === 'DEV') return ['Device']
-  if (r.category === 'COS') return ['Cosmetic']
+  if (r.source === 'COS' || r.category === 'COS') return ['Cosmetic']
   if (r.source.startsWith('BP')) return ['Borderline']
   if (r.family === 'Convenience') return ['Food']
   if (['SUP', 'VIT'].includes(r.category)) return ['Borderline', 'Food']
@@ -720,7 +733,7 @@ function Report({ sites, branch, run, query, category }: Context & { query: stri
             <>
               <Grid
                 key={String(detail) + page}
-                title="Category report"
+                title={t('Category report') + ' ' + from + ' - ' + to}
                 scope={branch || 'owner'}
                 run={run}
                 rows={(detail ? v.rows : v.totals).map((r) => ({
@@ -733,11 +746,20 @@ function Report({ sites, branch, run, query, category }: Context & { query: stri
                         Supplier: r.supplier,
                         Stock: r.units,
                         Reorder: r.reorder,
+                        Status:
+                          r.category === 'SRV'
+                            ? 'Service'
+                            : !r.units
+                              ? 'Out of stock'
+                              : Number(r.units) <= Number(r.reorder)
+                                ? 'Low stock'
+                                : 'Available',
                         Received: r.received,
                         Movement: r.movement,
                         Sold: r.n,
                       }
                     : {}),
+                  ...(!detail ? { 'Low stock': r.low } : {}),
                   Value: r.value,
                   Expired: r.expired,
                   'Expiring soon': r.due,
@@ -869,7 +891,15 @@ export function Retail({ mode, initial = '', ...ctx }: Context & { mode: string;
                   <article className="rc-row" key={r.code}>
                     <Summary row={r} />
                     <div className="rc-actions">
-                      <Tag>
+                      <Tag
+                        tone={
+                          r.conflict || r.attrs.conflict || r.review === 'Held'
+                            ? 'red'
+                            : eligible
+                              ? 'green'
+                              : 'amber'
+                        }
+                      >
                         {t(
                           r.conflict || r.attrs.conflict
                             ? 'Conflict'

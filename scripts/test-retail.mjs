@@ -140,8 +140,15 @@ try {
   await retail('owner', approve(service, 'Service'))
   await bad(run('pharmacy', setup))
   const svc = await retail('admin', setup)
+  const perform = { action: 'perform', code: service, request: uid(), checked: true }
+  await bad(run('cashier', perform))
+  await bad(run('admin', perform))
+  await retail('pharmacy', perform)
   await good(call(db, 'cashier', 'checkout', b, basket(svc.id, 1)))
   assert.equal((await q('select * from clinic.batch where item=$1', [svc.id])).length, 0)
+  await retail('admin', { ...setup, request: uid(), price: 0 })
+  assert.equal((await retail('pharmacy', { ...perform, request: uid() })).fee, 0)
+  await bad(call(db, 'cashier', 'checkout', b, basket(svc.id, 1)))
   const result = await retail('admin', {
     action: 'report',
     category: 'PER',

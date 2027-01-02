@@ -165,13 +165,13 @@ create function clinic.retail_report(b uuid,x jsonb) returns jsonb language sql 
      +coalesce((select sum(j.amount) from clinic.journal j where j.branch=v.branch and j.sale=v.id and j.kind='Partial refund' and j.accepted and j.decided>=lo and j.decided<hi)*revenue/nullif(subtotal,0),0)),2) refunds
   from allocated v,bounds group by 1,2
  ), result as (
-  select i.branch,i.centre,i.reorder,i.category,i.name,i.item_no,i.supplier,s.units,s.value,s.expired,s.due,m.received,m.purchases,m.movement,r.n,r.sales,r.refunds,
+  select i.branch,i.centre,i.reorder,i.service,i.category,i.name,i.item_no,i.supplier,s.units,s.value,s.expired,s.due,m.received,m.purchases,m.movement,r.n,r.sales,r.refunds,
    case when r.n=m.sold and coalesce(r.refunds,0)=0 and not i.service then r.sales-m.cost end profit
   from items i left join stock s on s.branch=i.branch and s.item=i.id left join moves m on m.branch=i.branch and m.item=i.id
   left join revenue r on r.branch=i.branch and r.item=i.id
  )
  select jsonb_build_object('rows',coalesce((select jsonb_agg(q) from (select * from result order by centre,category,item_no,name,branch limit 100 offset greatest(0,(x->>'start')::int)) q),'[]'),
- 'totals',(select coalesce(jsonb_agg(q),'[]') from (select branch,centre,category,sum(sales) sales,sum(refunds) refunds,sum(value) value,sum(purchases) purchases,sum(due) due,sum(expired) expired,
+ 'totals',(select coalesce(jsonb_agg(q),'[]') from (select branch,centre,category,count(*) filter(where not service and coalesce(units,0)<=reorder) low,sum(sales) sales,sum(refunds) refunds,sum(value) value,sum(purchases) purchases,sum(due) due,sum(expired) expired,
   case when count(*) filter(where profit is null and (sales is not null or refunds>0))=0 then sum(profit) end profit
   from result group by branch,centre,category order by centre,category,branch) q),'count',(select count(*) from result))
 $$;
@@ -283,7 +283,7 @@ begin
      perform clinic.require(not coalesce((x->>'undated')::boolean,false) or
        (c.classification in ('General','Device') and (c.category='EQP' or c.label ~* '(thermometer|monitor|meter|weighing scale|nebulis|nebuliz|crutch|wheelchair|wheel chair|walking stick|walking frame|commode chair|shower chair|pump|oximeter|scissors|tweezers|organiser|tablet cutter)') and
         c.label !~* '(diaper|nappies|strip|glove|sterile|lancet|syringe|condom|solution|wipe|dressing|test kit|catheter|lubricant|cream|gel|mask|bandage|swab)'),'Check expiry policy');
-     perform clinic.require(not exists(select from clinic.nmra_medicine where lower(brand)=lower(c.label) or lower(generic)=lower(c.label)),'Use the medicine register');
+     perform clinic.require(not exists(select from clinic.nmra_medicine where lower(brand) in (lower(c.label),lower(variant_name),lower(nullif(trim(x->>'brand'),''))) or lower(generic) in (lower(c.label),lower(variant_name))),'Use the medicine register');
      extra:=jsonb_strip_nulls(c.attrs||jsonb_build_object('brand',coalesce(c.attrs->>'brand',nullif(x->>'brand','')),
        'subcategory',c.family,'size',x->>'size','colour',x->>'colour','model',x->>'model','material',x->>'material',
        'dimensions',x->>'dimensions','terms',x->>'terms','compatible',coalesce(c.attrs->>'compatible',x->>'compatible'),'pack',x->>'pack','storage',x->>'storage','sterile',x->>'sterile','singleUse',x->>'singleUse',

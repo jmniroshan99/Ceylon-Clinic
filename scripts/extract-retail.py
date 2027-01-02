@@ -64,6 +64,25 @@ for i in range(4):
     family='Cosmetics'
     cat='COS'
     code='COS-'+hashlib.sha256('|'.join(a[:3]).lower().encode()).hexdigest()[:16].upper()
+   # Separate the destination shelf from NMRA register and classification.
+   if i==0:
+    if re.search(r'wheel ?chair|arm sling|walking stick|hot water bag',label,re.I):
+     cat,family='EQP','Mobility and supports'
+    elif re.search(r'breast pump',label,re.I):cat,family='BAB','Mother care'
+    elif re.search(r'bandage|adhesive plaster|surgical tape|dressing|sterile gauze',label,re.I):
+     cat,family='SUR','First aid'
+    elif re.search(r'urine bag|examination glove|insulin syringe|surgical face mask',label,re.I):
+     cat,family='CON','Clinic consumables'
+    elif re.search(r'glucose|glucometer|blood pressure|thermometer|oximeter',label,re.I):family='Monitoring'
+   elif i in (1,2):
+    if re.search('tooth|mouthwash',attrs['form'],re.I) or label.startswith('Sensodent'):cat,family='PER','Oral care'
+    elif attrs['form']=='Patch':cat,family='SUR','Patches'
+    elif attrs['form'] in ('Gel','Cream') and 'Drinkable' not in label:cat,family='PER','Skin care'
+   else:
+    if re.search(r'\bbaby\b',label,re.I):cat,family='BAB','Baby care'
+    elif re.search(r'toothpaste|mouthwash',label,re.I):cat,family='PER','Oral care'
+    elif re.search(r'deodorant|hand wash|body wash|sanitary',label,re.I):cat,family='PER','Personal care'
+    else:family='Skin and hair'
    if not 3<=len(label)<=170 or not attrs.get('manufacturer'):raise ValueError('incomplete')
    if code in output:
     output[code]['attrs']['conflict']=True

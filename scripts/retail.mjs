@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 export const retailMigration = '20270101002200_retail.sql'
 export const schema = () => readFileSync('supabase/migrations/' + retailMigration, 'utf8')
-const version = '2027-01-02.1'
+const version = '2027-01-02.2'
 const digest = (s) => createHash('sha256').update(s).digest('hex')
 const aliases = {
   'Manual wheelchair': 'wheel chair රෝද පුටුව சக்கர நாற்காலி',
