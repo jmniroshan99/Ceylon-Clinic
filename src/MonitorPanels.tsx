@@ -155,7 +155,7 @@ export function Comparison({ rows, open }: { rows: Centre[]; open: (id: string) 
                   {keys.map((k) => (
                     <td key={k} data-label={t(columns[k])}>
                       {k === 'name' ? (
-                        <button className="mon-site" onClick={() => open(c.id)}>
+                        <button className="mon-site">
                           <Building2 size={17} />
                           <span>
                             {c.name}

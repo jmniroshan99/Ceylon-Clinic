@@ -16,6 +16,9 @@ test('Audit dashboard compares centres, exports locally and reviews alerts on a 
   await p.goto('/platform/audit')
   await expect(p.locator('.mon-kpis')).toBeVisible({ timeout: 16000 })
   await shot('monitor')
+  await p.locator('.mon-strip button').filter({ hasText: 'Failed actions' }).click()
+  await expect(btn('Failed')).toHaveAttribute('aria-pressed', 'true')
+  await p.locator('.monitor').getByRole('button', { name: 'Overview', exact: true }).click()
   await btn('All centres').click()
   await dialog.getByLabel('District').selectOption('Colombo')
   await dialog.getByRole('button', { name: /Select matching/ }).click()
@@ -49,12 +52,12 @@ test('Audit dashboard compares centres, exports locally and reviews alerts on a 
   await p.locator('.mon-picker').click()
   await dialog.getByRole('button', { name: 'All centres', exact: true }).click()
   await expect(p.locator('.mon-compare')).toBeVisible()
-  await p.locator('.toast').first().waitFor({state:'hidden',timeout:8000})
+  await p.locator('.toast').first().waitFor({ state: 'hidden', timeout: 8000 })
   await shot('monitor-mobile')
-  for(const language of ['si','ta','en']){
+  for (const language of ['si', 'ta', 'en']) {
     await p.locator('select[aria-label="Language"]').first().selectOption(language)
-    await expect(p.locator('html')).toHaveAttribute('lang',language)
-    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),language).toBe(true)
+    await expect(p.locator('html')).toHaveAttribute('lang', language)
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), language).toBe(true)
   }
   for (const width of [320, 390, 768, 1024, 1920]) {
     await p.setViewportSize({ width, height: 840 })
@@ -67,7 +70,7 @@ test('Audit dashboard compares centres, exports locally and reviews alerts on a 
   await expect(p.locator('.mon-identity')).toBeVisible()
   await shot('monitor-centre')
   await p.getByLabel('Pilot account').selectOption('admin')
-  await p.locator('aside button').filter({hasText:'Audit & performance'}).click()
+  await p.locator('aside button').filter({ hasText: 'Audit & performance' }).click()
   await expect(p.locator('.mon-identity')).toContainText('Lotus Medical Centre')
   await expect(p.locator('.mon-picker')).toHaveCount(0)
   await expect(p.locator('.monitor')).not.toContainText('Fern Pharmacy')

@@ -163,8 +163,13 @@ function Dashboard(props: Props & { sites: Site[] }) {
     [modal, show] = useState(''),
     [period, change] = useState(ranges()['Last 7 days']),
     [compare, toggle] = useState(true),
-    [tab, view] = useState(0),
+    [tab, setTab] = useState(0),
+    [initialKind, setInitialKind] = useState('Business'),
     [busy, wait] = useState(false)
+  function view(i: number, category = 'Business') {
+    setInitialKind(category)
+    setTab(i)
+  }
   const ids = focus ? [focus] : selected
   const names = new Map(sites.map((c) => [c.id, c.name]))
   const active = sites.filter((s) => !ids.length || ids.includes(s.id))
@@ -286,6 +291,7 @@ function Dashboard(props: Props & { sites: Site[] }) {
           period={period}
           compare={compare}
           open={open}
+          initialKind={initialKind}
           view={view}
           exporting={modal === 'export'}
           close={() => show('')}
@@ -302,7 +308,8 @@ type Context = Props & {
   period: Period
   compare: boolean
   open: (id: string) => void
-  view: (i: number) => void
+  initialKind: string
+  view: (i: number, category?: string) => void
   exporting: boolean
   close: () => void
 }
@@ -310,7 +317,7 @@ function Content(props: Context) {
   const { ids, branch, tab, period, compare, names, open, view, run } = props,
     b = branch.id || null
   const params = { ...period, ...(ids.length ? { sites: ids } : {}) }
-  const [kind, filter] = useState('Business'),
+  const [kind, filter] = useState(props.initialKind),
     [query, search] = useState(''),
     [table, layout] = useState(false),
     [limit, size] = useState(25),
@@ -336,6 +343,9 @@ function Content(props: Context) {
   const rows = summary.data?.centres || [],
     single = rows.length === 1 ? rows[0] : null
   const alerts = rows.flatMap(warnings).sort((a, b) => Number(b.critical) - Number(a.critical))
+  const openAlerts = alerts.filter(
+    (a) => reviews.data?.find((r) => r.kind === a.kind && r.branch === a.centre.id)?.decision !== 'Resolved',
+  )
   const find = (s: string) => {
     search(s)
     move(0)
@@ -528,7 +538,7 @@ function Content(props: Context) {
                 </div>
                 <div className="mon-strip">
                   {['working', 'pending', 'low', 'failures'].map((k, i) => (
-                    <button key={k} onClick={() => view([3, 4, 1, 2][i])}>
+                    <button key={k} onClick={() => view([3, 4, 1, 2][i], i === 3 ? 'Failed' : 'Business')}>
                       <span>{t(['Active staff', 'Pending refunds', 'Low stock', 'Failed actions'][i])}</span>
                       <b>{sum(rows, k)}</b>
                     </button>
@@ -563,7 +573,7 @@ function Content(props: Context) {
                       {t('Review')} →
                     </button>
                   </div>
-                  {alerts.slice(0, 5).map((a) => (
+                  {openAlerts.slice(0, 5).map((a) => (
                     <button key={a.kind + a.centre.id} className="mon-event" onClick={() => view(4)}>
                       <i className={a.critical ? 'risk' : 'warn'} />
                       <span>
@@ -572,7 +582,7 @@ function Content(props: Context) {
                       </span>
                     </button>
                   ))}
-                  {!alerts.length && <Empty />}
+                  {!openAlerts.length && <Empty />}
                 </section>
               </div>
             )}
