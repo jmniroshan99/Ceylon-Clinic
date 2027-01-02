@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react'
 import { Brand, Button, Language } from './ui'
 import { t } from './i18n'
+import { loginEmail, loginPattern } from './staffLogin'
 import { supa } from './api'
 
 export default function Activation() {
   const [link] = useState(() => {
     const params = new URLSearchParams(window.location.hash.slice(1))
+    const staff = new URLSearchParams(window.location.search).get('staff')
+    if (staff !== null) {
+      params.set('staff', staff)
+      params.set('type', 'invite')
+    }
     window.history.replaceState(null, '', '/activate')
     return params
   })
@@ -16,7 +22,8 @@ export default function Activation() {
   const type = link.get('type'),
     token_hash = link.get('token_hash')
   const expired = 'Invalid or expired link. Ask your administrator to resend it.'
-  if (!supa || !token_hash || (type !== 'invite' && type !== 'recovery'))
+  const temporary = link.has('staff')
+  if (!supa || (!temporary && !token_hash) || (type !== 'invite' && type !== 'recovery'))
     return (
       <div className="auth">
         <section className="panel">
@@ -35,7 +42,7 @@ export default function Activation() {
         </div>
         <h1>{t(type === 'invite' ? 'Activate account' : 'Reset password')}</h1>
         <form
-          className="stack"
+          className="stack activation-fields"
           onSubmit={async (e) => {
             e.preventDefault()
             if (!supa || busy) return
@@ -46,8 +53,16 @@ export default function Activation() {
             show('')
             try {
               if (!verified.current) {
-                const result = await supa.auth.verifyOtp({ token_hash, type })
-                if (result.error || !result.data.session) return show(expired)
+                const staffId = String(f.get('login')).trim()
+                if (temporary && !loginPattern.test(staffId))
+                  return show('Check the staff ID and temporary password.')
+                const result = await supa.auth.verifyOtp(
+                  temporary
+                    ? { email: loginEmail(staffId), token: String(f.get('temporary')).trim(), type: 'invite' }
+                    : { token_hash: token_hash!, type },
+                )
+                if (result.error || !result.data.session)
+                  return show(temporary ? 'Check the staff ID and temporary password.' : expired)
                 verified.current = true
               }
               const factors = await supa.auth.mfa.listFactors()
@@ -75,6 +90,32 @@ export default function Activation() {
             }
           }}
         >
+          {temporary && (
+            <>
+              <label>
+                {t('Staff ID')}
+                <input
+                  name="login"
+                  defaultValue={link.get('staff') || ''}
+                  autoComplete="username"
+                  required
+                  readOnly={verified.current}
+                />
+              </label>
+              <label>
+                {t('Temporary password')}
+                <input
+                  type="password"
+                  name="temporary"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  pattern="[0-9]{6,10}"
+                  readOnly={verified.current}
+                />
+              </label>
+            </>
+          )}
           <label>
             {t('New password')}
             <input type="password" name="password" autoComplete="new-password" required minLength={12} />

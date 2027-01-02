@@ -28,6 +28,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { staffPending } from './staffLogin'
 import { Auth, accounts } from './Auth'
 import { Brand, Language, Button, Modal } from './ui'
 import { t } from './i18n'
@@ -305,33 +306,39 @@ function App() {
       const result = await rpc<T>(op, b, x)
       if (epoch.current !== current) return
       if (!['print', 'export', 'search', 'invoice_file', 'platform_stock'].includes(op)) {
-        if (op === 'settings' || op === 'staff' || op === 'permissions') {
+        if (op === 'settings' || op === 'permissions') {
           const fresh = await rpc<Session>('session')
           if (epoch.current !== current) return
           if (JSON.stringify(fresh) !== JSON.stringify(session))
             partition(fresh.uid, JSON.stringify(fresh.branches.map((v) => [v.id, v.role])))
           setSession(fresh)
         }
-        if (op === 'checkout') void invalidateAfter(op, b)
+        if (op === 'checkout' || (op === 'staff' && x.action === 'add')) void invalidateAfter(op, b)
         else await invalidateAfter(op, b)
+        const delivery = (result as { delivery?: string })?.delivery
         setNotice(
-          (result as { delivery?: string })?.delivery === 'retry'
-            ? 'Saved. Email delivery failed. Resend from the directory.'
-            : (result as { delivery?: string })?.delivery === 'sent'
-              ? 'Email sent'
-              : (result as { delivery?: string })?.delivery === 'signin'
-                ? 'Account verified. Ask them to sign in.'
-                : local && ['invite', 'recover'].includes((result as { delivery?: string })?.delivery || '')
-                  ? 'Saved in demo. No email sent.'
-                  : op === 'refund' || (op === 'cash_entry' && x.kind === 'Partial refund')
-                    ? 'Sent to centre admin'
-                    : 'Saved',
+          delivery === 'pending-setup'
+            ? staffPending
+            : delivery === 'temporary' || delivery === 'issue-failed'
+              ? ''
+              : delivery === 'retry'
+                ? 'Saved. Email delivery failed. Resend from the directory.'
+                : (result as { delivery?: string })?.delivery === 'sent'
+                  ? 'Email sent'
+                  : (result as { delivery?: string })?.delivery === 'signin'
+                    ? 'Account verified. Ask them to sign in.'
+                    : local &&
+                        ['invite', 'recover'].includes((result as { delivery?: string })?.delivery || '')
+                      ? 'Saved in demo. No email sent.'
+                      : op === 'refund' || (op === 'cash_entry' && x.kind === 'Partial refund')
+                        ? 'Sent to centre admin'
+                        : 'Saved',
         )
       }
       return result
     } catch (e) {
       if (e instanceof BusinessError || op === 'staff' || op === 'create') reject?.((e as Error).message)
-      if (epoch.current === current) setNotice((e as Error).message)
+      if (epoch.current === current && !(reject && op === 'staff')) setNotice((e as Error).message)
     } finally {
       active.current = false
       setBusy(false)

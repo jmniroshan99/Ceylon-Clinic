@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loginEmail } from './staffLogin'
 import { local, supa, rpc } from './api'
 import { Brand, Language, Form, Button } from './ui'
 import { t } from './i18n'
@@ -47,7 +48,7 @@ export function Auth({ login, slug }: { login: (name?: string) => Promise<void>;
       if (error) throw Error('Check the code and retry')
     } else {
       const { error } = await supa.auth.signInWithPassword({
-        email: String(x.email),
+        email: loginEmail(String(x.email)),
         password: String(x.password),
       })
       if (error) throw Error('Check your sign-in details')
@@ -104,12 +105,17 @@ export function Auth({ login, slug }: { login: (name?: string) => Promise<void>;
               : challenge
                 ? [['code', 'Authenticator code']]
                 : [
-                    ['email', 'Email', 'email'],
+                    ['email', 'Email or staff ID', 'text'],
                     ['password', 'Password', 'password'],
                   ]
           }
           save={auth}
         />
+        {!local && !challenge && (
+          <a className="link" href="/activate?staff">
+            {t('Temporary password')}
+          </a>
+        )}
         {challenge && (
           <Button variant="ghost" onClick={() => set(undefined)}>
             {t('Back')}

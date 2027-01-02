@@ -1,5 +1,6 @@
 // An isolated, configured Vite instance. No requests leave the machine.
 import { createServer } from 'vite'
+import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 process.env.VITE_SUPABASE_URL = 'https://activation-test.supabase.co'
@@ -12,7 +13,7 @@ await server.listen()
 const browser = await chromium.launch({ channel: 'chromium' })
 try {
   const p = await browser.newPage({ reducedMotion: 'reduce' })
-  p.setDefaultTimeout(12000)
+  p.setDefaultTimeout(20000)
   const origin = 'http://127.0.0.1:5197'
   let verified = 0,
     updates = 0,
@@ -34,12 +35,34 @@ try {
     token_type: 'bearer',
   }
   const operations = []
+  const login = 'cc-1f0a84b3125678cd'
+  const temp = '087923'
+  let mode = 'missing',
+    sends = 0
+  mkdirSync('.local/screens', { recursive: true })
   await p.route('**/*', (route) => {
     const url = new URL(route.request().url())
     if (url.origin === origin) return route.continue()
     if (url.origin !== process.env.VITE_SUPABASE_URL) return route.abort()
     const req = route.request()
+    if (url.pathname.endsWith('/functions/v1/staff')) {
+      if (req.method() === 'GET')
+        return mode === 'missing'
+          ? route.fulfill({ status: 404, json: { code: 'NOT_FOUND' } })
+          : route.fulfill({ json: { version: 2 } })
+      sends++
+      if (sends === 1) return route.fulfill({ status: 401, json: { error: 'Sign in again' } })
+      assert.equal(req.postDataJSON().x.method, 'temporary')
+      assert.equal(req.postDataJSON().x.email, undefined)
+      return route.fulfill({ json: { data: { delivery: 'temporary', login, password: temp } } })
+    }
     if (url.pathname.endsWith('/verify')) {
+      if (req.postDataJSON().token) {
+        const { type, email, token } = req.postDataJSON()
+        assert.deepEqual([type, email, token], ['invite', login + '@staff.invalid', temp])
+        verified++
+        return route.fulfill({ json: session })
+      }
       const { type, token_hash } = req.postDataJSON()
       assert.equal(token_hash, 'demo-' + type)
       verified++
@@ -57,6 +80,16 @@ try {
     if (url.pathname.endsWith('/clinic_rpc')) {
       const { op, x } = req.postDataJSON()
       operations.push(x.action || op)
+      if (op === 'overview')
+        return route.fulfill({ json: { data: { centres: [], trend: [], team: [] } } })
+      if (mode !== 'missing' || (op === 'staff' && x.action !== 'claim')) {
+        if (x.action === 'directory')
+          return route.fulfill({
+            json: { data: { rows: [], count: 0, pending: 0, suspended: 0, active: 0, total: 0 } },
+          })
+        if (x.action === 'add')
+          return route.fulfill({ json: { data: { delivery: 'invite', recipient: 'demo@example.invalid' } } })
+      }
       return route.fulfill({
         json: {
           data:
@@ -68,7 +101,9 @@ try {
                     id: name,
                     name,
                     slug: name.toLowerCase(),
-                    role: 'Cashier',
+                    role: 'Admin',
+                    mode: 'Combined',
+                    label: 'Test',
                   })),
                 }
               : {},
@@ -94,6 +129,58 @@ try {
   await p.getByRole('heading', { name: 'Select a centre' }).waitFor()
   assert.equal(grants, 1)
   assert.deepEqual(operations, ['claim', 'session'])
+  await p.getByRole('button', { name: /First/ }).click()
+  await p.getByRole('button', { name: 'Team', exact: true }).click()
+  const modal = p.getByRole('dialog')
+  const click = async (name) => p.getByRole('button', { name, exact: true }).first().click()
+  await click('Add staff')
+  await modal.locator('[name=label]').fill('Sample Cashier')
+  await modal.locator('[name=email]').fill('demo@example.invalid')
+  await modal.locator('[name=mobile]').fill('0771234567')
+  const layout = await modal.evaluate((el) =>
+    [
+      ...el.querySelectorAll('input[name=label],input[name=email],input[name=mobile],select[name=role]'),
+    ].every((input) => {
+      const parent = input.parentElement.getBoundingClientRect(),
+        field = input.getBoundingClientRect()
+      return Math.abs(parent.width - field.width) < 2 && field.y > parent.y + 12
+    }),
+  )
+  assert.ok(layout)
+  await p.screenshot({ path: '.local/screens/add-staff.png' })
+  await click('Create staff')
+  await modal.getByText(/Saved as pending/).waitFor()
+  assert.equal(sends, 0)
+  assert.equal(operations.filter((v) => v === 'add').length, 1)
+  await click('Done')
+  await click('Add staff')
+  await click('Temporary password')
+  await modal.locator('[name=label]').fill('Sample Cashier')
+  await modal.locator('[name=mobile]').fill('0771234567')
+  await click('Create staff')
+  await modal.getByText(/Install Staff.bat/).waitFor()
+  assert.equal(sends, 0)
+  mode = 'ready'
+  await p.setViewportSize({ width: 360, height: 800 })
+  await modal.locator('[name=label]').focus()
+  await p.screenshot({ path: '.local/screens/add-staff-mobile.png' })
+  assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await click('Create staff')
+  await modal.getByText('Staff login ready').waitFor()
+  assert.equal(sends, 2)
+  const wa = await modal.locator('a').getAttribute('href')
+  assert.ok(wa.startsWith('https://wa.me/94771234567?') && !wa.includes(temp) && !wa.includes('127.0.0.1'))
+  assert.equal(await modal.locator('input[type=password]').inputValue(), temp)
+  assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await click('Done')
+  await p.goto(origin + '/activate?staff=' + login.toUpperCase())
+  await p.locator('input[name=temporary]').fill(temp)
+  await p.locator('[name=password]').fill('Synthetic-example-123')
+  await p.locator('[name=confirm]').fill('Synthetic-example-123')
+  await p.locator('form button').click()
+  await p.waitForURL(origin + '/')
+  assert.equal(verified, 3)
+  assert.equal(updates, 3)
   await p.goto(origin + '/activate')
   await p.getByText(/Invalid or expired link/).waitFor()
   console.log(

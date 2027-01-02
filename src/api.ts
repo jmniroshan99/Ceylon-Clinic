@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { QueryClient, useQuery } from '@tanstack/react-query'
+import { staffService, staffSetup, expiredSession } from './staffLogin'
 import type { Input } from './types'
 declare const __LOCAL__: boolean
 declare const __BUILD__: string
@@ -26,6 +27,8 @@ export async function rpc<T>(
   if (op === 'session') x = { host: location.hostname, build: __BUILD__ }
   let value
   if (local) {
+    if (op === 'staff' && x.method === 'temporary')
+      throw new BusinessError('Temporary passwords are only available on the connected app.')
     const res = await fetch('/__pilot', {
       method: 'POST',
       signal,
@@ -41,10 +44,51 @@ export async function rpc<T>(
       return data
     }
     if (op === 'create' || (op === 'staff' && ['add', 'resend', 'recover'].includes(String(x.action)))) {
-      const { data, error } = await supa.functions.invoke('staff', { body: { op, b, x } })
-      if (error || !data) throw Error('Check your session and team setup.')
-      if (data.error) throw new BusinessError(data.error)
-      return data.data
+      const status = await staffService(url)
+      if (status === 'origin')
+        throw new BusinessError('This site is missing from ALLOWED_ORIGINS. Contact the platform owner.')
+      if (status === 'offline')
+        throw new BusinessError('Cannot reach the staff function. Check your connection and site origin.')
+      if (status !== 'ready' && x.method === 'temporary') throw new BusinessError(staffSetup)
+      if (status === 'missing') {
+        // A missing deployment is confirmed by a read, before any write.
+        // Never replay a submission after a timeout or an ambiguous failure.
+        if (op === 'staff' && x.action !== 'add')
+          throw new BusinessError('Email delivery needs Install Staff.bat. Contact the platform owner.')
+        const result = await supa.rpc('clinic_rpc', { op, b, x })
+        if (result.error || !result.data) throw Error('Session or connection unavailable')
+        if (result.data.error) throw new BusinessError(result.data.error)
+        const { recipient, delivery, ...saved } = result.data.data
+        return { ...saved, delivery: delivery === 'invite' ? 'pending-setup' : delivery } as T
+      }
+      const auth = supa.auth
+      const current = await auth.getSession()
+      if (!current.data.session) throw new BusinessError(expiredSession)
+      const send = (access: string) =>
+        supa!.functions.invoke('staff', {
+          headers: { Authorization: 'Bearer ' + access },
+          body: { op, b, x },
+        })
+      let response = await send(current.data.session.access_token)
+      // A 401 is emitted before the membership write.
+      if (response.error?.context?.status === 401) {
+        const refreshed = await auth.refreshSession()
+        if (!refreshed.data.session || refreshed.data.session.user.id !== current.data.session.user.id)
+          throw new BusinessError(expiredSession)
+        response = await send(refreshed.data.session.access_token)
+      }
+      if (response.error || !response.data) {
+        const code = response.error?.context?.status
+        throw new BusinessError(
+          code === 401
+            ? expiredSession
+            : code === 403
+              ? 'This site is missing from ALLOWED_ORIGINS. Contact the platform owner.'
+              : 'Unable to confirm staff setup. Refresh the directory before retrying.',
+        )
+      }
+      if (response.data.error) throw new BusinessError(response.data.error)
+      return response.data.data
     }
     const request = supa.rpc('clinic_rpc', { op, b, x })
     const { data, error } = await (signal ? request.abortSignal(signal) : request)

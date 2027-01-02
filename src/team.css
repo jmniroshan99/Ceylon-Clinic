@@ -169,3 +169,126 @@
 .people-row .tag {
   white-space: normal;
 }
+
+.people-editor label:not(.check),
+.people-editor legend {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1b3449;
+  gap: 7px;
+  min-width: 0;
+}
+.people-editor label:not(.check) :is(input, select) {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 15px;
+  font-weight: 400;
+}
+.people-editor .people-fields {
+  align-items: end;
+  margin-top: 0;
+}
+.people-editor details[open] > .people-fields {
+  margin: 14px 0;
+}
+.people-editor .list summary {
+  padding: 6px 0;
+}
+.staff-method {
+  display: grid;
+  gap: 7px;
+}
+.staff-method small {
+  line-height: 1.45;
+}
+.staff-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 12px;
+  background: #eff5f7;
+}
+.staff-options button {
+  border: 1px solid transparent;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px;
+  border-radius: 9px;
+  color: #50637a;
+}
+.staff-options button[aria-pressed='true'] {
+  background: white;
+  color: #00695f;
+  border-color: #c7e3dd;
+  box-shadow: 0 1px 4px #07474d12;
+}
+.staff-error {
+  border-radius: 8px;
+  background: #fff3ef;
+  padding: 12px;
+  font-size: 14px;
+}
+.staff-pass {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  background: #e6f7f4;
+  border: 1px solid #c7e3dd;
+  border-radius: 10px;
+  color: #00695f;
+}
+.staff-pass strong {
+  display: block;
+  font: 600 16px monospace;
+}
+.staff-ready .staff-wa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  padding: 12px;
+  border-radius: 9px;
+}
+.pass-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 7px;
+}
+.pass-actions input {
+  width: 100%;
+  min-width: 0;
+  font: 600 18px monospace;
+  letter-spacing: 1px;
+}
+@media (max-width: 520px) {
+  .people-editor label:not(.check) :is(input, select) {
+    font-size: 16px;
+  }
+  .people-editor > .row {
+    flex-wrap: wrap;
+  }
+  .staff-options button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+  .staff-options button svg {
+    flex-shrink: 0;
+  }
+  .people-editor .row button {
+    flex: 1 1 125px;
+  }
+}

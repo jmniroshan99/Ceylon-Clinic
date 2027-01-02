@@ -17,6 +17,8 @@ import { Button, Heading, Load, Modal, Tag, Find, Empty } from './ui'
 import { exportFile } from './exportFile'
 import { t } from './i18n'
 import type { Props, Run } from './types'
+import StaffHandoff from './StaffHandoff'
+import { loginLabel, staffPending, type Handoff } from './staffLogin'
 import './team.css'
 
 type Person = {
@@ -89,6 +91,17 @@ function Editor({
     [busy, wait] = useState(false),
     [photo, preview] = useState(profile.photo || '')
   const [selected, select] = useState<string[]>(branch ? [branch] : [])
+  const [method, choose] = useState('email')
+  const [handoff, ready] = useState<Handoff & { mobile: string; more: boolean }>()
+  const [pending, pendingSetup] = useState(false)
+  if (handoff) return <StaffHandoff data={handoff} close={handoff.more ? another : close} />
+  if (pending)
+    return (
+      <Modal title="Pending activation" close={close}>
+        <p role="status">{t(staffPending)}</p>
+        <Button onClick={close}>{t('Done')}</Button>
+      </Modal>
+    )
   const title = person ? 'Edit profile' : owner ? 'Add administrator' : 'Add staff'
   return (
     <Modal
@@ -107,10 +120,11 @@ function Editor({
           if (!selected.length) return show('Select a centre')
           wait(true)
           show('')
-          const saved = await run(
+          const saved = await run<Handoff>(
             'staff',
             {
               ...data,
+              method,
               action: person ? 'edit' : 'add',
               id: person?.id,
               role: owner ? 'Admin' : data.role,
@@ -122,11 +136,42 @@ function Editor({
           )
           wait(false)
           if (saved) {
+            if (['temporary', 'issue-failed'].includes(saved.delivery))
+              return ready({ ...saved, more, mobile: String(data.mobile || '') })
+            if (saved.delivery === 'pending-setup') return pendingSetup(true)
             if (more) another()
             else close()
           }
         }}
       >
+        {!person && (
+          <div className="staff-method">
+            <div className="staff-options" role="group" aria-label={t('Sign-in method')}>
+              {['email', 'temporary'].map((option) => (
+                <button
+                  type="button"
+                  key={option}
+                  disabled={busy}
+                  aria-pressed={option === method}
+                  onClick={() => {
+                    choose(option)
+                    show('')
+                  }}
+                >
+                  {option === 'email' ? <Mail size={17} /> : <ShieldCheck size={17} />}
+                  {t(option === 'email' ? 'Email invitation' : 'Temporary password')}
+                </button>
+              ))}
+            </div>
+            <small>
+              {t(
+                method === 'temporary'
+                  ? 'Create a new staff ID without email. Share the one-time password after saving.'
+                  : 'New users receive an email invitation. Verified users can sign in directly.',
+              )}
+            </small>
+          </div>
+        )}
         {owner && !person && (
           <fieldset className="stack">
             <legend>{t('Centres')}</legend>
@@ -155,20 +200,19 @@ function Editor({
           {t('Full name')}
           <input name="label" required maxLength={100} defaultValue={person?.label} autoComplete="off" />
         </label>
-        <label>
-          {t('Email')}
-          <input
-            name="email"
-            required
-            type="email"
-            maxLength={254}
-            autoComplete="off"
-            disabled={!!person}
-            defaultValue={person?.email}
-          />
-        </label>
-        {!person && (
-          <small>{t('New users receive an email invitation. Verified users can sign in directly.')}</small>
+        {method === 'email' && (
+          <label>
+            {t(person && loginLabel(person.email) !== person.email ? 'Staff ID' : 'Email')}
+            <input
+              name="email"
+              required
+              type={person ? 'text' : 'email'}
+              maxLength={254}
+              autoComplete="off"
+              disabled={!!person}
+              defaultValue={person && loginLabel(person.email)}
+            />
+          </label>
         )}
         <div className="people-fields">
           {!owner && (
@@ -238,7 +282,11 @@ function Editor({
             </div>
           )}
         </details>
-        {error && <p role="alert">{t(error)}</p>}
+        {error && (
+          <p role="alert" className="staff-error">
+            {t(error)}
+          </p>
+        )}
         <Button disabled={busy}>
           {t(busy ? 'Loading' : person ? 'Save' : owner ? 'Create administrator' : 'Create staff')}
         </Button>
@@ -382,7 +430,7 @@ function Profile({
         </strong>
         <p>{p.centre}</p>
         <small>
-          {p.email} {p.mobile}
+          {loginLabel(p.email)} {p.mobile}
         </small>
       </div>
       {mode === 'permissions' ? (
@@ -432,9 +480,13 @@ function Profile({
                     </Button>
                   )}
                   {(pending
-                    ? ['resend', 'remove']
+                    ? loginLabel(p.email) !== p.email
+                      ? ['remove']
+                      : ['resend', 'remove']
                     : active
-                      ? ['recover', 'suspend', 'remove']
+                      ? loginLabel(p.email) !== p.email
+                        ? ['suspend', 'remove']
+                        : ['recover', 'suspend', 'remove']
                       : p.status === 'Removed'
                         ? ['restore']
                         : ['restore', 'remove']
@@ -513,7 +565,7 @@ export default function Team({ role, branch, run }: Props) {
           rows.push([
             m.code,
             m.label,
-            m.email,
+            loginLabel(m.email),
             m.mobile || '',
             m.centre,
             t(m.role),
@@ -679,7 +731,7 @@ export default function Team({ role, branch, run }: Props) {
                         <small>{m.code}</small>
                       </div>
                       <div>
-                        {m.email}
+                        {loginLabel(m.email)}
                         <small>{m.mobile}</small>
                       </div>
                       <div>
