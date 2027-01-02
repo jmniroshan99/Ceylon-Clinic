@@ -1,0 +1,42 @@
+[
+  {
+    "url": "https://cdn.prod.website-files.com/666d0695ca3ba7fa496a5068/6b18da5353e0cf85cd4657e7_REGISTERED%20MEDICAL%20DEVICES%20LIST%20AS%20AT%2027.11.2026.pdf",
+    "sha256": "5d19befc1e73bce9244681b3a621bc73109a16b7771997a5df1ed1a42aff288d",
+    "id": "MD",
+    "page": "https://www.nmra.gov.lk/pages/medical-devices",
+    "publisher": "Sri Lanka NMRA",
+    "snapshot": "2026-11-27",
+    "retrieved": "2027-01-02",
+    "scope": "Selected register facts only. Confirm row, pack, classification, validity and recalls locally. No licence for reproducing source documents assumed."
+  },
+  {
+    "url": "https://cdn.prod.website-files.com/666d0695ca3ba7fa496a5068/6b1a60c367ea944b1b56e8a4_Registered%20Borderline%20Products%20List%20-11a%2010.25.2025.pdf",
+    "sha256": "f0448e621b243f662b0cd26596c02af514f06b4258cc8545b90f6bc92fb20b69",
+    "id": "BPA",
+    "page": "https://www.nmra.gov.lk/pages/borderline-products",
+    "publisher": "Sri Lanka NMRA",
+    "snapshot": null,
+    "retrieved": "2027-01-02",
+    "scope": "Selected register facts only. Confirm row, pack, classification, validity and recalls locally. No licence for reproducing source documents assumed. Filename dates differ from some rows. Verify against the authority."
+  },
+  {
+    "url": "https://cdn.prod.website-files.com/666d0695ca3ba7fa496a5068/6b1a60c367ea944b1b56e89f_Registered%20Borderline%20Products%20List%20-11b%2010.25.2025.pdf",
+    "sha256": "9f6e470f5701d7b62dfb632f967e3bbc203aee94ea382ac30b5efd3d6ea33906",
+    "id": "BPB",
+    "page": "https://www.nmra.gov.lk/pages/borderline-products",
+    "publisher": "Sri Lanka NMRA",
+    "snapshot": null,
+    "retrieved": "2027-01-02",
+    "scope": "Selected register facts only. Confirm row, pack, classification, validity and recalls locally. No licence for reproducing source documents assumed. Filename dates differ from some rows. Verify against the authority."
+  },
+  {
+    "url": "https://cdn.prod.website-files.com/666d0695ca3ba7fa496a5068/6af18733bd06c902a8b8dd3b_October%20Web%20Notice-Valid%20Registered%20Cosmetics.pdf",
+    "sha256": "5f4be689889baba02c6741fd24d5a3028786e24cb4959cd3eb9c25ce20acbcc3",
+    "id": "COS",
+    "page": "https://www.nmra.gov.lk/pages/cosmetics",
+    "publisher": "Sri Lanka NMRA",
+    "snapshot": null,
+    "retrieved": "2027-01-02",
+    "scope": "Selected register facts only. Confirm row, pack, classification, validity and recalls locally. No licence for reproducing source documents assumed."
+  }
+]

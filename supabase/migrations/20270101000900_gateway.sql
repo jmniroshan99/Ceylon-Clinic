@@ -16,13 +16,17 @@ begin
  end if;
  if r in ('Admin','Super Admin') or (op='session' and exists(select from member where uid=u and active and role='Admin')) then perform clinic.require(auth.jwt()->>'aal'='aal2','MFA required');end if;
  if op='session' then
+  if x->>'build' ~ '^[a-z0-9-]{6,48}$' then
+   update site s set seen=now(),version=x->>'build' where s.host=x->>'host' and s.enabled and exists(select from member a join branch d on d.id=a.branch where a.uid=u and a.branch=s.branch and a.active and d.active);
+  end if;
   outcome:=jsonb_build_object('owner',r is not null and r='Super Admin','uid',u,'branches',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'org',d.org,'name',d.name,'slug',d.slug,'role',e.role,'label',e.label,'mode',d.mode,'header',d.header,'tax',d.tax,'discount',d.discount,'warning',d.warning) order by d.name),'[]') from member e join branch d on e.branch=d.id where e.uid=u and e.active and d.active));
  elsif op='logout' then outcome:='{}';
  elsif op in ('audit','create','status','site','staff','appoint','settings') then
   outcome:=clinic.admin(op,b,x,r,u);
   if op='create' then b:=(outcome->>'id')::uuid; select org into o from branch where id=b; end if;
  elsif op='overview' and r in ('Admin','Super Admin') then outcome:=clinic.overview(b,x,r);
- elsif op in ('print','export') and b is not null and r is not null then outcome:='{}';
+ elsif op='export' and b is not null and r='Admin' then outcome:='{}';
+ elsif op='print' and b is not null and r in ('Doctor','Patient','Pharmacist','Cashier','Admin') then outcome:='{}';
  elsif b is not null and r is not null and r<>'Super Admin' then
   if op in ('care','register','link','schedule','book','visit','sign','release','approve','handover','profile','search') then
    perform clinic.require(m<>'Pharmacy' or op in ('care','approve','handover','profile'));

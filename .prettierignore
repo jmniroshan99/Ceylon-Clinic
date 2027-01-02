@@ -1,0 +1,7 @@
+src/database.generated.ts
+src/nmra.generated.json
+dist
+.local
+test-results
+supabase/.temp
+CEYLON_CLINIC_PROMPT.md

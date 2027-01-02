@@ -10,10 +10,15 @@ major_version = 17
 enabled = false
 [auth]
 enabled = true
-site_url = "http://localhost:5173"
+site_url = "http://127.0.0.1:5174"
+additional_redirect_urls = ["http://localhost:5173", "http://127.0.0.1:5173"]
 enable_signup = false
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
 [functions.phone]
+verify_jwt = false
+
+[functions.staff]
+# Caller JWT is validated using Auth and passed through to the database gateway.
 verify_jwt = false
