@@ -80,8 +80,7 @@ try {
     if (url.pathname.endsWith('/clinic_rpc')) {
       const { op, x } = req.postDataJSON()
       operations.push(x.action || op)
-      if (op === 'overview')
-        return route.fulfill({ json: { data: { centres: [], trend: [], team: [] } } })
+      if (op === 'overview') return route.fulfill({ json: { data: { centres: [], trend: [], team: [] } } })
       if (mode !== 'missing' || (op === 'staff' && x.action !== 'claim')) {
         if (x.action === 'directory')
           return route.fulfill({
@@ -162,6 +161,21 @@ try {
   assert.equal(sends, 0)
   mode = 'ready'
   await p.setViewportSize({ width: 360, height: 800 })
+  const checkMobile = async () => {
+    for (const lang of ['si', 'ta', 'en']) {
+      await p
+        .locator('select[aria-label="Language"]')
+        .first()
+        .evaluate((el, value) => {
+          el.value = value
+          el.dispatchEvent(new Event('change', { bubbles: true }))
+        }, lang)
+      await p.locator('html[lang="' + lang + '"]').waitFor()
+      assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth), lang)
+    }
+  }
+  await checkMobile()
+  await click('Temporary password')
   await modal.locator('[name=label]').focus()
   await p.screenshot({ path: '.local/screens/add-staff-mobile.png' })
   assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth))
@@ -171,6 +185,9 @@ try {
   const wa = await modal.locator('a').getAttribute('href')
   assert.ok(wa.startsWith('https://wa.me/94771234567?') && !wa.includes(temp) && !wa.includes('127.0.0.1'))
   assert.equal(await modal.locator('input[type=password]').inputValue(), temp)
+  assert.ok(!p.url().includes(temp))
+  assert.ok(await p.evaluate((code) => !JSON.stringify([localStorage, sessionStorage]).includes(code), temp))
+  await checkMobile()
   assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth))
   await click('Done')
   await p.goto(origin + '/activate?staff=' + login.toUpperCase())
