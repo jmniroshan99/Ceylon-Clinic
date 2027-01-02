@@ -34,6 +34,8 @@ Centre admins can open **Reports → Centre sales**, choose a date range and sel
 
 For [Receipts & Transactions](docs/RECEIPTS.md), run `npm run supabase:setup` and apply `.local/supabase/13-receipts.sql` after file 12, then `.local/supabase/14-cashier-history.sql` for cashier restrictions and centre approval. Existing branches keep their receipt numbers and history.
 
+**Audit & performance** — After file 17, run **18-audit-performance.sql** and check **18-verify-audit.sql**. Super Admins can compare centres and inspect individual timelines. Centre Admins can review their own operations and alerts. See [report definitions and setup](docs/AUDIT.md).
+
 **Team and administrators** — After file 15, apply **16-staff-management.sql** and **17-staff-usernames.sql** in order, run [Install Staff.bat](Install%20Staff.bat) on Windows and follow the [staff setup guide](docs/STAFF.md). Choose **Temporary password** for a suggested username, centre login email and WhatsApp draft, or configure email invitations. Centre Admins add staff through **Team**. Super Admins add administrators to one or more centres through **Administrators**. Existing verified accounts keep their passwords.
 
 After file 14, apply **15-performance.sql** from `.local/supabase` before publishing this frontend. It adds smaller report and cashier queries, paged medicine searches and **Super Admin → System Health**. Generated PDFs, Excel files and CSVs stay on the device. See [deployment, measurements and testing](docs/PERFORMANCE.md).

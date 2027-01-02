@@ -47,6 +47,7 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 
 15. Apply **16-staff-management.sql** after file 15. Confirm `staff_management_installed = true`.
 16. Apply **17-staff-usernames.sql** after file 16 and confirm `staff_usernames_installed = true`. Deploy the [staff function and configure invitations](STAFF.md) before connecting the new frontend.
+17. Apply **18-audit-performance.sql** after file 17. Confirm `audit_performance_installed = true`, then run **18-verify-audit.sql** in a separate query. Expect six true results. See [Audit & performance](AUDIT.md) for centre comparisons, alerts and reporting scope.
 
 ## 4. Connect the frontend
 
