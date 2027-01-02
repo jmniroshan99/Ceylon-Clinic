@@ -39,6 +39,8 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 10. For the billing defaults only, run **11-cashier-bill.sql** in a new query for the synthetic pilot. Generate it separately with `node scripts/cashier-bill.mjs`. Check that `installed` and `private_functions` are true. `products_updated` counts the existing product flags corrected across branches. Review [cashier billing](BILLING.md#cashier-guide) and refresh stock.
 11. For the full payment workflow, run `node scripts/cashier-payment.mjs`. Apply **12-cashier-payment.sql** after **10-admin-stock.sql**. It includes 11 when missing and is safe to retry. Check that `installed`, `private_functions` and `balanced_payments` are all true. Refresh the cashier screen.
 
+12. For [Receipts & Transactions](RECEIPTS.md), run `npm run supabase:setup` and apply only **13-receipts.sql** in a fresh SQL Editor query after 12. Look for `receipts_installed = true`. The installer is safe to repeat. Refresh the Receipts page.
+
 ## 4. Connect the frontend
 
 In the project's **Connect** dialog, copy its Project URL and **publishable** key. The latter starts with `sb_publishable_`. See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys). In the repository root, edit the ignored **.env.local** file with those two values. Replace both examples.

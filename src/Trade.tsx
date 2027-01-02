@@ -104,7 +104,8 @@ function Import({ receive }: { receive: (v: Input[]) => Promise<unknown> }) {
 }
 export default function Trade(props: Props) {
   if (props.role === 'Super Admin') return <Monitor run={props.run} />
-  if(props.page==='sales')return <Transactions {...props} key={props.branch.id} legacy={<BranchTrade {...props}/>}/>
+  if (props.page === 'sales')
+    return <Transactions {...props} key={props.branch.id} legacy={<BranchTrade {...props} />} />
   return <BranchTrade key={props.branch.id} {...props} />
 }
 function BranchTrade(props: Props) {

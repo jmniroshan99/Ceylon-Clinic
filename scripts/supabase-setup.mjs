@@ -40,7 +40,7 @@ export function installer() {
   ].join('\n\n')
 }
 
-export function receiptInstall(){
+export function receiptInstall() {
   const receipts = readFileSync('supabase/migrations/20270101001600_receipts.sql', 'utf8')
   return `-- Apply after 12-cashier-payment.sql
 begin;

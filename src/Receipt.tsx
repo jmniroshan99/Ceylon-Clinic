@@ -45,26 +45,36 @@ export function Receipt({
   copy,
   branch,
   run,
-  logo, action,
-}: { action?:string; sale: Sale; copy: boolean; logo?: string } & Pick<Props, 'branch' | 'run'>) {
+  logo,
+  action,
+}: { action?: string; sale: Sale; copy: boolean; logo?: string } & Pick<Props, 'branch' | 'run'>) {
   const [paper, size] = useState(() => {
     const last = localStorage.getItem('receipt-size')
     return last && sizes.includes(last) ? last : 'A4'
   })
   const [channel, setChannel] = useState<Channel>()
-  const [pdfState,setPdfState]=useState('')
-  const canPrint=!branch.denied?.includes('Print')
-  useLayoutEffect(()=>{
-    if(!action || !canPrint)return
-    const frame=requestAnimationFrame(()=>{
-      if(action==='history')document.getElementById('sale-history')?.scrollIntoView()
-      else document.querySelector<HTMLButtonElement>(action==='print'?'#print-receipt':action==='pdf'?'#direct-pdf':'[data-channel="'+action+'"]')?.click()
+  const [pdfState, setPdfState] = useState('')
+  const canPrint = !branch.denied?.includes('Print')
+  useLayoutEffect(() => {
+    if (!action || !canPrint) return
+    const frame = requestAnimationFrame(() => {
+      if (action === 'history') document.getElementById('sale-history')?.scrollIntoView()
+      else
+        document
+          .querySelector<HTMLButtonElement>(
+            action === 'print'
+              ? '#print-receipt'
+              : action === 'pdf'
+                ? '#direct-pdf'
+                : '[data-channel="' + action + '"]',
+          )
+          ?.click()
     })
-    return ()=>cancelAnimationFrame(frame)
-  },[action,canPrint])
+    return () => cancelAnimationFrame(frame)
+  }, [action, canPrint])
   const info = sale.receipt_info
-  const balance = sale.reversed?0:sale.balance ?? sale.credit ?? 0
-  const status = (sale as Sale & {status?:string}).status || paymentStatus({ ...sale, balance })
+  const balance = sale.reversed ? 0 : (sale.balance ?? sale.credit ?? 0)
+  const status = (sale as Sale & { status?: string }).status || paymentStatus({ ...sale, balance })
   const hasCash = sale.method === 'Cash' || sale.cash > 0 || sale.tendered > 0
   return (
     <>
@@ -84,45 +94,58 @@ export function Receipt({
             </button>
           ))}
         </div>
-        {canPrint&&<div className="receipt-actions">
-        {copy&&!channel&&<Button variant="outline" id="direct-pdf" disabled={pdfState==='Preparing PDF…'} onClick={async()=>{
-          if(!await run('print',{id:sale.id,mode:'PDF'}))return
-          setPdfState('Preparing PDF…')
-          try{
-            const {receiptPdf}=await import('./receiptPdf')
-            const node=document.getElementById('receipt')!
-            const pdf=await receiptPdf(node,sale.num,new AbortController().signal)
-            if(node.isConnected)download(pdf)
-            setPdfState('')
-          }catch{setPdfState('Use Print receipt and select Save as PDF.')}
-        }}>{t('Download PDF')}</Button>}
-          {(['WhatsApp', 'Gmail'] as const).map((kind) => (
+        {canPrint && (
+          <div className="receipt-actions">
+            {copy && !channel && (
+              <Button
+                variant="outline"
+                id="direct-pdf"
+                disabled={pdfState === 'Preparing PDF…'}
+                onClick={async () => {
+                  if (!(await run('print', { id: sale.id, mode: 'PDF' }))) return
+                  setPdfState('Preparing PDF…')
+                  try {
+                    const { receiptPdf } = await import('./receiptPdf')
+                    const node = document.getElementById('receipt')!
+                    const pdf = await receiptPdf(node, sale.num, new AbortController().signal)
+                    if (node.isConnected) download(pdf)
+                    setPdfState('')
+                  } catch {
+                    setPdfState('Use Print receipt and select Save as PDF.')
+                  }
+                }}
+              >
+                {t('Download PDF')}
+              </Button>
+            )}
+            {(['WhatsApp', 'Gmail'] as const).map((kind) => (
+              <Button
+                key={kind}
+                variant="outline"
+                data-channel={kind}
+                aria-expanded={channel === kind}
+                onClick={async () => {
+                  if (channel === kind) setChannel(undefined)
+                  else if (await run('print', { id: sale.id, mode: kind })) setChannel(kind)
+                }}
+              >
+                {kind === 'WhatsApp' ? <MessageCircle size={17} /> : <Mail size={17} />}
+                {kind}
+              </Button>
+            ))}
             <Button
-              key={kind}
-              variant="outline"
-              data-channel={kind}
-              aria-expanded={channel === kind}
+              id="print-receipt"
               onClick={async () => {
-                if (channel === kind) setChannel(undefined)
-                else if (await run('print', { id: sale.id, mode: kind })) setChannel(kind)
+                if (await run('print', { id: sale.id })) printBlock('receipt')
               }}
             >
-              {kind === 'WhatsApp' ? <MessageCircle size={17} /> : <Mail size={17} />}
-              {kind}
+              <Printer size={17} />
+              {t('Print receipt')}
             </Button>
-          ))}
-          <Button
-            id="print-receipt"
-            onClick={async () => {
-              if (await run('print', { id: sale.id })) printBlock('receipt')
-            }}
-          >
-            <Printer size={17} />
-            {t('Print receipt')}
-          </Button>
-        </div>}
+          </div>
+        )}
       </div>
-      {pdfState&&<small role="status">{t(pdfState)}</small>}
+      {pdfState && <small role="status">{t(pdfState)}</small>}
       {channel ? (
         <ReceiptShare
           key={channel + sale.id}
@@ -134,7 +157,7 @@ export function Receipt({
           close={() => setChannel(undefined)}
         />
       ) : (
-        !copy&&canPrint&&<small>{t('Select Save as PDF in the print dialog to download.')}</small>
+        !copy && canPrint && <small>{t('Select Save as PDF in the print dialog to download.')}</small>
       )}
       <article id="receipt" className="receipt" data-paper={paper}>
         <div className="receipt-heading">
@@ -235,7 +258,12 @@ export function Receipt({
           </div>
           <div className="receipt-payment">
             <div className="receipt-label">{t('Payment')} · LKR</div>
-            {copy&&<Amount label="Amount received" value={sale.cash+sale.other+(sale.reversed?0:(sale.credit||0)-balance)}/>}
+            {copy && (
+              <Amount
+                label="Amount received"
+                value={sale.cash + sale.other + (sale.reversed ? 0 : (sale.credit || 0) - balance)}
+              />
+            )}
             {!!sale.other && <Amount label={sale.method} value={sale.other} />}
             {hasCash && (
               <>

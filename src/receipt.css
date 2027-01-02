@@ -103,13 +103,13 @@
   font-weight: 570;
 }
 .share-fields .check {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  min-height:44px;
-  cursor:pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
 }
-.share-fields input:not([type=checkbox]) {
+.share-fields input:not([type='checkbox']) {
   margin-top: 5px;
   background: white;
   width: 100%;

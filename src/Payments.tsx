@@ -18,16 +18,36 @@ export const paymentStatus = (s: Sale) =>
           ? 'Pending'
           : 'Partially paid'
         : 'Paid'
-export function CashAction({ run, kind, sale, trigger,onClose }: { run: Run; kind: string; sale?: Sale; trigger?:boolean;onClose?:()=>void }) {
+export function CashAction({
+  run,
+  kind,
+  sale,
+  trigger,
+  onClose,
+}: {
+  run: Run
+  kind: string
+  sale?: Sale
+  trigger?: boolean
+  onClose?: () => void
+}) {
   const [open, show] = useState(!!trigger)
   const key = useRef(crypto.randomUUID())
   return (
     <>
-      {!trigger&&<Button variant="outline" onClick={() => show(true)}>
-        {t(kind)}
-      </Button>}
+      {!trigger && (
+        <Button variant="outline" onClick={() => show(true)}>
+          {t(kind)}
+        </Button>
+      )}
       {open && (
-        <Modal title={kind} close={() => {show(false);onClose?.()}}>
+        <Modal
+          title={kind}
+          close={() => {
+            show(false)
+            onClose?.()
+          }}
+        >
           {sale && (
             <strong>
               #{sale.num} · LKR {money(sale.balance || sale.total)}
@@ -43,7 +63,8 @@ export function CashAction({ run, kind, sale, trigger,onClose }: { run: Run; kin
             save={async (x) => {
               if (await run('cash_entry', { ...x, id: key.current, kind, sale: sale?.id })) {
                 key.current = crypto.randomUUID()
-                show(false);onClose?.()
+                show(false)
+                onClose?.()
               }
             }}
           />
@@ -183,7 +204,19 @@ export function TillSummary({ data, uid, run }: Ledger) {
     </details>
   )
 }
-export function Journal({ data, admin, run, uid, expanded, denied=[] }: Omit<Ledger,"data"> & {data:Pick<Stock,"journal"|"buyers"|"methods"|"staff"> & { sales?:Sale[] };admin: boolean;expanded?:boolean;denied?:string[] }) {
+export function Journal({
+  data,
+  admin,
+  run,
+  uid,
+  expanded,
+  denied = [],
+}: Omit<Ledger, 'data'> & {
+  data: Pick<Stock, 'journal' | 'buyers' | 'methods' | 'staff'> & { sales?: Sale[] }
+  admin: boolean
+  expanded?: boolean
+  denied?: string[]
+}) {
   const pending = data.journal.filter((j) => j.accepted === null)
   return (
     <>
@@ -197,7 +230,7 @@ export function Journal({ data, admin, run, uid, expanded, denied=[] }: Omit<Led
               <strong>
                 {c.label} · {t('Outstanding')} {money(c.debt)}
               </strong>
-              {!denied.includes('Edit')&&data.methods.includes('Customer credit') && (
+              {!denied.includes('Edit') && data.methods.includes('Customer credit') && (
                 <Form
                   fields={[['cap', 'Credit limit', 'number', c.cap]]}
                   save={(x) => run('credit_limit', { ...x, id: c.id })}
@@ -218,7 +251,9 @@ export function Journal({ data, admin, run, uid, expanded, denied=[] }: Omit<Led
               <strong>
                 {t(j.kind)} · {money(j.amount)}
               </strong>{' '}
-              {j.sale && '#' + ((j as typeof j & {num?:number}).num??data.sales?.find((s) => s.id === j.sale)?.num)}
+              {j.sale &&
+                '#' +
+                  ((j as typeof j & { num?: number }).num ?? data.sales?.find((s) => s.id === j.sale)?.num)}
               <small>
                 {date(j.at)} {time(j.at)} · {data.staff?.[j.actor]} · {j.reason}
               </small>
@@ -226,7 +261,8 @@ export function Journal({ data, admin, run, uid, expanded, denied=[] }: Omit<Led
             <Tag tone={j.accepted ? 'green' : 'amber'}>
               {t(j.accepted === null ? 'Pending' : j.accepted ? 'Approved' : 'Rejected')}
             </Tag>
-            {admin && !denied.includes('Approve') &&
+            {admin &&
+              !denied.includes('Approve') &&
               uid !== j.actor &&
               j.accepted === null &&
               [true, false].map((accept) => (
