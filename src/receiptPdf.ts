@@ -3,6 +3,11 @@ import { PDFDocument, PageSizes } from 'pdf-lib'
 
 // Render only the receipt. Keep the checkout UI and recipient fields outside the PDF.
 export async function receiptPdf(receipt: HTMLElement, number: number, signal: AbortSignal) {
+  return tablePdf(receipt,'receipt-'+number+'.pdf',signal)
+}
+
+// The off-screen copy keeps exported rows together and repeats the document header.
+export async function tablePdf(source:HTMLElement,filename:string,signal:AbortSignal){
   const pdf = await PDFDocument.create()
   const [width, height] = PageSizes.A4
   const margin = 42
@@ -11,7 +16,7 @@ export async function receiptPdf(receipt: HTMLElement, number: number, signal: A
   const host = document.createElement('div')
   host.inert = true
   host.style.cssText = 'position:fixed;left:-10000px;top:0;width:680px;pointer-events:none'
-  const sheet = receipt.cloneNode(true) as HTMLElement
+  const sheet = source.cloneNode(true) as HTMLElement
   sheet.removeAttribute('id')
   sheet.dataset.paper = 'A4'
   host.append(sheet)
@@ -60,7 +65,7 @@ export async function receiptPdf(receipt: HTMLElement, number: number, signal: A
       sheet.append(...footer)
     }
     await renderPage()
-    return new File([new Uint8Array(await pdf.save())], 'receipt-' + number + '.pdf', {
+    return new File([new Uint8Array(await pdf.save())], filename, {
       type: 'application/pdf',
     })
   } finally {
