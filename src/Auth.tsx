@@ -21,7 +21,7 @@ export const accounts: Record<string, string> = {
 export function Auth({ login, slug }: { login: (name?: string) => Promise<void>; slug: string }) {
   const [tokens, queue] = useState<number[]>([])
   const [challenge, set] = useState<{ id: string; qr?: string }>(),
-    [centre, info] = useState<{ name: string; address: string; hours: string; logo: string }>()
+    [centre, info] = useState<{ slug: string; name: string; address: string; hours: string; logo: string }>()
   useEffect(() => {
     rpc<typeof centre>('public', null, { slug, hostname: location.hostname })
       .then(info)
@@ -37,6 +37,7 @@ export function Auth({ login, slug }: { login: (name?: string) => Promise<void>;
     const timer = setInterval(refresh, 60000)
     return () => clearInterval(timer)
   }, [slug, centre])
+  const home = centre?.slug || slug
   async function auth(x: Input) {
     if (local) return login(String(x.account))
     if (!supa) throw Error('Configure Supabase to sign in')
@@ -48,7 +49,7 @@ export function Auth({ login, slug }: { login: (name?: string) => Promise<void>;
       if (error) throw Error('Check the code and retry')
     } else {
       const { error } = await supa.auth.signInWithPassword({
-        email: loginEmail(String(x.email)),
+        email: loginEmail(String(x.email), home),
         password: String(x.password),
       })
       if (error) throw Error('Check your sign-in details')
@@ -105,14 +106,14 @@ export function Auth({ login, slug }: { login: (name?: string) => Promise<void>;
               : challenge
                 ? [['code', 'Authenticator code']]
                 : [
-                    ['email', 'Email or staff ID', 'text'],
+                    ['email', home ? 'Username, email or staff ID' : 'Email or staff ID', 'text'],
                     ['password', 'Password', 'password'],
                   ]
           }
           save={auth}
         />
         {!local && !challenge && (
-          <a className="link" href="/activate?staff">
+          <a className="link" href={'/activate?staff' + (home ? '&centre=' + encodeURIComponent(home) : '')}>
             {t('Temporary password')}
           </a>
         )}

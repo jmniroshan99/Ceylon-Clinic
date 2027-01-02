@@ -35,7 +35,7 @@ try {
     token_type: 'bearer',
   }
   const operations = []
-  const login = 'cc-1f0a84b3125678cd'
+  const login = 'sample.cashier@first.staff.invalid'
   const temp = '087923'
   let mode = 'missing',
     sends = 0
@@ -49,17 +49,18 @@ try {
       if (req.method() === 'GET')
         return mode === 'missing'
           ? route.fulfill({ status: 404, json: { code: 'NOT_FOUND' } })
-          : route.fulfill({ json: { version: 2 } })
+          : route.fulfill({ json: { version: 3 } })
       sends++
       if (sends === 1) return route.fulfill({ status: 401, json: { error: 'Sign in again' } })
       assert.equal(req.postDataJSON().x.method, 'temporary')
       assert.equal(req.postDataJSON().x.email, undefined)
+      assert.equal(req.postDataJSON().x.username, 'sample.cashier')
       return route.fulfill({ json: { data: { delivery: 'temporary', login, password: temp } } })
     }
     if (url.pathname.endsWith('/verify')) {
       if (req.postDataJSON().token) {
         const { type, email, token } = req.postDataJSON()
-        assert.deepEqual([type, email, token], ['invite', login + '@staff.invalid', temp])
+        assert.deepEqual([type, email, token], ['invite', login, temp])
         verified++
         return route.fulfill({ json: session })
       }
@@ -75,16 +76,20 @@ try {
     if (url.pathname.endsWith('/logout')) return route.fulfill({ status: 204 })
     if (url.pathname.endsWith('/token')) {
       grants++
+      if (req.postDataJSON().password && grants > 1) assert.equal(req.postDataJSON().email, login)
       return route.fulfill({ json: session })
     }
     if (url.pathname.endsWith('/clinic_rpc')) {
       const { op, x } = req.postDataJSON()
       operations.push(x.action || op)
+      if (op === 'audit') return route.fulfill({ json: { data: [] } })
       if (op === 'overview') return route.fulfill({ json: { data: { centres: [], trend: [], team: [] } } })
       if (mode !== 'missing' || (op === 'staff' && x.action !== 'claim')) {
         if (x.action === 'directory')
           return route.fulfill({
-            json: { data: { rows: [], count: 0, pending: 0, suspended: 0, active: 0, total: 0 } },
+            json: {
+              data: { usernames: true, rows: [], count: 0, pending: 0, suspended: 0, active: 0, total: 0 },
+            },
           })
         if (x.action === 'add')
           return route.fulfill({ json: { data: { delivery: 'invite', recipient: 'demo@example.invalid' } } })
@@ -133,6 +138,7 @@ try {
   const modal = p.getByRole('dialog')
   const click = async (name) => p.getByRole('button', { name, exact: true }).first().click()
   await click('Add staff')
+  await click('Email invitation')
   await modal.locator('[name=label]').fill('Sample Cashier')
   await modal.locator('[name=email]').fill('demo@example.invalid')
   await modal.locator('[name=mobile]').fill('0771234567')
@@ -153,8 +159,16 @@ try {
   assert.equal(operations.filter((v) => v === 'add').length, 1)
   await click('Done')
   await click('Add staff')
-  await click('Temporary password')
+  const username = modal.locator('[name=username]')
   await modal.locator('[name=label]').fill('Sample Cashier')
+  assert.equal(await username.inputValue(), 'sample.cashier')
+  await username.fill('MY.Cashier')
+  await modal.locator('[name=label]').fill('Sample Cashier 2')
+  await modal.getByText('my.cashier@first.staff.invalid').waitFor()
+  await modal.locator('[name=label]').fill('Sample Cashier')
+  await click('Use suggested username')
+  await modal.getByText(login).waitFor()
+  await p.screenshot({ path: '.local/screens/centre-username.png' })
   await modal.locator('[name=mobile]').fill('0771234567')
   await click('Create staff')
   await modal.getByText(/Install Staff.bat/).waitFor()
@@ -184,6 +198,7 @@ try {
   assert.equal(sends, 2)
   const wa = await modal.locator('a').getAttribute('href')
   assert.ok(wa.startsWith('https://wa.me/94771234567?') && !wa.includes(temp) && !wa.includes('127.0.0.1'))
+  assert.ok(decodeURIComponent(wa).includes(login))
   assert.equal(await modal.locator('input[type=password]').inputValue(), temp)
   assert.ok(!p.url().includes(temp))
   assert.ok(await p.evaluate((code) => !JSON.stringify([localStorage, sessionStorage]).includes(code), temp))
@@ -195,7 +210,11 @@ try {
   await p.locator('[name=password]').fill('Synthetic-example-123')
   await p.locator('[name=confirm]').fill('Synthetic-example-123')
   await p.locator('form button').click()
-  await p.waitForURL(origin + '/')
+  await p.waitForURL(origin + '/c/first')
+  await p.locator('[name=email]').fill('Sample.Cashier')
+  await p.locator('[name=password]').fill('Synthetic-example-123')
+  await p.locator('form button').click()
+  await p.getByRole('heading', { name: 'Centre overview' }).waitFor()
   assert.equal(verified, 3)
   assert.equal(updates, 3)
   await p.goto(origin + '/activate')

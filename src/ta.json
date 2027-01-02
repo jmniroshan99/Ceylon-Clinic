@@ -966,5 +966,18 @@
   "This local address only works on this computer. Share the deployed site separately.": "இந்த முகவரி இந்தக் கணினியில் மட்டுமே இயங்கும். வெளியிட்ட தள முகவரியைத் தனியே பகிரவும்.",
   "WhatsApp opens a draft with the staff ID. Copy and send the temporary password separately.": "WhatsApp இல் பணியாளர் ஐடியுடன் வரைவு திறக்கும். தற்காலிகக் கடவுச்சொல்லை நகலெடுத்துத் தனியே அனுப்பவும்.",
   "Ceylon Clinic temporary password": "Ceylon Clinic தற்காலிகக் கடவுச்சொல்",
-  "Share temporary password": "தற்காலிகக் கடவுச்சொல்லைப் பகிரவும்"
+  "Share temporary password": "தற்காலிகக் கடவுச்சொல்லைப் பகிரவும்",
+  "Username": "பயனர்பெயர்",
+  "Login email": "உள்நுழைவு மின்னஞ்சல்",
+  "Username, email or staff ID": "பயனர்பெயர், மின்னஞ்சல் அல்லது பணியாளர் ஐடி",
+  "Login email or staff ID": "உள்நுழைவு மின்னஞ்சல் அல்லது பணியாளர் ஐடி",
+  "Check the login and temporary password.": "உள்நுழைவு விவரங்களையும் தற்காலிகக் கடவுச்சொல்லையும் சரிபார்க்கவும்.",
+  "Your centre generates the login email. It has no inbox.": "உங்கள் மையம் உள்நுழைவு மின்னஞ்சலை உருவாக்கும். அதில் அஞ்சல் பெற முடியாது.",
+  "Use English letters, numbers, dots, hyphens or underscores.": "ஆங்கில எழுத்துகள், எண்கள், புள்ளி, சிறுகோடு அல்லது அடிக்கோடு பயன்படுத்தவும்.",
+  "Use suggested username": "பரிந்துரைத்த பயனர்பெயரைப் பயன்படுத்து",
+  "Username already used at this centre. Choose another.": "இந்த மையத்தில் இப்பெயர் ஏற்கெனவே பயன்பாட்டில் உள்ளது. வேறு பெயரைத் தேர்ந்தெடுக்கவும்.",
+  "Check the username.": "பயனர்பெயரைச் சரிபார்க்கவும்.",
+  "Check the centre URL slug.": "மையத்தின் URL குறியீட்டைச் சரிபார்க்கவும்.",
+  "Ask the owner to apply 17-staff-usernames.sql first.": "முதலில் 17-staff-usernames.sql ஐ இயக்க உரிமையாளரிடம் கேட்கவும்.",
+  "WhatsApp opens a draft with the login details. Send the temporary password separately.": "WhatsApp இல் உள்நுழைவு விவரங்களுடன் வரைவு திறக்கும். தற்காலிகக் கடவுச்சொல்லைத் தனியே அனுப்பவும்."
 }

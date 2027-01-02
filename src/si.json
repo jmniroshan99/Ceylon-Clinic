@@ -966,5 +966,18 @@
   "This local address only works on this computer. Share the deployed site separately.": "මෙම ලිපිනය වැඩ කරන්නේ මෙම පරිගණකයේ පමණි. පළ කළ අඩවියේ ලිපිනය වෙනම යවන්න.",
   "WhatsApp opens a draft with the staff ID. Copy and send the temporary password separately.": "WhatsApp හි සේවක හැඳුනුම සහිත කෙටුම්පතක් විවෘත වේ. තාවකාලික මුරපදය පිටපත් කර වෙනම යවන්න.",
   "Ceylon Clinic temporary password": "Ceylon Clinic තාවකාලික මුරපදය",
-  "Share temporary password": "තාවකාලික මුරපදය බෙදාගන්න"
+  "Share temporary password": "තාවකාලික මුරපදය බෙදාගන්න",
+  "Username": "පරිශීලක නාමය",
+  "Login email": "පිවිසුම් ඊමේල් ලිපිනය",
+  "Username, email or staff ID": "පරිශීලක නාමය, ඊමේල් හෝ සේවක හැඳුනුම",
+  "Login email or staff ID": "පිවිසුම් ඊමේල් හෝ සේවක හැඳුනුම",
+  "Check the login and temporary password.": "පිවිසුම් විස්තර සහ තාවකාලික මුරපදය පරීක්ෂා කරන්න.",
+  "Your centre generates the login email. It has no inbox.": "මධ්‍යස්ථානය පිවිසුම් ඊමේල් ලිපිනය සාදයි. එයට ලිපි ලැබෙන්නේ නැත.",
+  "Use English letters, numbers, dots, hyphens or underscores.": "ඉංග්‍රීසි අකුරු, ඉලක්කම්, තිත්, කෙටි ඉරි හෝ යටි ඉරි භාවිත කරන්න.",
+  "Use suggested username": "යෝජිත පරිශීලක නාමය භාවිත කරන්න",
+  "Username already used at this centre. Choose another.": "මෙම මධ්‍යස්ථානයේ එම නම භාවිත කර ඇත. වෙනත් නමක් තෝරන්න.",
+  "Check the username.": "පරිශීලක නාමය පරීක්ෂා කරන්න.",
+  "Check the centre URL slug.": "මධ්‍යස්ථානයේ URL නාමය පරීක්ෂා කරන්න.",
+  "Ask the owner to apply 17-staff-usernames.sql first.": "පළමුව 17-staff-usernames.sql ධාවනය කරන ලෙස හිමිකරුට දන්වන්න.",
+  "WhatsApp opens a draft with the login details. Send the temporary password separately.": "WhatsApp හි පිවිසුම් විස්තර සහිත කෙටුම්පතක් විවෘත වේ. තාවකාලික මුරපදය වෙනම යවන්න."
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CheckCircle2, Copy, Eye, EyeOff, MessageCircle, Share2 } from 'lucide-react'
 import { Button, Modal } from './ui'
-import { whatsAppDraft, type Handoff } from './staffLogin'
+import { staffAddress, whatsAppDraft, type Handoff } from './staffLogin'
 import { t } from './i18n'
 
 export default function StaffHandoff({
@@ -13,7 +13,8 @@ export default function StaffHandoff({
 }) {
   const [visible, reveal] = useState(false),
     [note, setNote] = useState('')
-  const id = data.login.toUpperCase()
+  const named = staffAddress.exec(data.login)
+  const id = named ? data.login : data.login.toUpperCase()
   const draft = whatsAppDraft(data.mobile, id, location.origin)
   const localSite = location.protocol !== 'https:'
   async function copy() {
@@ -31,7 +32,13 @@ export default function StaffHandoff({
         <div className="staff-pass">
           <CheckCircle2 size={22} />
           <div>
-            <small>{t('Staff ID')}</small>
+            {named && (
+              <>
+                <small>{t('Username')}</small>
+                <strong>{named[1]}</strong>
+              </>
+            )}
+            <small>{t(named ? 'Login email' : 'Staff ID')}</small>
             <strong>{id}</strong>
           </div>
         </div>
@@ -73,9 +80,7 @@ export default function StaffHandoff({
               {data.mobile ? ' · ' + data.mobile : ''}
             </a>
             <small>
-              {t(
-                'WhatsApp opens a draft with the staff ID. Copy and send the temporary password separately.',
-              )}
+              {t('WhatsApp opens a draft with the login details. Send the temporary password separately.')}
             </small>
             {typeof navigator.share === 'function' && (
               <Button

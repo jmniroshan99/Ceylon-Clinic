@@ -12,13 +12,21 @@ import {
   Ellipsis,
   ChevronLeft,
 } from 'lucide-react'
-import { date, time, useData, useDebounced, rpc } from './api'
+import { local, date, time, useData, useDebounced, rpc } from './api'
 import { Button, Heading, Load, Modal, Tag, Find, Empty } from './ui'
 import { exportFile } from './exportFile'
 import { t } from './i18n'
 import type { Props, Run } from './types'
 import StaffHandoff from './StaffHandoff'
-import { loginLabel, staffPending, type Handoff } from './staffLogin'
+import {
+  loginEmail,
+  internalLogin,
+  validUsername,
+  suggestUsername,
+  loginLabel,
+  staffPending,
+  type Handoff,
+} from './staffLogin'
 import './team.css'
 
 type Person = {
@@ -39,8 +47,9 @@ type Person = {
   creator: string | null
   expires: string | null
 }
-type Centre = { id: string; name: string; active: boolean; vacant: boolean }
+type Centre = { slug: string; id: string; name: string; active: boolean; vacant: boolean }
 type Directory = {
+  usernames?: boolean
   rows: Person[]
   count: number
   total: number
@@ -73,6 +82,8 @@ function Editor({
   owner,
   centres,
   branch,
+  slug = '',
+  usernames,
   close,
   person,
   profile = {},
@@ -82,6 +93,8 @@ function Editor({
   owner: boolean
   centres: Centre[]
   branch: string
+  slug?: string
+  usernames?: boolean
   close: () => void
   person?: Person
   profile?: Record<string, string>
@@ -91,7 +104,11 @@ function Editor({
     [busy, wait] = useState(false),
     [photo, preview] = useState(profile.photo || '')
   const [selected, select] = useState<string[]>(branch ? [branch] : [])
-  const [method, choose] = useState('email')
+  const [method, choose] = useState(!local && usernames && !person ? 'temporary' : 'email')
+  const [label, rename] = useState(person?.label || '')
+  const [custom, change] = useState<string>()
+  const username = custom ?? suggestUsername(label)
+  const home = owner ? centres.find((c) => c.id === selected[0])?.slug : slug
   const [handoff, ready] = useState<Handoff & { mobile: string; more: boolean }>()
   const [pending, pendingSetup] = useState(false)
   if (handoff) return <StaffHandoff data={handoff} close={handoff.more ? another : close} />
@@ -118,6 +135,10 @@ function Editor({
           const more = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'more'
           const data = Object.fromEntries(new FormData(e.currentTarget))
           if (!selected.length) return show('Select a centre')
+          if (method === 'temporary') {
+            if (!usernames && !local) return show('Ask the owner to apply 17-staff-usernames.sql first.')
+            if (!validUsername(username)) return show('Check the username.')
+          }
           wait(true)
           show('')
           const saved = await run<Handoff>(
@@ -166,7 +187,7 @@ function Editor({
             <small>
               {t(
                 method === 'temporary'
-                  ? 'Create a new staff ID without email. Share the one-time password after saving.'
+                  ? 'Your centre generates the login email. It has no inbox.'
                   : 'New users receive an email invitation. Verified users can sign in directly.',
               )}
             </small>
@@ -196,13 +217,62 @@ function Editor({
             {person.centre} · {person.code}
           </p>
         )}
-        <label>
-          {t('Full name')}
-          <input name="label" required maxLength={100} defaultValue={person?.label} autoComplete="off" />
-        </label>
+        <div className={method === 'temporary' ? 'staff-names' : undefined}>
+          <label>
+            {t('Full name')}
+            <input
+              name="label"
+              required
+              maxLength={100}
+              value={label}
+              onChange={(e) => rename(e.target.value)}
+              autoComplete="off"
+            />
+          </label>
+          {method === 'temporary' && (
+            <label>
+              {t('Username')}
+              <input
+                name="username"
+                autoComplete="off"
+                required
+                maxLength={32}
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(e) => change(e.target.value.toLowerCase())}
+                aria-describedby="username-help"
+              />
+            </label>
+          )}
+          {method === 'temporary' && (
+            <div className="staff-username">
+              <small id="username-help">
+                {t('Use English letters, numbers, dots, hyphens or underscores.')}
+              </small>
+              {custom !== undefined && (
+                <button type="button" className="link" onClick={() => change(undefined)}>
+                  {t('Use suggested username')}
+                </button>
+              )}
+              {home && validUsername(username) && (
+                <div className="staff-address" aria-live="polite">
+                  <small>{t('Login email')}</small>
+                  <strong>{loginEmail(username, home)}</strong>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         {method === 'email' && (
           <label>
-            {t(person && loginLabel(person.email) !== person.email ? 'Staff ID' : 'Email')}
+            {t(
+              person && internalLogin(person.email)
+                ? person.email.endsWith('@staff.invalid')
+                  ? 'Staff ID'
+                  : 'Login email'
+                : 'Email',
+            )}
             <input
               name="email"
               required
@@ -480,11 +550,11 @@ function Profile({
                     </Button>
                   )}
                   {(pending
-                    ? loginLabel(p.email) !== p.email
+                    ? internalLogin(p.email)
                       ? ['remove']
                       : ['resend', 'remove']
                     : active
-                      ? loginLabel(p.email) !== p.email
+                      ? internalLogin(p.email)
                         ? ['suspend', 'remove']
                         : ['recover', 'suspend', 'remove']
                       : p.status === 'Removed'
@@ -809,6 +879,8 @@ export default function Team({ role, branch, run }: Props) {
           key={create}
           owner={owner}
           branch={centre}
+          slug={branch.slug}
+          usernames={query.data?.usernames}
           centres={query.data?.centres || []}
           run={run}
           close={() => {

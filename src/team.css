@@ -305,3 +305,46 @@
     flex: 1 1 125px;
   }
 }
+
+.staff-names {
+  display: grid;
+  gap: 7px 14px;
+}
+@media (min-width: 561px) {
+  .staff-names {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+.staff-username {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.staff-username .link {
+  justify-self: start;
+  font-size: 13px;
+}
+.staff-address {
+  background: #eff8f6;
+  padding: 9px 13px 11px;
+  margin-top: 4px;
+  border-left: 3px solid #008577;
+  border-radius: 6px;
+  color: #075e53;
+  font-size: 14px;
+}
+.staff-address,
+.staff-pass > div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.staff-address small,
+.staff-pass small {
+  display: block;
+  margin-bottom: 3px;
+}
+.staff-pass strong + small {
+  margin-top: 10px;
+}

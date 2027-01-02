@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Brand, Button, Language } from './ui'
 import { t } from './i18n'
-import { loginEmail, loginPattern } from './staffLogin'
+import { loginEmail, loginPattern, staffAddress } from './staffLogin'
 import { supa } from './api'
 
 export default function Activation() {
@@ -10,6 +10,8 @@ export default function Activation() {
     const staff = new URLSearchParams(window.location.search).get('staff')
     if (staff !== null) {
       params.set('staff', staff)
+      const centre = new URLSearchParams(window.location.search).get('centre')
+      if (centre && /^[a-z0-9-]{2,60}$/.test(centre)) params.set('centre', centre)
       params.set('type', 'invite')
     }
     window.history.replaceState(null, '', '/activate')
@@ -51,18 +53,20 @@ export default function Activation() {
             if (password !== f.get('confirm')) return show('Passwords must match')
             wait(true)
             show('')
+            const staffId = String(f.get('login')).trim()
+            const email = loginEmail(staffId, link.get('centre') || '')
+            const named = staffAddress.exec(email)
             try {
               if (!verified.current) {
-                const staffId = String(f.get('login')).trim()
-                if (temporary && !loginPattern.test(staffId))
-                  return show('Check the staff ID and temporary password.')
+                if (temporary && !loginPattern.test(staffId) && !named)
+                  return show('Check the login and temporary password.')
                 const result = await supa.auth.verifyOtp(
                   temporary
-                    ? { email: loginEmail(staffId), token: String(f.get('temporary')).trim(), type: 'invite' }
+                    ? { email, token: String(f.get('temporary')).trim(), type: 'invite' }
                     : { token_hash: token_hash!, type },
                 )
                 if (result.error || !result.data.session)
-                  return show(temporary ? 'Check the staff ID and temporary password.' : expired)
+                  return show(temporary ? 'Check the login and temporary password.' : expired)
                 verified.current = true
               }
               const factors = await supa.auth.mfa.listFactors()
@@ -82,7 +86,7 @@ export default function Activation() {
               const { error } = await supa.auth.updateUser({ password })
               if (error) return show('Choose a stronger password and retry')
               await supa.auth.signOut({ scope: 'local' })
-              window.location.replace('/')
+              window.location.replace(temporary && named ? '/c/' + named[2] : '/')
             } catch {
               show('Check connection and retry')
             } finally {
@@ -93,7 +97,7 @@ export default function Activation() {
           {temporary && (
             <>
               <label>
-                {t('Staff ID')}
+                {t(link.get('centre') ? 'Username, email or staff ID' : 'Login email or staff ID')}
                 <input
                   name="login"
                   defaultValue={link.get('staff') || ''}

@@ -318,7 +318,9 @@ function App() {
         const delivery = (result as { delivery?: string })?.delivery
         setNotice(
           delivery === 'pending-setup'
-            ? staffPending
+            ? op === 'staff'
+              ? ''
+              : staffPending
             : delivery === 'temporary' || delivery === 'issue-failed'
               ? ''
               : delivery === 'retry'
