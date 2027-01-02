@@ -18,3 +18,7 @@ enroll_enabled = true
 verify_enabled = true
 [functions.phone]
 verify_jwt = false
+
+[functions.staff]
+# Caller JWT is validated using Auth and passed through to the database gateway.
+verify_jwt = false
