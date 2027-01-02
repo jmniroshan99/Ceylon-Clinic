@@ -86,6 +86,28 @@ try {
   })
   assert.equal(created.data?.delivery, 'invite', JSON.stringify(created))
   assert.equal((await ok('owner', created.data.id, directory)).pending, 1)
+  const signup = { action: 'add', method: 'temporary', username: ' JM.Cash ', label: 'JM', role: 'Cashier' }
+  const sites = (await ok('owner', null, directory)).centres
+  assert.equal(sites.find((c) => c.id === b).slug, 'lotus')
+  await deny('admin', b, { ...signup, username: 'bad..name' })
+  await deny('admin', b, { ...signup, email: 'other@example.invalid' })
+  await deny('admin', b, { ...add, email: 'jm.cash@lake.staff.invalid' })
+  await deny('cashier', b, signup)
+  await deny('admin', b, signup, 'aal1')
+  await deny('admin', b, { ...signup, centres: [lake] })
+  const attempts = await Promise.all([ask('admin', b, signup), ask('admin', b, signup)])
+  const successful = attempts.filter((item) => !item.error)
+  assert.equal(successful.length, 1, JSON.stringify(attempts))
+  assert.equal(successful[0].data.recipient, 'jm.cash@lotus.staff.invalid')
+  assert.equal((await ok('admin', lake, signup)).recipient, 'jm.cash@lake.staff.invalid')
+  await ok('admin', b, { action: 'remove', id: successful[0].data.id })
+  await deny('admin', b, signup)
+  await db.query("insert into auth.users(id,email) values(gen_random_uuid(),'taken@lotus.staff.invalid')")
+  await deny('admin', b, { ...signup, username: 'taken' })
+  const multi = await ok('owner', null, { ...signup, username: 'lead', role: 'Admin', centres: [lake, b] })
+  assert.equal(multi.recipient, 'lead@lake.staff.invalid')
+  for (const site of [b, lake])
+    assert.equal((await ok('owner', site, { ...directory, q: multi.recipient })).count, 1)
   assert.deepEqual(await sales(), before)
   console.log(
     '100 staff, pagination, MFA, directory scope, invitations, role boundaries, last admin and historical totals passed',

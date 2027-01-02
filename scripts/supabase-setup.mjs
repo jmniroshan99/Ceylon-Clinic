@@ -23,6 +23,7 @@ export function installer() {
           '20270101001700_cashier_history.sql',
           '20270101001800_performance.sql',
           '20270101001900_staff_management.sql',
+          '20270101002000_staff_usernames.sql',
         ].includes(n),
     )
     .sort()
@@ -118,6 +119,10 @@ select to_regprocedure('clinic.claim_staff(uuid)') is not null as staff_manageme
 `
 }
 
+export function usernameInstall() {
+  return readFileSync('supabase/migrations/20270101002000_staff_usernames.sql', 'utf8')
+}
+
 export function prepare() {
   const path = resolve('.local/supabase')
   mkdirSync(path, { recursive: true })
@@ -132,6 +137,7 @@ export function prepare() {
   writeFileSync(path + '/14-cashier-history.sql', cashierHistoryInstall())
   writeFileSync(path + '/15-performance.sql', performanceInstall())
   writeFileSync(path + '/16-staff-management.sql', staffInstall())
+  writeFileSync(path + '/17-staff-usernames.sql', usernameInstall())
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }
