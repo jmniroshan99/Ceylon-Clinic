@@ -21,7 +21,7 @@
     "db:start": "node scripts/database.mjs start",
     "db:reset": "node scripts/database.mjs reset",
     "db:stop": "node scripts/database.mjs stop",
-    "test:db": "node scripts/access.mjs && node scripts/acceptance.mjs && node scripts/phone.mjs && node scripts/operations.mjs && node scripts/restore.mjs && node scripts/test-supabase.mjs && node scripts/test-inventory.mjs && node scripts/test-billing.mjs",
+    "test:db": "node scripts/access.mjs && node scripts/acceptance.mjs && node scripts/phone.mjs && node scripts/operations.mjs && node scripts/restore.mjs && node scripts/test-supabase.mjs && node scripts/test-inventory.mjs && node scripts/test-billing.mjs && node scripts/test-staff.mjs",
     "test:e2e": "playwright test",
     "pilot": "npm run db:start && vite --mode localpilot"
   },
