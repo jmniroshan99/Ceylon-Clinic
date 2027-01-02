@@ -695,37 +695,6 @@ export default function Platform({ branch, role, page, run, go }: Props) {
               </section>
             </>
           )
-        if (page === 'team')
-          return (
-            <>
-              <Heading title="Team" sub={branch.name} />
-              <section className="panel stack">
-                <p>
-                  {t(
-                    'To give staff access to this branch, enter their verified sign-in email and name, select a role and leave Active checked.',
-                  )}
-                </p>
-                <Form
-                  fields={[
-                    ['email', 'Verified account email', 'email'],
-                    ['label', 'Name'],
-                    ['role', 'Role', ['Cashier', 'Pharmacist', 'Doctor', 'Receptionist']],
-                    ['active', 'Active', 'checkbox', true, true],
-                  ]}
-                  save={(x) => run('staff', x)}
-                  submit="Update staff"
-                />
-                {data.team.map((m) => (
-                  <div key={m.uid} className="event">
-                    <Users size={18} />
-                    <strong>{m.label}</strong>
-                    {t(m.role)} <Tag>{t(m.active ? 'Active' : 'Suspended')}</Tag>
-                  </div>
-                ))}
-              </section>
-              {branch.billing && <BillingSettings branch={branch.id} run={run} team />}
-            </>
-          )
         if (page === 'sites')
           return (
             <>
@@ -897,14 +866,9 @@ export default function Platform({ branch, role, page, run, go }: Props) {
                       submit={focus.active ? 'Suspend centre' : 'Restore centre'}
                       save={(x) => run('status', { ...x, active: !focus.active }, focus.id)}
                     />
-                    <Form
-                      fields={[
-                        ['email', 'Verified account email', 'email'],
-                        ['label', 'Name'],
-                      ]}
-                      save={(x) => run('appoint', x, focus.id)}
-                      submit="Appoint administrator"
-                    />
+                    <Button onClick={() => go('administrators?centre=' + focus.id)}>
+                      {t('Administrators')}
+                    </Button>
                   </>
                 )}
                 <h2>

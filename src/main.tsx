@@ -40,6 +40,7 @@ import '@fontsource-variable/noto-sans-tamil'
 import './style.css'
 import { PageBoundary, Skeleton } from './PageBoundary'
 const Activation = lazy(() => import('./Activation'))
+const Team = lazy(() => import('./Team'))
 const Health = lazy(() => import('./Health'))
 const Platform = lazy(() => import('./Platform')),
   Trade = lazy(() => import('./Trade')),
@@ -52,6 +53,7 @@ const menu = {
   sites: ['Deployments', Globe],
   audit: ['Audit log', FileClock],
   team: ['Team', Users],
+  administrators: ['Administrators', Users],
   settings: ['Settings', Settings],
   reports: ['Reports', ChartNoAxesCombined],
   pos: ['Point of sale', ShoppingCart],
@@ -66,7 +68,7 @@ const menu = {
 } as const
 type Page = keyof typeof menu
 const navigation: Record<Role, Page[]> = {
-  'Super Admin': ['overview', 'centres', 'stock', 'sites', 'audit', 'health'],
+  'Super Admin': ['overview', 'centres', 'administrators', 'stock', 'sites', 'audit', 'health'],
   Admin: ['overview', 'team', 'stock', 'orders', 'sales', 'reports', 'audit', 'settings'],
   Pharmacist: ['dispense', 'stock', 'orders'],
   Cashier: ['pos', 'sales'],
@@ -366,15 +368,17 @@ function App() {
     )
   const props: Props = { branch, role, session, page, run, go }
   const Component =
-    page === 'health'
-      ? Health
-      : ['pos', 'stock', 'orders', 'sales'].includes(page)
-        ? Trade
-        : page === 'reports'
-          ? Reports
-          : ['patient', 'queue', 'patients', 'dispense', 'doctor'].includes(page)
-            ? Care
-            : Platform
+    page === 'team' || page === 'administrators'
+      ? Team
+      : page === 'health'
+        ? Health
+        : ['pos', 'stock', 'orders', 'sales'].includes(page)
+          ? Trade
+          : page === 'reports'
+            ? Reports
+            : ['patient', 'queue', 'patients', 'dispense', 'doctor'].includes(page)
+              ? Care
+              : Platform
   return (
     <div className="shell">
       {open && <button aria-label="Close menu" className="shade" onClick={() => drawer(false)} />}

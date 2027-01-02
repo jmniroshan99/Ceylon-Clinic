@@ -50,7 +50,7 @@ create function clinic.staff_directory(b uuid,x jsonb,owner_view boolean) return
    and (e.uid is null or m.role<>'Patient')
    and (not owner_view or coalesce(m.role,e.proposed_role)='Admin')
  ), matches as (
- select * from directory where (coalesce(x->>'filter','')='' or status=x->>'filter')
+ select * from directory where (coalesce(x->>'filter','')='' or status=x->>'filter' or (x->>'filter'='Recently added' and joined>=now()-interval '7 days'))
    and (coalesce(x->>'role','')='' or role=x->>'role')
    and (coalesce(x->>'q','')='' or strpos(lower(concat_ws(' ',label,email,mobile,code,centre)),lower(left(x->>'q',120)))>0)
  ), page as (
