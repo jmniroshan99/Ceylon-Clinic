@@ -24,6 +24,7 @@ export function installer() {
           '20270101001800_performance.sql',
           '20270101001900_staff_management.sql',
           '20270101002000_staff_usernames.sql',
+          '20270101002100_audit_performance.sql',
         ].includes(n),
     )
     .sort()
@@ -123,6 +124,10 @@ export function usernameInstall() {
   return readFileSync('supabase/migrations/20270101002000_staff_usernames.sql', 'utf8')
 }
 
+export function monitorInstall() {
+  return readFileSync('supabase/migrations/20270101002100_audit_performance.sql', 'utf8')
+}
+
 export function prepare() {
   const path = resolve('.local/supabase')
   mkdirSync(path, { recursive: true })
@@ -138,6 +143,7 @@ export function prepare() {
   writeFileSync(path + '/15-performance.sql', performanceInstall())
   writeFileSync(path + '/16-staff-management.sql', staffInstall())
   writeFileSync(path + '/17-staff-usernames.sql', usernameInstall())
+  writeFileSync(path + '/18-audit-performance.sql', monitorInstall())
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }

@@ -7,7 +7,15 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { config, reset } from './database.mjs'
-import { installer, receiptInstall, cashierHistoryInstall, performanceInstall, staffInstall, usernameInstall } from './supabase-setup.mjs'
+import {
+  installer,
+  receiptInstall,
+  cashierHistoryInstall,
+  performanceInstall,
+  staffInstall,
+  usernameInstall,
+  monitorInstall,
+} from './supabase-setup.mjs'
 import { medicineParts } from './medicines.mjs'
 import { installInventory, verifyInventory } from './inventory.mjs'
 import { checkProject, projectSettings } from './supabase-config.mjs'
@@ -127,6 +135,8 @@ try {
   await db.query(staffInstall())
   await db.query(usernameInstall())
   await db.query(usernameInstall())
+  await db.query(monitorInstall())
+  await db.query(monitorInstall())
   assert.equal(
     (
       await db.query(

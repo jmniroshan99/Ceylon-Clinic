@@ -85,6 +85,7 @@ export interface Tables {
     result: string | null
     reason: string | null
     fields: string[] | null
+    stock_delta: unknown | null
   }
   fill: {
     branch: string
@@ -182,6 +183,27 @@ export interface Tables {
     active: boolean
     denied: string[]
     take_payment: boolean
+  }
+  monitor_policy: {
+    branch: string
+    failures: number
+    decline: number
+    refunds: number
+    discount: number
+    hours: number
+    variance: number
+    adjustment: number
+  }
+  monitor_review: {
+    id: string
+    branch: string
+    kind: string
+    start_on: string
+    end_on: string
+    actor: string
+    at: string
+    decision: string
+    note: string
   }
   move: {
     branch: string | null
