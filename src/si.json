@@ -848,5 +848,21 @@
   "Generate report": "වාර්තාව සකසන්න",
   "Select Generate report to apply these dates.": "තෝරාගත් දින සඳහා වාර්තාව සකසන්න.",
   "Refunds are deducted on the date of approval.": "ආපසු ගෙවීම් අනුමත කළ දිනයේදී අඩු කෙරේ.",
-  "Report preview": "වාර්තා පෙරදසුන"
+  "Report preview": "වාර්තා පෙරදසුන",
+  "System Health": "පද්ධති තත්ත්වය",
+  "Database usage": "දත්ත සමුදා භාවිතය",
+  "Last checked": "අවසන් පරීක්ෂාව",
+  "Sales / Items": "විකුණුම් / අයිතම",
+  "Failed actions (24h)": "අසාර්ථක ක්‍රියා (පැය 24)",
+  "Table": "වගුව",
+  "Size": "ප්‍රමාණය",
+  "Estimated rows": "ඇස්තමේන්තුගත පේළි",
+  "Scans": "පරිලෝකන",
+  "Rows scanned": "පරීක්ෂා කළ පේළි",
+  "Row counts are estimates. High scan counts can help identify tables to review. Check query plans before adding indexes.": "පේළි ගණන ආසන්න අගයකි. වැඩි වාර ගණනක් පරීක්ෂා කළ වගු සමාලෝචනය කරන්න. දර්ශක එක් කිරීමට පෙර විමසුම් සැලසුම් බලන්න.",
+  "Apply 15-performance.sql": "15-performance.sql ක්‍රියාත්මක කරන්න",
+  "Last 30 days": "පසුගිය දින 30",
+  "Previous month": "පසුගිය මාසය",
+  "Print current page · Export all pages": "මෙම පිටුව මුද්‍රණය කරන්න · සියලු පිටු අපනයනය කරන්න",
+  "Unable to display this page.": "මෙම පිටුව පෙන්විය නොහැක."
 }

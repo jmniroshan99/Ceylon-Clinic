@@ -1,8 +1,8 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useMemo,useState, useEffect, type ReactNode } from 'react'
 import { ArrowUpDown, Download, Printer, Columns3 } from 'lucide-react'
 import { Button, Empty, Find, printBlock, Tag } from './ui'
 import { t } from './i18n'
-import { money } from './api'
+import { money,useDebounced } from './api'
 const financial = new Set([
   'Cost',
   'Price',
@@ -23,7 +23,8 @@ function display(key: string, v: Row[string]) {
 }
 import type { Run } from './types'
 import type { Row } from './stockMath'
-import Papa from 'papaparse'
+import {exportFile} from './exportFile'
+import {download as saveFile} from './ReceiptShare'
 import { flushSync } from 'react-dom'
 
 export function Grid({
@@ -50,22 +51,24 @@ export function Grid({
     [sort, order] = useState(''),
     [reverse, flip] = useState(false)
   const [hidden, hide] = useState<string[]>(() => JSON.parse(localStorage.getItem(key) || '[]'))
-  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => !k.startsWith('_'))
+  const cols = useMemo(()=>[...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => !k.startsWith('_')),[rows])
   const shown = cols.filter((c) => !hidden.includes(c))
-  const filtered = rows.filter((r) =>
-    Object.values(r).join(' ').toLowerCase().includes(q.trim().toLowerCase()),
-  )
+  const term=useDebounced(q).trim().toLowerCase()
+  const filtered=useMemo(()=>{
+  const list=term?rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(term)):[...rows]
   if (sort)
-    filtered.sort(
+    list.sort(
       (a, b) =>
         (reverse ? -1 : 1) *
         (typeof a[sort] === 'number' && typeof b[sort] === 'number'
           ? Number(a[sort]) - Number(b[sort])
           : String(a[sort] ?? '').localeCompare(String(b[sort] ?? ''), undefined, { numeric: true })),
     )
+  return list},[term,rows,sort,reverse])
   const current = Math.max(0, Math.min(page, Math.ceil(filtered.length / limit) - 1))
   const [printing, prepare] = useState(false)
   const print = async () => {
+    if (term!==q.trim().toLowerCase())return
     if (await run('print')) {
       flushSync(() => prepare(true))
       try {
@@ -90,21 +93,14 @@ export function Grid({
     window.addEventListener('keydown', hot)
     return () => window.removeEventListener('keydown', hot)
   })
+  const [preparing,setPreparing]=useState(false)
+  const [failed,setFailed]=useState(false)
   async function download(xlsx: boolean) {
+    if(preparing||term!==q.trim().toLowerCase())return
     if (!(await run('export'))) return
     const body = [shown.map(t), ...filtered.map((r) => shown.map((c) => r[c] ?? ''))]
-    if (xlsx) {
-      const { default: write } = await import('write-excel-file/browser')
-      await write(body.map((row) => row.map((value) => ({ value })))).toFile(title + '.xlsx')
-    } else {
-      const a = document.createElement('a')
-      a.download = title + '.csv'
-      a.href = URL.createObjectURL(
-        new Blob(['\ufeff' + Papa.unparse(body, { escapeFormulae: true })], { type: 'text/csv' }),
-      )
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    }
+    setPreparing(true);setFailed(false)
+    try{saveFile(await exportFile(body,title,xlsx))}catch{setFailed(true)}finally{setPreparing(false)}
   }
   function table(list: Row[], paper = false) {
     return (
@@ -167,7 +163,7 @@ export function Grid({
     )
   }
   return (
-    <div className="stack">
+    <div className="stack">{failed&&<p role="alert">{t("Export failed. Please retry.")}</p>}{preparing&&<small role="status">{t("Loading")}</small>}
       <div className="inventory-tools">
         <Find
           value={q}
@@ -200,10 +196,10 @@ export function Grid({
             ))}
           </div>
         </details>
-        <Button variant="outline" disabled={!filtered.length} onClick={() => download(false)}>
+        <Button variant="outline" disabled={preparing||!filtered.length} onClick={() => download(false)}>
           <Download size={15} /> CSV
         </Button>
-        <Button variant="outline" disabled={!filtered.length} onClick={() => download(true)}>
+        <Button variant="outline" disabled={preparing||!filtered.length} onClick={() => download(true)}>
           Excel
         </Button>
         <Button variant="outline" disabled={!filtered.length} onClick={print}>

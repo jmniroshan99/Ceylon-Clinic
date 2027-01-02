@@ -1,3 +1,4 @@
+import {createContext,useState,useEffect} from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import type { Input } from './types'
@@ -16,12 +17,12 @@ export const supa =
       })
     : null
 let token = ''
-export async function rpc<T>(op: string, b: string | null = null, x: Input = {}): Promise<T> {
+export async function rpc<T>(op: string, b: string | null = null, x: Input = {}, signal?:AbortSignal): Promise<T> {
   if (op === 'session') x = { host: location.hostname, build: __BUILD__ }
   let value
   if (local) {
     const res = await fetch('/__pilot', {
-      method: 'POST',
+      method: 'POST',signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ op, b, x, token }),
     })
@@ -33,7 +34,8 @@ export async function rpc<T>(op: string, b: string | null = null, x: Input = {})
       const { data } = await supa.rpc(op === 'public' ? 'centre_info' : 'waiting_room', x)
       return data
     }
-    const { data, error } = await supa.rpc('clinic_rpc', { op, b, x })
+    const request=supa.rpc('clinic_rpc',{op,b,x})
+    const {data,error}=await (signal?request.abortSignal(signal):request)
     if (error) throw Error('Session or connection unavailable')
     value = data
   }
@@ -44,7 +46,34 @@ export async function rpc<T>(op: string, b: string | null = null, x: Input = {})
   return value.data
 }
 export function useData<T>(op: string, b: string | null, x: Input = {}, enabled = true) {
-  return useQuery({ queryKey: [identity, scope, b, op, x], queryFn: () => rpc<T>(op, b, x), enabled })
+  const immutable=x.view==='register'
+ const cached=immutable?1800000:op==='report'?120000:op==='billing_policy'?300000:
+ op==='overview'||op==='platform_stock'?30000:op==='stock'&&!x.receipts?15000:0
+ return useQuery({queryKey:[identity,scope,b,op,x], enabled,
+ staleTime:cached,gcTime:cached?Math.max(60000,cached):0,
+ queryFn:({signal})=>rpc<T>(op,b,x,AbortSignal.any([signal,AbortSignal.timeout(30000)]))})
+}
+export const CatalogueBranch=createContext<string|null>(null)
+export function useDebounced(value:string,ms=230){
+ const [text,set]=useState(value)
+ useEffect(()=>{const timer=setTimeout(()=>set(value),ms); return ()=>clearTimeout(timer)},[value,ms])
+ return value?text:''
+}
+export function invalidateAfter(op:string,b:string|null) {
+ const access=['settings','permissions','staff','till_settings','status','plan','create','site','catalogue','appoint'].includes(op)
+ const drafts=['request_item','finish_request','hold_bill','cancel_bill','new_buyer','credit_limit','shift','close'].includes(op)
+ const visits=['profile','schedule','sign','release','book','visit','visit_details','register','link'].includes(op)
+ return client.invalidateQueries({predicate:({queryKey:[,,branch,key,args]})=>{
+  const input=args as Input
+  if(input?.view==='register')return false
+  if(branch && b && branch!==b && op!=='transfer')return false
+  if(key==='audit'||key==='overview')return true
+  if(access)return true
+  if(drafts)return key==='stock' && input?.view!=='metrics'
+  if(visits)return ['care','report','stock'].includes(String(key))
+  if(key==='care')return ['checkout','approve','handover','reverse','decide_cash','receive','product','recall','document','service'].includes(op)
+  return ['stock','platform_stock','report'].includes(String(key))
+ }})
 }
 let identity = '',
   scope = ''

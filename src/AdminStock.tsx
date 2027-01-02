@@ -18,7 +18,8 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
   const [saved, setSaved] = useState<Result>()
   const [busy, setBusy] = useState(false)
   const q = query.trim()
-  const lookup = useMedicineSearch(q, '', !target && q.length >= 2)
+  const [offset,advance]=useState(0)
+  const lookup = useMedicineSearch(q, '', !target && q.length >= 2,offset)
   const items = data.items.filter((i) => !i.service)
   const received =
     saved && items.find((i) => i.id === saved.item && i.active && !data.blocked.includes(i.item_no))
@@ -33,7 +34,7 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
     pick(undefined)
     setSaved(undefined)
     search('')
-    expand(8)
+    advance(0);expand(8)
   }
   function choose(i: Item) {
     return (
@@ -101,7 +102,7 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
               value={query}
               set={(v) => {
                 search(v)
-                expand(8)
+                advance(0);expand(8)
               }}
               placeholder="Name, generic, item number or barcode"
             />
@@ -160,6 +161,8 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
                     </button>
                   )
                 })}
+                {lookup.hasMore&&catalogue.length<=limit&&<Button variant="ghost" onClick={()=>advance(offset+25)}>{t('Next')}</Button>}
+                {offset>0&&<Button variant="ghost" onClick={()=>advance(offset-25)}>{t('Previous')}</Button>}
                 {catalogue.length > limit && (
                   <Button variant="ghost" onClick={() => expand(limit + 8)}>
                     {t('Show more')}

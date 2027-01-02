@@ -220,6 +220,10 @@ export type Entry = {
   accepted: boolean | null
 }
 export interface Stock {
+  aggregated?:boolean
+  metrics?:{item:string;units:number;cost:number;cents:number}[]
+  moreItems?:boolean
+  categories?:string[]
   recent_items?: string[]
   frequent_items?: string[]
   cashier_payment?: boolean

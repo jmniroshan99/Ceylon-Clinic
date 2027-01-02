@@ -230,6 +230,11 @@ export function inventoryRows(data: Stock, report: string, from: string, to: str
       accumulate(sold, a.item, -v.qty)
       accumulate(cogs, a.item, -v.qty * cents(a.cost))
     }
+  for(const row of data.metrics??[]){
+    sold.set(row.item,row.units)
+    cogs.set(row.item,row.cost)
+    sales.set(row.item,row.cents)
+  }
   if (['Sales and profit', 'Fast moving', 'Slow moving', 'Non-moving'].includes(report)) {
     const rows = products
       .map((i) => ({

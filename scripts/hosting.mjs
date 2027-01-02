@@ -49,10 +49,8 @@ try {
     assert.match(response.headers()['content-security-policy'], /frame-ancestors 'none'/)
     if (path === '/platform') {
       const launch = page.locator('#launch')
-      await launch.waitFor({ state: 'visible' })
-      assert.equal(await launch.evaluate((el) => el.getAnimations()[0].effect.getTiming().duration), 5000)
-      assert.equal(await page.locator('#root').evaluate((el) => el.inert), true)
-      await launch.waitFor({ state: 'detached', timeout: 7000 })
+      await page.locator('input[type=password]').waitFor()
+      await launch.waitFor({state:'detached',timeout:1500})
       await page.emulateMedia({ reducedMotion: 'reduce' })
     } else {
       await page.locator('#launch').waitFor({ state: 'detached', timeout: 3000 })

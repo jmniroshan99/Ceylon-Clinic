@@ -447,6 +447,8 @@ export function Inventory({
 
   const gridProps = { run, scope: branch.id, title: tab, initial: filter }
   const reportTab = ['Stock history', 'Reports'].includes(tab)
+  const needsMetrics=!!data.aggregated&&tab==='Reports'&&['Sales and profit','Fast moving','Slow moving','Non-moving','Stock valuation','Low stock','Current stock'].includes(report)
+  const metrics=useData<NonNullable<Stock['metrics']>>('stock',branch.id,{view:'metrics',from,to},needsMetrics&&!!from&&!!to&&from<=to)
   return (
     <div className="inventory stack">
       <section className="panel stack">
@@ -588,12 +590,12 @@ export function Inventory({
                 />
               </div>
             </div>
-            <Grid
+            {needsMetrics&&(!from||!to||from>to)?<p>{t('Check date range')}</p>:needsMetrics&&!metrics.data?<Load query={metrics}>{()=>null}</Load>:<Grid
               key={tab + report + filter}
               {...gridProps}
               title={tab === 'Reports' ? report : tab}
-              rows={inventoryRows(data, tab === 'Reports' ? report : tab, from, to, branch.warning)}
-            />
+              rows={inventoryRows({...data,metrics:needsMetrics?metrics.data:undefined}, tab === 'Reports' ? report : tab, from, to, branch.warning)}
+            />}
           </>
         ) : (
           <>

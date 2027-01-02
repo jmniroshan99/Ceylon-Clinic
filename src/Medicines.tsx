@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useContext, useState } from 'react'
+import { CatalogueBranch,useData,useDebounced } from './api'
 import { ExternalLink, ChevronDown, Plus } from 'lucide-react'
 import { Button, Find, Tag } from './ui'
 import { t } from './i18n'
 import { date } from './api'
 import type { Item } from './types'
-import registerUrl from './nmra.generated.json?url'
+declare const __REGISTER_SOURCE__:string
 
 export interface Medicine {
   number: string
@@ -27,7 +27,8 @@ export interface Medicine {
 }
 interface Register {
   snapshot: string
-  url: string
+  total:number
+  count:number
   entries: Medicine[]
 }
 export type Selection = { id: string; medicine: Medicine }
@@ -40,42 +41,13 @@ const reasons = {
   schedule: 'Schedule requires review',
 }
 const size = 25
-const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]/g, '')
-async function loadRegister(): Promise<Register> {
-  const response = await fetch(registerUrl)
-  if (!response.ok) throw Error()
-  const data = await response.json()
-  if (!data.entries?.length || !data.snapshot) throw Error()
-  return data
-}
-export function useMedicineSearch(query: string, filter = '', enabled = true) {
-  const register = useQuery({
-    queryKey: ['nmra', registerUrl],
-    queryFn: loadRegister,
-    staleTime: Infinity,
-    enabled,
-  })
-  const index = useMemo(
-    () =>
-      register.data?.entries.map((m) => ({
-        m,
-        text: [m.number, m.reg, m.brand, m.generic, m.manufacturer, m.form, m.country, m.agent, m.dossier]
-          .map(normalize)
-          .join(' '),
-      })) ?? [],
-    [register.data],
-  )
-  const results = useMemo(() => {
-    if (!enabled) return []
-    const tokens = query.trim().split(/\s+/).map(normalize).filter(Boolean)
-    if (query.trim() && !tokens.length) return []
-    return index.filter(
-      ({ m, text }) =>
-        (!filter || (filter === 'local' ? m.country === 'SRI LANKA' : m.flags.length > 0)) &&
-        tokens.every((s) => text.includes(s)),
-    )
-  }, [index, query, filter, enabled])
-  return { data: register.data, isError: register.isError, refetch: register.refetch, results }
+export function useMedicineSearch(query:string,filter='',enabled=true,start=0){
+ const branch=useContext(CatalogueBranch)
+ const q=query.trim(),term=useDebounced(q)
+ const ready=enabled&&q===term
+ const lookup=useData<Register>(branch?'stock':'overview',branch,{view:'register',query:term,filter,start},ready)
+ const data=ready?lookup.data:undefined
+ return {...lookup,data,results:(data?.entries??[]).map(m=>({m})),hasMore:start+size<(data?.count??0)}
 }
 export function Medicines({
   quick,
@@ -99,14 +71,14 @@ export function Medicines({
   const [query, search] = useState(initial)
   const [filter, adjust] = useState('')
   const [page, go] = useState(0)
-  const { data, isError, refetch, results } = useMedicineSearch(query, filter)
+  const { data, isError, refetch, results } = useMedicineSearch(query, filter,true,page*size)
   if (isError)
     return (
       <div role="alert">
         {t('Could not load the register')} <Button onClick={() => refetch()}>{t('Retry')}</Button>
       </div>
     )
-  if (!data) return <p role="status">{t('Loading')}</p>
+  if(data&&!data.entries)return <p role="alert">{t('Apply 15-performance.sql')}</p>
   const start = page * size
   return (
     <div className="stack medicines">
@@ -114,12 +86,11 @@ export function Medicines({
         <div>
           <h2>{t('Sri Lanka medicine register')}</h2>
           <small>
-            {t('NMRA snapshot')} · {date(data.snapshot)} · {data.entries.length.toLocaleString('en-GB')}{' '}
-            {t('entries')}
+            {data?.snapshot&& <>{t('NMRA snapshot')} · {date(data.snapshot)} · {data.total.toLocaleString('en-GB')} {t('entries')}</>}
           </small>
         </div>
         <div className="flex gap-4 flex-wrap">
-          <a className="link" href={data.url} target="_blank" rel="noreferrer">
+          <a className="link" href={__REGISTER_SOURCE__} target="_blank" rel="noreferrer">
             {t('Source file')} <ExternalLink size={14} />
           </a>
           <a className="link" href={priceUrl} target="_blank" rel="noreferrer">
@@ -156,23 +127,23 @@ export function Medicines({
         {t('Reference only. Verify current registration, label and recalls before use.')}{' '}
         {!receive && !quick && !platform && t('A pharmacist can receive stock.')}
       </p>
-      {results.length ? (
+      {!data?<p role="status">{t('Loading')}</p>:results.length ? (
         <>
           <div className="row">
             <small aria-live="polite">
-              {start + 1}–{Math.min(results.length, start + size)} / {results.length.toLocaleString('en-GB')}
+              {start + 1}–{Math.min(data.count, start + size)} / {data.count.toLocaleString('en-GB')}
             </small>
             <div className="flex gap-4">
               <button className="link" disabled={!page} onClick={() => go(page - 1)}>
                 {t('Previous')}
               </button>
-              <button className="link" disabled={start + size >= results.length} onClick={() => go(page + 1)}>
+              <button className="link" disabled={start + size >= data.count} onClick={() => go(page + 1)}>
                 {t('Next')}
               </button>
             </div>
           </div>
           <div>
-            {results.slice(start, start + size).map(({ m }) => {
+            {results.map(({ m }) => {
               const id = data.snapshot + ':' + m.rows[0]
               const linked = items.filter((i) => i.nmra_id === id)
               return (

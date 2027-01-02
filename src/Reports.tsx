@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import Papa from 'papaparse'
+import {exportFile} from './exportFile'
+import {rpc} from './api'
 import {
   ChartNoAxesCombined,
   Printer,
@@ -21,7 +22,7 @@ import type { Props } from './types'
 import './reports.css'
 
 const sales = 'Centre sales'
-const presets = ['Today', 'Yesterday', 'Last 7 days', 'This month', 'Custom range']
+const presets = ['Today', 'Yesterday', 'Last 7 days', 'Last 30 days','This month','Previous month', 'Custom range']
 const datesFor = (v: string) => period(v, day(), '', '')
 
 export default function Reports(props: Props) {
@@ -41,12 +42,13 @@ function CentreReports({ branch, run }: Props) {
   const { from, to } = generated
   const valid = range.from && range.to && range.from <= range.to
   const dirty = range.from !== from || range.to !== to
-  const query = useData<ReportData>('report', branch.id, generated)
-  const [options, setOptions] = useState<string[]>([])
-  useEffect(() => {
-    if (query.data) setOptions(Object.keys(query.data))
-  }, [query.data])
-  const centre = title === sales
+  const centre=title===sales
+  const options=['Revenue','Cashier performance','Outstanding credit','Shifts','Cash journal','Payments','Stock movements','Inventory','Purchases','Appointments','Dispensing']
+  const [cursors,setCursors]=useState<{at:unknown,num:unknown}[]>([])
+  const payments=title==='Payments'
+  const request={...generated,kind:title,...(centre?{group}:{}),...(payments?{page:true,cursor:cursors.at(-1)}:{})}
+  const query=useData<ReportData>('report',branch.id,request)
+  
   const canExport = !branch.denied?.includes('Export')
   const canPrint = !branch.denied?.includes('Print')
   const controller = useRef<AbortController | null>(null)
@@ -54,7 +56,7 @@ function CentreReports({ branch, run }: Props) {
   function apply() {
     if (!valid) return
     notify('')
-    if (dirty) generate(range)
+    if (dirty){setCursors([]);generate(range)}
     else void query.refetch()
   }
   const dates = from === to ? date(from) : date(from) + ' – ' + date(to)
@@ -67,7 +69,7 @@ function CentreReports({ branch, run }: Props) {
           disabled={busy}
           value={title}
           onChange={(e) => {
-            pick(e.target.value)
+            setCursors([]);pick(e.target.value)
             notify('')
           }}
         >
@@ -157,7 +159,9 @@ function CentreReports({ branch, run }: Props) {
         ) : (
           <Load query={query}>
             {(data) => {
-              const rows = data[title] ?? []
+              const records=data[title]??[]
+              const paged=payments && Object.keys(data).length===1
+              const rows=paged?records.slice(0,100):records
               const keys = Object.keys(rows[0] ?? {})
               const { lines, totals } = centreSales(data, group)
               const empty = centre ? !lines.length : !rows.length
@@ -212,22 +216,21 @@ function CentreReports({ branch, run }: Props) {
                       ]),
                       [t('Total'), totals.bills, totals.gross / 100, totals.refunds / 100, totals.net / 100],
                     ]
-                    if (format === 'Excel') {
-                      const { default: write } = await import('write-excel-file/browser')
-                      task.signal.throwIfAborted()
-                      await write(
-                        body.map((row) =>
-                          row.map((value) =>
-                            typeof value === 'number' ? { value, type: Number } : { value, type: String },
-                          ),
-                        ),
-                      ).toFile(name + '.xlsx')
-                    } else {
-                      const csv = centre
-                        ? Papa.unparse(body, { escapeFormulae: true })
-                        : Papa.unparse(rows, { escapeFormulae: true })
-                      download(new File(['\ufeff' + csv], name + '.csv', { type: 'text/csv;charset=utf-8' }))
+                    let all=rows
+                    if(paged&&(records.length>100||cursors.length)){
+                      // Start at the newest page, even if the admin has browsed further.
+                      all=[]
+                      let cursor
+                      for(;;){
+                        const next:ReportData=await rpc('report',branch.id,{...request,cursor},task.signal)
+                        const chunk=next.Payments??[]
+                        all.push(...chunk.slice(0,100))
+                        if(chunk.length<=100)break
+                        cursor={at:chunk[99].at,num:chunk[99].num}
+                      }
                     }
+                    const file=await exportFile(centre?body:all,name,format==='Excel',task.signal)
+                    if(!task.signal.aborted)download(file)
                   }
                   notify('Report ready')
                 } catch {
@@ -375,6 +378,11 @@ function CentreReports({ branch, run }: Props) {
                         </table>
                       </div>
                     )}
+                    {paged && (records.length>100||cursors.length>0)&&<div className="cr-tools">
+                    <small>{t('Print current page · Export all pages')}</small>
+                    <Button variant="outline" disabled={busy||!cursors.length} onClick={()=>setCursors(cursors.slice(0,-1))}>{t('Previous')}</Button>
+                    <Button variant="outline" disabled={busy||records.length<=100} onClick={()=>setCursors([...cursors,{at:rows[99].at,num:rows[99].num}])}>{t('Next')}</Button>
+                    </div>}
                     {empty && <Empty />}
                   </article>
                 </div>

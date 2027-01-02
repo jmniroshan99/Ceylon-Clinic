@@ -848,5 +848,21 @@
   "Generate report": "அறிக்கையை உருவாக்கு",
   "Select Generate report to apply these dates.": "தேர்ந்தெடுத்த தேதிகளுக்கு அறிக்கையை உருவாக்கவும்.",
   "Refunds are deducted on the date of approval.": "திருப்பிச் செலுத்திய தொகைகள் ஒப்புதல் அளித்த தேதியில் கழிக்கப்படும்.",
-  "Report preview": "அறிக்கை முன்னோட்டம்"
+  "Report preview": "அறிக்கை முன்னோட்டம்",
+  "System Health": "கணினி நிலை",
+  "Database usage": "தரவுத்தளப் பயன்பாடு",
+  "Last checked": "இறுதிச் சோதனை",
+  "Sales / Items": "விற்பனை / பொருட்கள்",
+  "Failed actions (24h)": "தோல்வியுற்ற செயல்கள் (24 மணி)",
+  "Table": "அட்டவணை",
+  "Size": "அளவு",
+  "Estimated rows": "மதிப்பிட்ட வரிகள்",
+  "Scans": "வரிசைச் சோதனைகள்",
+  "Rows scanned": "சோதித்த வரிகள்",
+  "Row counts are estimates. High scan counts can help identify tables to review. Check query plans before adding indexes.": "வரி எண்ணிக்கை ஒரு மதிப்பீடு. அடிக்கடி சோதிக்கப்பட்ட அட்டவணைகளை ஆய்வு செய்யவும். குறியீடுகளைச் சேர்க்கும் முன் வினவல் திட்டங்களைச் சரிபார்க்கவும்.",
+  "Apply 15-performance.sql": "15-performance.sql ஐ இயக்கவும்",
+  "Last 30 days": "கடந்த 30 நாட்கள்",
+  "Previous month": "கடந்த மாதம்",
+  "Print current page · Export all pages": "இந்தப் பக்கத்தை அச்சிடு · எல்லாப் பக்கங்களையும் ஏற்றுமதி செய்",
+  "Unable to display this page.": "இந்தப் பக்கத்தைக் காட்ட முடியவில்லை."
 }

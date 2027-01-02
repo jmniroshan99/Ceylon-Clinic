@@ -25,7 +25,9 @@ export function centreSales(data: ReportData, group: Group) {
     }
   })
   if (!period) lines.sort((a, b) => b.net - a.net)
-  const totals = lines.reduce(
+  const summary=data.Summary?.[0]
+  const gross=cents(Number(summary?.Total??0)),refunds=cents(Number(summary?.Refunded??0))
+  const totals = summary ? {gross,refunds,net:gross-refunds,bills:Number(summary.Receipts)} : lines.reduce(
     (a, v) => ({
       bills: a.bills + v.bills,
       gross: a.gross + v.gross,

@@ -1,4 +1,5 @@
-import { Transactions } from './Transactions'
+import {lazy,useMemo} from 'react'
+const Transactions=lazy(()=>import('./Transactions').then(m=>({default:m.Transactions})))
 import { Receipt } from './Receipt'
 import { BillFrame, Quantity, Requests, useBills } from './Bills'
 import { TillSummary, Journal, entryTotal, SaleAction, paymentStatus } from './Payments'
@@ -115,14 +116,15 @@ export default function Trade(props: Props) {
   return <BranchTrade key={props.branch.id} {...props} />
 }
 function BranchTrade(props: Props) {
-  const query = useData<Stock>('stock', props.branch.id)
+  const view=props.page==='stock'?'inventory':props.page==='orders'?'orders':props.page==='pos'&&props.role==='Cashier'?'pos':undefined
+  const query = useData<Stock>('stock', props.branch.id,view?{view}:{})
   // Keep an in-progress bill mounted if a manual stock refresh fails.
   if (query.data && (!query.isError || (props.page === 'pos' && !(query.error instanceof BusinessError))))
     return <Workspace {...props} data={query.data} refresh={async () => !(await query.refetch()).isError} />
   return <Load query={query}>{() => null}</Load>
 }
 function Workspace({
-  data,
+  data:source,
   branch,
   run,
   role,
@@ -135,7 +137,7 @@ function Workspace({
   const [saleDate, pickDate] = useState(''),
     [seller, pickSeller] = useState(''),
     [limit, more] = useState(30)
-  const [catalogue, browse] = useState(data.batches?.length === 0)
+  const [catalogue, browse] = useState(source.batches?.length === 0)
   const [selection, pick] = useState<Selection>()
   const medicine = selection?.medicine
   const [mode, show] = useState(''),
@@ -151,6 +153,8 @@ function Workspace({
     [confirm, record] = useState(false),
     [warning, warn] = useState(''),
     [pending, lock] = useState<Input>()
+  const [extras,remember]=useState<Item[]>([])
+  const data=useMemo(()=>extras.length?{...source,items:[...source.items,...extras.filter(i=>!source.items.some(v=>v.id===i.id))]}:source,[source,extras])
   const key = useRef(crypto.randomUUID()),
     focus = useRef<HTMLInputElement>(null),
     shift = data.shifts[0]
@@ -169,7 +173,7 @@ function Workspace({
   )
   const watch =
     !!data.billing &&
-    ((page === 'pos' && (needsApproval || !!bills.waiting.length)) || (page === 'stock' && pharmacy))
+    ((page === 'pos' && ((!quickPay&&needsApproval) || !!bills.waiting.length)) || (page === 'stock' && pharmacy))
   useEffect(() => {
     if (!watch) return
     const tick = () => {
@@ -185,7 +189,7 @@ function Workspace({
   const approveRefund = (id: string) => admin && data.sales.find((v) => v.id === id)?.actor !== session.uid
   const name = (id: string) => data.items.find((i) => i.id === id)?.name
   const matches = (i: Item) => matchesItem(i, q) && i.active !== false
-  const items = data.items.filter(matches)
+  const items = useMemo(()=>page==='pos'?data.items.filter(matches):data.items,[data.items,q,page])
   const receiptQuery = q.trim().toLowerCase().replace(/^#/, '')
   const receipts =
     page === 'sales'
@@ -310,6 +314,7 @@ function Workspace({
   })
   function add(i: Item, qty = i.sealed ? i.strip * i.box : 1, approval?: string, fromSearch = true) {
     if (pending || data.blocked?.includes(i.item_no) || i.active === false || (!i.rx && approval)) return
+    if(source.moreItems&&!source.items.some(v=>v.id===i.id))remember(prev=>[i,...prev.filter(v=>v.id!==i.id&&lines.some(l=>l.item===v.id))])
     if (approval) {
       if (lines.some((l) => l.approval === approval)) return
       const draft = lines.find((l) => l.item === i.id && !l.approval)
@@ -370,6 +375,7 @@ function Workspace({
     })
     if (result) {
       lock(undefined)
+      remember([])
       receipt(result)
       bills.reset(true)
       key.current = crypto.randomUUID()

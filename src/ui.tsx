@@ -1,6 +1,7 @@
+import {Skeleton} from './PageBoundary'
 import { useState, type ReactNode } from 'react'
 import { Dialog } from 'radix-ui'
-import { X, LoaderCircle, Inbox, ChevronDown, Languages, Search } from 'lucide-react'
+import { X, Inbox, ChevronDown, Languages, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './components/ui/button'
 import { t } from './i18n'
@@ -81,13 +82,7 @@ export function Load<T>({ query, children }: { query: UseQueryResult<T>; childre
         {t(query.error.message)} <Button onClick={() => query.refetch()}>{t('Retry')}</Button>
       </div>
     )
-  if (!query.data)
-    return (
-      <div className="empty">
-        <LoaderCircle className="animate-spin" />
-        {t('Loading')}
-      </div>
-    )
+  if (!query.data)return <Skeleton/>
   return children(query.data)
 }
 export function Find({

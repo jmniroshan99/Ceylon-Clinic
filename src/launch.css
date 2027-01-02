@@ -1,4 +1,4 @@
-/* The outer animation releases the app after five seconds, including the fade. */
+/* Five-second fallback. React releases the screen on mount. */
 #launch {
   --duration: 5s;
   --land: min(31dvh, calc(20vw + 105px));

@@ -21,6 +21,7 @@ export function installer() {
           paymentMigration,
           '20270101001600_receipts.sql',
           '20270101001700_cashier_history.sql',
+          '20270101001800_performance.sql',
         ].includes(n),
     )
     .sort()
@@ -78,6 +79,25 @@ select to_regprocedure('clinic.billing_before_cashier_history(text,uuid,jsonb,te
 `
 }
 
+export function performanceInstall(){
+ const sql=readFileSync('supabase/migrations/20270101001800_performance.sql','utf8')
+ return `-- Apply after 14-cashier-history.sql
+begin;
+do $performance$
+begin
+ perform pg_advisory_xact_lock(20270101001800);
+ if to_regprocedure('clinic.billing_before_cashier_history(text,uuid,jsonb,text,uuid,text)') is null then
+  raise exception 'Run 14-cashier-history.sql first';
+ end if;
+ if to_regprocedure('clinic.billing_before_performance(text,uuid,jsonb,text,uuid,text)') is null then
+  ${sql}
+ end if;
+end $performance$;
+commit;
+select to_regprocedure('clinic.system_health()') is not null as performance_installed;
+`
+}
+
 export function prepare() {
   const path = resolve('.local/supabase')
   mkdirSync(path, { recursive: true })
@@ -90,6 +110,7 @@ export function prepare() {
   preparePayment(path)
   writeFileSync(path + '/13-receipts.sql', receiptInstall())
   writeFileSync(path + '/14-cashier-history.sql', cashierHistoryInstall())
+  writeFileSync(path + '/15-performance.sql',performanceInstall())
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }

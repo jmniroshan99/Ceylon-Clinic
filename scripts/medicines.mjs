@@ -24,6 +24,7 @@ export function prepareMedicines() {
   const data = JSON.stringify({ ...meta, entries })
   const path = 'src/nmra.generated.json'
   if (!existsSync(path) || readFileSync(path, 'utf8') !== data) writeFileSync(path, data)
+  return meta.url
 }
 
 const totals = `select count(*) as entries, count(distinct reg_no) as registration_numbers,
