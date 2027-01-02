@@ -94,11 +94,22 @@ declare
  action_name text:=x->>'action'; is_owner boolean:=r='Super Admin'; emp clinic.employee; existing clinic.member;
  target uuid; verified boolean; mail text:=lower(trim(x->>'email')); person text:=trim(x->>'label');
  job text:=x->>'role'; tel text:=nullif(regexp_replace(x->>'mobile','[ ()-]','','g'),'');
- extras jsonb; organisation uuid; delivery text; event_name text; branch_id uuid:=b; k uuid;
+ extras jsonb; organisation uuid; delivery text; event_name text; assignment jsonb; branch_id uuid:=b; k uuid;
 begin
  if op not in ('staff','appoint','create') then return clinic.admin_before_staff(op,b,x,r,u); end if;
  if op='staff' and action_name='claim' and b is null then return clinic.claim_staff(u); end if;
  perform clinic.require(is_owner or (r='Admin' and b is not null and op='staff'));
+ if op='staff' and action_name='add' and x ? 'centres' then
+   perform clinic.require(is_owner and b is null and job='Admin' and jsonb_typeof(x->'centres')='array');
+   -- Process in a consistent order, sending one invitation after all assignments commit.
+   for branch_id in select distinct value::uuid from jsonb_array_elements_text(x->'centres') order by 1 loop
+     perform 1 from clinic.branch where id=branch_id for update;
+     perform clinic.require(found);
+     assignment:=clinic.admin('staff',branch_id,x-'centres',r,u);
+   end loop;
+   perform clinic.require(assignment is not null);
+   return assignment;
+ end if;
  if op='staff' and action_name is null and r='Admin' then
    target:=clinic.account(mail);
    perform clinic.require(not exists(select from clinic.employee p where p.branch=b and

@@ -35,8 +35,7 @@ try {
   await deny('admin', b, { ...add, email: 'patient@example.invalid' })
   const first = (await ok('owner', b, directory)).rows[0]
   await deny('owner', b, { action: 'suspend', id: first.id })
-  await ok('owner', b, admin)
-  await ok('owner', lake, admin)
+  await ok('owner', null, { ...admin, centres: [b, lake] })
   assert.equal((await call(db, 'newadmin', 'session')).data.branches.length, 2)
   const extra = (await ok('owner', b, { ...directory, q: 'newadmin' })).rows[0]
   await deny('admin', b, { action: 'remove', id: extra.id })
