@@ -45,6 +45,7 @@ export function entries() {
   return records.map((row) => {
     if (
       keys.has(row.code) ||
+      !/^([A-Z0-9_.-]{3,64})$/.test(row.code) ||
       row.label.length > 220 ||
       !row.label.trim() ||
       row.attrs.gtin ||
@@ -73,6 +74,7 @@ begin
  perform pg_advisory_xact_lock(20270101002200);
  perform clinic.require(encode(sha256(convert_to(payload,'UTF8')),'hex')=checksum_value,'Corrupt part');
  perform clinic.require(not exists(select from clinic.retail_import where version=v and part=n and checksum<>checksum_value),'Version conflict');
+ perform clinic.require(jsonb_array_length(payload::jsonb)=${data.length},'Incomplete part');
  perform clinic.require(n=1 or exists(select from clinic.retail_import where version=v and part=n-1),'Run the previous part first');
  with candidates as (select a->>'code' code,a->>'fingerprint' fingerprint,a from jsonb_array_elements(payload::jsonb) a)
  select count(*) filter(where r.code is null),count(*) filter(where r.fingerprint=c.fingerprint),
@@ -97,11 +99,31 @@ select version,part,rows,checksum from clinic.retail_import where version='${ver
   }
   return chunks
 }
+export function preview(records = entries()) {
+  const planned = records.map((r) => [r.code, r.fingerprint, !!r.attrs.conflict])
+  const rejected = readFileSync('catalogue/excluded.csv', 'utf8').trim().split(/\r?\n/).length - 1
+  const sql = `-- Read-only comparison. Missing and changed rows require manual review.
+with proposed as (select a->>0 code,a->>1 fingerprint,(a->>2)::boolean duplicate
+ from jsonb_array_elements($keys$${JSON.stringify(planned)}$keys$::jsonb) a),
+delta as (select code,p.duplicate,case when p.code is null then 'Missing from next snapshot'
+ when r.code is null then 'Insert' when r.fingerprint=p.fingerprint then 'Skip' else 'Change held for review' end decision
+ from proposed p full join clinic.retail_ref r using(code))
+select decision,count(*) rows,count(*) filter(where duplicate) duplicate_flags,
+ array_agg(code order by code) filter(where duplicate or decision in ('Missing from next snapshot','Change held for review')) review_codes
+ from delta group by decision union all select 'Excluded before import',${rejected},0,null;\n`
+  if (Buffer.byteLength(sql) > 450000) throw Error('Split the comparison before publishing')
+  return sql
+}
 export function verify() {
   return `-- Read only. All checks should be true for the supplied snapshot.
  select (select count(*)=6647 from clinic.nmra_medicine) medicines_preserved,
  (select sum(rows)=${entries().length} from clinic.retail_import where version='${version}') parts_loaded,
- (select count(*)>=${entries().length} from clinic.retail_ref) references_present,
+ (select count(*)=${entries().length} from clinic.retail_ref where code=any(array[${entries()
+   .map((r) => "'" + r.code + "'")
+   .join(',')}])) references_present,
+ (select count(*)=${parts().length} and bool_and(checksum=expected[part]) from clinic.retail_import cross join (select array[${parts()
+   .map((sql) => "'" + sql.match(/checksum_value text:='([a-f0-9]+)'/)[1] + "'")
+   .join(',')}] expected) t where version='${version}') checksums_match,
  not exists(select from clinic.batch a join clinic.item i on i.branch=a.branch and i.id=a.item where (a.expiry is null)<>i.undated) expiry_valid,
  not exists(select from pg_tables where schemaname='clinic' and tablename like 'retail_%' and not rowsecurity) private_tables,
  not has_function_privilege('authenticated','clinic.retail(uuid,jsonb,text,uuid)','execute') and
@@ -116,6 +138,7 @@ export function prepareRetail(dir = '.local/supabase') {
   chunks.forEach((sql, i) =>
     writeFileSync(dir + '/19-' + String(i + 1).padStart(2, '0') + '-references.sql', sql),
   )
+  writeFileSync(dir + '/19-preview.sql', preview(records))
   writeFileSync(dir + '/19-verify.sql', verify())
   console.log(records.length, 'references in', chunks.length, 'parts')
 }

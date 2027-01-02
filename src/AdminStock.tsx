@@ -10,9 +10,16 @@ import type { Item, Run, Stock } from './types'
 
 type Target = { item: Item } | { entry: Selection }
 type Result = { item: string; number: string; reference: string; stock: number }
-type Props = { data: Stock; run: Run; branch: string; initial?: Target; close: () => void }
+type Props = {
+  data: Stock
+  run: Run
+  branch: string
+  browse: (query: string) => void
+  initial?: Target
+  close: () => void
+}
 
-export function AdminStock({ data, run, branch, initial, close }: Props) {
+export function AdminStock({ data, run, branch, browse, initial, close }: Props) {
   const [query, search] = useState('')
   const [target, pick] = useState<Target | undefined>(initial)
   const [saved, setSaved] = useState<Result>()
@@ -20,7 +27,7 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
   const q = query.trim()
   const [offset, advance] = useState(0)
   const lookup = useMedicineSearch(q, '', !target && q.length >= 2, offset)
-  const items = data.items.filter((i) => !i.service)
+  const items = data.items.filter((i) => !i.service && !i.retail_key)
   const received =
     saved && items.find((i) => i.id === saved.item && i.active && !data.blocked.includes(i.item_no))
   const linked = new Set(items.map((i) => i.nmra_id))
@@ -99,6 +106,9 @@ export function AdminStock({ data, run, branch, initial, close }: Props) {
           </div>
         ) : !target ? (
           <>
+            <Button variant="outline" onClick={() => browse(query)}>
+              {t('Other products')} →
+            </Button>
             <Find
               value={query}
               set={(v) => {

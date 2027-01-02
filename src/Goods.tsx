@@ -19,7 +19,7 @@ export function Goods({
   close: () => void
   canEdit: boolean
 }) {
-  const choices = data.items.filter((i) => i.active && !i.service)
+  const choices = data.items.filter((i) => i.active && !i.service && !i.retail_key)
   const line = (i?: Item): GoodsLine => ({
     item: i?.id || '',
     lot: '',

@@ -454,6 +454,7 @@ function Workspace({
             </Button>
           )}
           <TillSearch
+            run={role === 'Cashier' ? run : undefined}
             queue={bills.queue}
             waiting={bills.waiting}
             scope={'favorites:' + session.uid + ':' + branch.id}
@@ -791,9 +792,9 @@ function Workspace({
                         const status =
                           a.state !== 'Available'
                             ? a.state
-                            : a.expiry < day()
+                            : a.expiry && a.expiry < day()
                               ? 'Expired'
-                              : a.expiry <= day(new Date(Date.now() + branch.warning * 86400000))
+                              : a.expiry && a.expiry <= day(new Date(Date.now() + branch.warning * 86400000))
                                 ? 'Expiring'
                                 : i.stock <= i.reorder
                                   ? 'Low stock'
@@ -1232,7 +1233,19 @@ function Workspace({
                   ['qty', 'Units', 'number'],
                   ['reason', 'Reason'],
                 ]}
-                save={(x) => save('transfer', { ...x, id: selected })}
+                save={(x) => {
+                  const code = data.items.find((i) => i.id === chosen.item)?.retail_key
+                  return code
+                    ? save('retail', {
+                        ...x,
+                        action: 'transfer',
+                        request: key.current,
+                        checked: true,
+                        code,
+                        batch: selected,
+                      })
+                    : save('transfer', { ...x, id: selected })
+                }}
                 submit="Transfer"
               />
               <Form

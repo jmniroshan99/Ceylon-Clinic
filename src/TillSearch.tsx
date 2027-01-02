@@ -5,9 +5,10 @@ import { t } from './i18n'
 import { Button, Tag } from './ui'
 import { useMedicineSearch } from './Medicines'
 import { categories, tillSelection } from './stockMath'
-import type { Item, Line, Stock, Waiting } from './types'
+import type { Run, Item, Line, Stock, Waiting } from './types'
 
 type Props = {
+  run?: Run
   queue: (v: Waiting, send: boolean) => void
   waiting: Waiting[]
   scope: string
@@ -24,6 +25,7 @@ type Props = {
 }
 
 export function TillSearch({
+  run,
   data,
   items: localItems,
   query,
@@ -311,6 +313,11 @@ export function TillSearch({
                     <Star size={17} fill={favorites.includes(i.id) ? 'currentColor' : 'none'} />
                   </button>
                   <strong>{i.name}</strong>
+                  {i.compatibility && (
+                    <small>
+                      {t('Compatible with')} · {i.compatibility}
+                    </small>
+                  )}
                   {i.generic && i.generic !== i.name && <small>{i.generic}</small>}
                   <small>
                     {[i.strength, i.form, i.item_no, i.barcode !== i.item_no ? i.barcode : '']
@@ -419,6 +426,9 @@ export function TillSearch({
           )}
         </div>
       )}
+      {showRegister && run && term === q && (
+        <OtherMatches key={term} run={run} query={term} branch={scope.split(':')[2]} />
+      )}
       {showRegister && isError && (
         <div role="alert">
           {t('Could not load the register')} <Button onClick={() => refetch()}>{t('Retry')}</Button>
@@ -476,6 +486,55 @@ export function TillSearch({
           )}
         </div>
       )}
+    </section>
+  )
+}
+
+function OtherMatches({ query, run, branch }: { query: string; run: Run; branch: string }) {
+  const [start, go] = useState(0)
+  const refs = useData<{
+    rows: {
+      label: string
+      code: string
+      requested: boolean
+      adopted: boolean
+      attrs: { compatible?: string; manufacturer?: string }
+    }[]
+  }>('retail', branch, { action: 'list', query, start })
+  if (!refs.data?.rows.length) return null
+  return (
+    <section className="stack medicine-note">
+      <b>
+        {t('Other products')} · {t('Reference only. Verify before use.')}
+      </b>
+      {refs.data.rows.slice(0, 5).map((r) => (
+        <div className="row" key={r.code}>
+          <div style={{ overflowWrap: 'anywhere' }}>
+            {r.label}
+            <br />
+            <small>{[r.code, r.attrs.manufacturer, r.attrs.compatible].filter(Boolean).join(' · ')}</small>
+          </div>
+          <Button
+            variant="outline"
+            disabled={r.requested}
+            onClick={() => run('retail', { action: 'request', code: r.code }, branch)}
+          >
+            {t(r.requested ? 'Requested' : 'Request stock')}
+          </Button>
+        </div>
+      ))}
+      <div className="row">
+        {start > 0 && (
+          <button className="link" onClick={() => go(start - 5)}>
+            {t('Previous')}
+          </button>
+        )}
+        {refs.data.rows.length > 5 && (
+          <button className="link" onClick={() => go(start + 5)}>
+            {t('Next')}
+          </button>
+        )}
+      </div>
     </section>
   )
 }

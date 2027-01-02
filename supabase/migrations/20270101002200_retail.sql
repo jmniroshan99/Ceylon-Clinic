@@ -16,11 +16,19 @@ create table clinic.retail_ref(
  release text not null, fingerprint text not null);
 create index retail_category on clinic.retail_ref(category,code);
 create index retail_queue on clinic.retail_ref(review,code);
+create index retail_label on clinic.retail_ref(label,code);
 create index retail_terms on clinic.retail_ref using gin(to_tsvector('simple',keywords));
 create table clinic.retail_import(
  version text, part int, checksum text not null, rows int not null, at timestamptz default now(),primary key(version,part));
 create table clinic.retail_conflict(
  version text, code text, proposed jsonb, primary key(version,code));
+create table clinic.retail_variant(
+ id uuid primary key default gen_random_uuid(), code text not null references clinic.retail_ref,
+ variant text not null, unit text not null, gtin text unique, tracking text not null, undated boolean not null,
+ details jsonb not null, created_at timestamptz default now(), primary_actor uuid not null);
+create unique index retail_shared_identity on clinic.retail_variant(code,lower(variant));
+alter table clinic.retail_variant enable row level security;
+revoke all on clinic.retail_variant from public,authenticated,anon;
 create table clinic.retail_service(
  branch uuid references clinic.branch, code text references clinic.retail_ref, authorised_by uuid not null,
  evidence text not null, practitioner uuid not null, fee numeric(12,2) not null check(fee>=0),
@@ -36,11 +44,11 @@ alter table clinic.retail_decision enable row level security;
 revoke all on clinic.retail_ref,clinic.retail_service,clinic.retail_import,clinic.retail_conflict,clinic.retail_decision from public,anon,authenticated;
 
 alter table clinic.item add column retail_key text references clinic.retail_ref,
- add column variant text,add column tracking text not null default 'Lot' check(tracking in ('Lot','Quantity','Serial','Lot + serial')),
+ add column variant_id uuid references clinic.retail_variant,add column variant text,add column tracking text not null default 'Lot' check(tracking in ('Lot','Quantity','Serial','Lot + serial')),
  add column undated boolean not null default false,add column internal_use boolean not null default false,
- add column aliases text,add column warranty_months int check(warranty_months between 0 and 600),
+ add column aliases text,add column compatibility text,add column local_tax numeric(5,2) check(local_tax between 0 and 100),add column warranty_months int check(warranty_months between 0 and 600),
  add constraint valid_undated check(not undated or (retail_key is not null and not rx and not service and category in ('DEV','EQP','GEN','PER','BAB','CON','SUR')));
-create unique index retail_variant on clinic.item(branch,retail_key,lower(variant)) where retail_key is not null;
+create unique index retail_local_variant on clinic.item(branch,retail_key,lower(variant)) where retail_key is not null;
 create index retail_adopted on clinic.item(retail_key,branch) where retail_key is not null;
 alter table clinic.batch alter column expiry drop not null,add column serial text,add column vendor_lot text;
 create unique index unit_serial on clinic.batch(branch,item,upper(serial)) where serial is not null and state<>'Quarantine';
@@ -90,22 +98,24 @@ for fn in select oid::regprocedure from pg_proc where pronamespace='clinic'::reg
  body:=regexp_replace(body,'((a\.|lot\.)?expiry)>=clinic.day\(\)','(\1 is null or \1>=clinic.day())','g');
  body:=replace(body,'order by expiry,id for update','order by expiry nulls last,received_at,id for update');
  body:=replace(body,'i.details->>''manufacturer'')),','i.details->>''manufacturer'',i.variant,i.aliases)),');
+ body:=replace(body,'jsonb_agg(number),''[]'') from clinic.catalogue_hold)','jsonb_agg(number),''[]'') from (select number from clinic.catalogue_hold union select item_no from clinic.item where branch=b and retail_key is not null and clinic.blocked(b,id)) holds)');
  if body<>old_body then execute body; end if;
 end loop;
 -- Add the new operation inside the existing authenticated, branch-locked and audited RPC.
 body:=pg_get_functiondef('public.clinic_rpc(text,uuid,jsonb)'::regprocedure);
+body:=replace(body,'case when op=''catalogue'' and x->>''number''','case when op=''retail'' and exists(select from clinic.retail_ref where code=x->>''code'') then array_remove(array[x->>''code'',case when x->>''decision'' in (''Held'',''Released'',''Archived'') then x->>''decision'' end,outcome->>''reference'',outcome->>''number''],null) when op=''catalogue'' and x->>''number''');
 body:=replace(body,'if op=''session'' then','if op=''retail'' then outcome:=clinic.retail(b,x,r,u); elsif op=''session'' then');
-body:=replace(body,'case when op in (''billing_policy''','case when op=''retail'' then case when x->>''action'' in (''list'',''review'',''receive'',''service'',''request'',''report'',''perform'',''transfer'') then ''Retail ''||(x->>''action'') else ''Retail'' end when op in (''billing_policy''');
+body:=replace(body,'case when op in (''billing_policy''','case when op=''retail'' then case when x->>''action'' in (''list'',''review'',''revise'',''receive'',''service'',''request'',''report'',''perform'',''transfer'') then ''Retail ''||(x->>''action'') else ''Retail'' end when op in (''billing_policy''');
 perform clinic.require(strpos(body,'clinic.retail(b,x,r,u)')>0 and strpos(body,'Retail ')>0,'Unexpected gateway version');
 execute body;
 body:=pg_get_functiondef('clinic.access_action(text,jsonb)'::regprocedure);
-execute replace(body,'select case','select case when op=''retail'' then case when x->>''action'' in (''list'',''report'') then ''View'' when x->>''action'' in (''review'',''service'',''transfer'') then ''Edit'' else ''Create'' end');
+execute replace(body,'select case','select case when op=''retail'' then case when x->>''action'' in (''list'',''report'') then ''View'' when x->>''action'' in (''review'',''service'',''revise'',''transfer'') then ''Edit'' else ''Create'' end');
 -- Keep linked identity and protected catalogue entries out of the ordinary product editor.
 create function clinic.retail_identity() returns trigger language plpgsql as $$
 begin
  if tg_op='UPDATE' and old.retail_key is not null then
-   perform clinic.require((old.retail_key,old.category,old.name,old.barcode,old.rx,old.service,old.unit,old.box,old.strip,old.sealed,old.details,old.variant)
-    is not distinct from (new.retail_key,new.category,new.name,new.barcode,new.rx,new.service,new.unit,new.box,new.strip,new.sealed,new.details,new.variant)
+   perform clinic.require((old.retail_key,old.nmra_id,old.category,old.name,old.barcode,old.rx,old.service,old.unit,old.box,old.strip,old.sealed,old.details,old.variant)
+    is not distinct from (new.retail_key,new.nmra_id,new.category,new.name,new.barcode,new.rx,new.service,new.unit,new.box,new.strip,new.sealed,new.details,new.variant)
     or current_setting('clinic.retail_edit',true)=old.id::text,'Use the retail receipt form');
  elsif new.retail_key is null and new.nmra_id is null and not new.rx and
      (tg_op='INSERT' or old.name is distinct from new.name or old.details is distinct from new.details or old.rx) then
@@ -122,7 +132,7 @@ create trigger retail_identity before insert or update on clinic.item for each r
 create function clinic.retail_report(b uuid,x jsonb) returns jsonb language sql stable as $$
  with bounds as (select clinic.midnight((x->>'from')::date) lo,clinic.midnight((x->>'to')::date+1) hi),
  items as materialized(
-  select i.branch,i.id,i.category,i.name,i.item_no,i.service,d.name centre,s.name supplier
+  select i.branch,i.id,i.category,i.name,i.item_no,i.reorder,i.service,d.name centre,s.name supplier
   from clinic.item i join clinic.branch d on d.id=i.branch left join clinic.supplier s on s.branch=i.branch and s.id=i.supplier
   where (b is null or i.branch=b) and (nullif(x->>'site','') is null or i.branch=(x->>'site')::uuid)
    and (nullif(x->>'category','') is null or i.category=x->>'category')
@@ -155,21 +165,22 @@ create function clinic.retail_report(b uuid,x jsonb) returns jsonb language sql 
      +coalesce((select sum(j.amount) from clinic.journal j where j.branch=v.branch and j.sale=v.id and j.kind='Partial refund' and j.accepted and j.decided>=lo and j.decided<hi)*revenue/nullif(subtotal,0),0)),2) refunds
   from allocated v,bounds group by 1,2
  ), result as (
-  select i.centre,i.category,i.name,i.item_no,i.supplier,s.units,s.value,s.expired,s.due,m.received,m.purchases,m.movement,r.n,r.sales,r.refunds,
+  select i.branch,i.centre,i.reorder,i.category,i.name,i.item_no,i.supplier,s.units,s.value,s.expired,s.due,m.received,m.purchases,m.movement,r.n,r.sales,r.refunds,
    case when r.n=m.sold and coalesce(r.refunds,0)=0 and not i.service then r.sales-m.cost end profit
   from items i left join stock s on s.branch=i.branch and s.item=i.id left join moves m on m.branch=i.branch and m.item=i.id
   left join revenue r on r.branch=i.branch and r.item=i.id
  )
- select jsonb_build_object('rows',coalesce((select jsonb_agg(q) from (select * from result order by centre,category,item_no,name limit 100 offset greatest(0,(x->>'start')::int)) q),'[]'),
- 'totals',(select coalesce(jsonb_agg(q),'[]') from (select centre,category,sum(sales) sales,sum(refunds) refunds,sum(value) value,sum(purchases) purchases,sum(due) due,sum(expired) expired,
+ select jsonb_build_object('rows',coalesce((select jsonb_agg(q) from (select * from result order by centre,category,item_no,name,branch limit 100 offset greatest(0,(x->>'start')::int)) q),'[]'),
+ 'totals',(select coalesce(jsonb_agg(q),'[]') from (select branch,centre,category,sum(sales) sales,sum(refunds) refunds,sum(value) value,sum(purchases) purchases,sum(due) due,sum(expired) expired,
   case when count(*) filter(where profit is null and (sales is not null or refunds>0))=0 then sum(profit) end profit
-  from result group by centre,category order by centre,category) q),'count',(select count(*) from result))
+  from result group by branch,centre,category order by centre,category,branch) q),'count',(select count(*) from result))
 $$;
 create function clinic.retail(b uuid,x jsonb,r text,u uuid) returns jsonb language plpgsql as $$
 declare
  act text:=x->>'action'; c clinic.retail_ref; i clinic.item; chosen clinic.item; bat clinic.batch;
+ curr_item uuid;shared clinic.retail_variant;
  q text:=left(lower(trim(coalesce(x->>'query',''))),120); start_at int:=greatest(0,(x->>'start')::int);
- key text:=x->>'code'; ver uuid:=(x->>'request')::uuid; outp jsonb; proof text:=trim(x->>'evidence');
+ exact_match boolean:=false;key text:=x->>'code'; ver uuid:=(x->>'request')::uuid; outp jsonb; proof text:=trim(x->>'evidence');
  price numeric; unit_cost numeric; qty int; cnt int; factor int; lot text:=nullif(trim(x->>'lot'),'');
  sn text:=nullif(upper(trim(x->>'serial')),''); expiry date:=nullif(x->>'expiry','')::date; ref text;
  barcode text:=nullif(trim(x->>'barcode'),''); extra jsonb; kind text:=x->>'classification';
@@ -181,18 +192,22 @@ begin
    return clinic.retail_report(b,x);
  end if;
  if act='list' then
+   exact_match:=q<>'' and exists(select from clinic.retail_ref where code=upper(q));
    with page as (
     select a.* from clinic.retail_ref a
-    where (nullif(x->>'category','') is null or a.category=x->>'category')
-     and (nullif(x->>'review','') is null or a.review=x->>'review')
+    where (not coalesce((x->>'physical')::boolean,false) or a.category<>'SRV') and (nullif(x->>'category','') is null or a.category=x->>'category')
+     and (nullif(x->>'review','') is null or a.review=x->>'review' or (x->>'review'='Conflict' and (a.attrs->>'conflict'='true' or exists(select from clinic.retail_conflict f where f.code=a.code))))
      and (nullif(x->>'source','') is null or a.source=x->>'source')
      and (r<>'Cashier' or (a.category<>'SRV' and a.review='Released' and a.classification not in ('Medicine','Internal')
        and (a.review_until is null or a.review_until>=clinic.day())))
-     and (q='' or a.code=upper(q) or a.attrs->>'gtin'=q or a.keywords like '%'||q||'%' or
-       to_tsvector('simple',a.keywords) @@ plainto_tsquery('simple',q))
+     and (not exact_match or a.code=upper(q)) and (exact_match or q='' or a.attrs->>'gtin'=q or strpos(a.keywords,q)>0 or
+       to_tsvector('simple',a.keywords) @@ plainto_tsquery('simple',q) or
+       exists(select from clinic.retail_variant v where v.code=a.code and (v.gtin=q or strpos(lower(concat_ws(' ',v.variant,v.details->>'model',v.details->>'size')),q)>0)))
     order by (a.code=upper(q)) desc,a.label,a.code limit 21 offset start_at
    ) select jsonb_build_object('rows',coalesce(jsonb_agg((to_jsonb(p)-'keywords'-'reviewed_by'-'fingerprint'-'evidence')||
      jsonb_build_object('requested',exists(select from clinic.till_request z where z.branch=b and z.number=p.code and z.completed is null and (r<>'Cashier' or z.actor=u)),
+       'variants',case when r in ('Admin','Pharmacist') and exact_match then (select coalesce(jsonb_agg(v),'[]') from (
+        select variant,unit,gtin,tracking,undated,details from clinic.retail_variant where code=p.code order by variant limit 32) v) end,
        'enabled',exists(select from clinic.retail_service z where z.branch=b and z.code=p.code and z.active),
        'adopted',exists(select from clinic.item z where z.branch=b and z.retail_key=p.code),
        'conflict',exists(select from clinic.retail_conflict z where z.code=p.code)) order by (p.code=upper(q)) desc,p.label,p.code),'[]'),
@@ -204,6 +219,7 @@ begin
  if act='review' then
    perform clinic.require(r='Super Admin' and b is null and length(proof) between 4 and 200);
    select * into strict c from clinic.retail_ref where code=key for update;
+   perform clinic.require(expiry is null or isfinite(expiry));
    perform clinic.require(x->>'decision' in ('Held','Released','Archived'));
    if x->>'decision'='Released' then
      perform clinic.require(not coalesce((c.attrs->>'conflict')::boolean,false) and not exists(select from clinic.retail_conflict where code=key),'Catalogue conflict');
@@ -248,6 +264,14 @@ begin
  elsif act='perform' then
    perform clinic.require(r='Pharmacist' and exists(select from clinic.retail_service where branch=b and code=key and practitioner=u and active));
    outp:=jsonb_build_object('code',key,'fee',(select fee from clinic.retail_service where branch=b and code=key));
+ elsif act='revise' then
+   perform clinic.require(r='Admin' and c.category<>'SRV' and price=round(price,2) and price>0);
+   update clinic.item set local_tax=nullif(x->>'tax','')::numeric,active=coalesce((x->>'active')::boolean,active),price=(x->>'price')::numeric,ceiling=nullif(x->>'ceiling','')::numeric,
+     rack=x->>'rack',shelf=x->>'shelf',reorder=coalesce(nullif(x->>'reorder','')::int,5),
+     supplier=nullif(x->>'supplier','')::uuid
+    where branch=b and id=(x->>'item')::uuid and retail_key=key returning * into strict i;
+   perform clinic.require(i.supplier is null or exists(select from clinic.supplier where branch=b and id=i.supplier));
+   outp:=jsonb_build_object('item',i.id);
  elsif act='receive' then
    perform clinic.require(c.category<>'SRV' and length(variant_name) between 1 and 100,'Check variant');
    select * into i from clinic.item where branch=b and retail_key=key and lower(variant)=lower(variant_name) for update;
@@ -257,23 +281,32 @@ begin
        (barcode is null or clinic.retail_barcode(barcode)),'Check price and barcode');
      perform clinic.require(coalesce(c.attrs->>'gtin',barcode,'')=coalesce(barcode,''),'Check barcode');
      perform clinic.require(not coalesce((x->>'undated')::boolean,false) or
-       (c.classification in ('General','Device') and c.family not in ('Convenience','First aid') and
-        c.label !~* '(strip|glove|sterile|lancet|syringe|condom|solution|wipe|dressing|test kit|catheter|lubricant|cream|gel|mask|bandage|swab)'),'Check expiry policy');
+       (c.classification in ('General','Device') and (c.category='EQP' or c.label ~* '(thermometer|monitor|meter|weighing scale|nebulis|nebuliz|crutch|wheelchair|wheel chair|walking stick|walking frame|commode chair|shower chair|pump|oximeter|scissors|tweezers|organiser|tablet cutter)') and
+        c.label !~* '(diaper|nappies|strip|glove|sterile|lancet|syringe|condom|solution|wipe|dressing|test kit|catheter|lubricant|cream|gel|mask|bandage|swab)'),'Check expiry policy');
      perform clinic.require(not exists(select from clinic.nmra_medicine where lower(brand)=lower(c.label) or lower(generic)=lower(c.label)),'Use the medicine register');
      extra:=jsonb_strip_nulls(c.attrs||jsonb_build_object('brand',coalesce(c.attrs->>'brand',nullif(x->>'brand','')),
        'subcategory',c.family,'size',x->>'size','colour',x->>'colour','model',x->>'model','material',x->>'material',
-       'pack',x->>'pack','storage',x->>'storage','sterile',x->>'sterile','singleUse',x->>'singleUse',
+       'dimensions',x->>'dimensions','terms',x->>'terms','compatible',coalesce(c.attrs->>'compatible',x->>'compatible'),'pack',x->>'pack','storage',x->>'storage','sterile',x->>'sterile','singleUse',x->>'singleUse',
        'manufacturer',coalesce(c.attrs->>'manufacturer',nullif(x->>'manufacturer',''))));
-     insert into clinic.item(branch,retail_key,variant,barcode,name,price,category,unit,tracking,undated,internal_use,
-        warranty_months,details,aliases,sealed,rack,shelf,reorder,minimum,supplier,ceiling)
-     values(b,key,variant_name,barcode,c.label||' · '||variant_name,price,c.category,trim(x->>'unit'),x->>'tracking',
+     perform clinic.require(length(extra::text)<8000 and length(variant_name)<=100);
+     insert into clinic.retail_variant(code,variant,unit,gtin,tracking,undated,details,primary_actor)
+     values(key,variant_name,trim(x->>'unit'),barcode,x->>'tracking',coalesce((x->>'undated')::boolean,false),extra,u)
+     on conflict do nothing;
+     select * into shared from clinic.retail_variant where code=key and lower(variant)=lower(variant_name);
+     perform clinic.require(found and shared.unit=trim(x->>'unit') and shared.tracking=x->>'tracking'
+       and shared.undated=coalesce((x->>'undated')::boolean,false) and shared.gtin is not distinct from barcode
+       and shared.details=extra,'Catalogue conflict');
+     insert into clinic.item(branch,retail_key,variant_id,variant,barcode,name,price,category,unit,tracking,undated,internal_use,
+        warranty_months,details,compatibility,local_tax,aliases,sealed,rack,shelf,reorder,minimum,supplier,ceiling)
+     values(b,key,shared.id,variant_name,barcode,c.label||' · '||variant_name,price,c.category,trim(x->>'unit'),x->>'tracking',
        coalesce((x->>'undated')::boolean,false),c.classification='Internal' or coalesce((x->>'internal')::boolean,false),
-       nullif(x->>'warranty','')::int,extra,concat_ws(' ',key,c.keywords,extra->>'brand',extra->>'size',extra->>'model',extra->>'colour',extra->>'manufacturer'),
+       nullif(x->>'warranty','')::int,extra,extra->>'compatible',nullif(x->>'tax','')::numeric,concat_ws(' ',key,c.keywords,extra->>'brand',extra->>'size',extra->>'model',extra->>'colour',extra->>'manufacturer',extra->>'compatible'),
        true,x->>'rack',x->>'shelf',coalesce(nullif(x->>'reorder','')::int,5),0,nullif(x->>'supplier','')::uuid,nullif(x->>'ceiling','')::numeric)
        returning * into i;
+     curr_item:=i.id;
      perform clinic.require(i.supplier is null or exists(select from clinic.supplier where branch=b and id=i.supplier));
    end if;
-   perform clinic.require(i.active and i.price=price and i.unit=x->>'unit' and (x->>'item' is null or i.id=(x->>'item')::uuid)
+   perform clinic.require((x->>'item' is not null or i.id is not distinct from curr_item) and i.active and i.price=price and i.unit=x->>'unit' and (x->>'item' is null or i.id=(x->>'item')::uuid)
      and (barcode is null or i.barcode=barcode),'Check product details');
    cnt:=(x->>'count')::int;factor:=(x->>'factor')::int;qty:=cnt*factor;
    unit_cost:=(x->>'cost')::numeric;
@@ -302,7 +335,7 @@ begin
    select * into strict bat from clinic.batch aa where aa.branch=b and aa.id=(x->>'batch')::uuid and aa.state='Available'
      and (aa.expiry is null or aa.expiry>=clinic.day()) and aa.qty>=1 for update;
    select * into strict i from clinic.item where branch=b and id=bat.item and retail_key=key and active;
-   select * into chosen from clinic.item where branch=destination and retail_key=key and lower(variant)=lower(i.variant)
+   select * into chosen from clinic.item where branch=destination and retail_key=key and variant_id=i.variant_id
       and active and tracking=i.tracking and unit=i.unit and undated=i.undated and internal_use=i.internal_use;
    perform clinic.require(found and qty between 1 and bat.qty,'Match the variant in both centres');
    ref:=clinic.next_code('STR',true);

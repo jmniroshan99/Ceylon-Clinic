@@ -26,6 +26,9 @@ export function matchesItem(i: Item, q: string) {
   const fields = [
     i.item_no,
     i.barcode,
+    i.variant,
+    i.aliases,
+    i.retail_key,
     i.name,
     i.generic,
     i.strength,
@@ -65,6 +68,7 @@ export const stockState = (i: Item) =>
         ? 'Low stock'
         : 'Available'
 export function daysLeft(a: Batch) {
+  if (!a.expiry) return Infinity
   return Math.round((Date.parse(a.expiry) - Date.parse(day())) / 86400000)
 }
 export function batchState(a: Batch, product?: Item) {

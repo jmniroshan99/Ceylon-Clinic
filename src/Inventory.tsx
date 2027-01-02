@@ -1,3 +1,4 @@
+import { Retail } from './Retail'
 import { AdminStock } from './AdminStock'
 import { useState, useEffect, useRef } from 'react'
 import { Boxes, Plus, PackageCheck, ClipboardList, AlertTriangle, ArrowRightLeft } from 'lucide-react'
@@ -78,6 +79,9 @@ const navigation = [
   'All items',
   'Medicine catalogue',
   'Batch management',
+  'Other products',
+  'Services',
+  'Category report',
   'Stock in',
   'Stock out',
   'Stock adjustments',
@@ -190,6 +194,11 @@ export function Inventory({
     pharmacy = role === 'Pharmacist'
   const quick = role === 'Admin' && !!data.admin_stock
   function stockFor(i: Item) {
+    if (i.retail_key) {
+      go('Other products')
+      choose(i.retail_key)
+      return
+    }
     pick(i)
     show('quick')
   }
@@ -274,7 +283,7 @@ export function Inventory({
   const showProducts = ['Overview', 'All items', 'Low stock', 'Out of stock', 'Stock in'].includes(tab)
   const products = numbers.map((i) => ({
     _id: i.id,
-    _search: [i.barcode, i.generic, i.strength, i.details?.brand, i.form].join(' '),
+    _search: [i.aliases, i.variant, i.barcode, i.generic, i.strength, i.details?.brand, i.form].join(' '),
     'Item No.': i.item_no,
     Product: i.name,
     Stock: i.stock,
@@ -291,10 +300,12 @@ export function Inventory({
           const i = find(a.item)
           return {
             _id: a.id,
-            _search: [i.barcode, i.generic, i.form, i.strength].join(' '),
+            _search: [i.aliases, i.variant, i.barcode, i.generic, i.form, i.strength].join(' '),
             'Item No.': i.item_no,
             Product: i.name,
-            Batch: a.lot,
+            Batch: a.vendor_lot || (i.retail_key ? '—' : a.lot),
+            Serial: a.serial,
+            Reference: a.lot,
             Expiry: date(a.expiry),
             Stock: a.qty,
             Unit: i.unit,
@@ -494,19 +505,24 @@ export function Inventory({
       <section className="panel stack">
         <div className="row">
           <div className="stock-tabs">
-            {navigation.slice(0, 4).map((v) => (
-              <button key={v} aria-pressed={v === tab} onClick={() => go(v)}>
-                {t(v)}
-              </button>
-            ))}
+            {navigation
+              .slice(0, 7)
+              .filter((v) => !pharmacy || v !== 'Category report')
+              .map((v) => (
+                <button key={v} aria-pressed={v === tab} onClick={() => go(v)}>
+                  {t(v)}
+                </button>
+              ))}
           </div>
           <div className="flex gap-2 flex-wrap">
             <select value={tab} aria-label={t('Inventory section')} onChange={(e) => go(e.target.value)}>
-              {navigation.map((v) => (
-                <option key={v} value={v}>
-                  {t(v)}
-                </option>
-              ))}
+              {navigation
+                .filter((v) => !pharmacy || v !== 'Category report')
+                .map((v) => (
+                  <option key={v} value={v}>
+                    {t(v)}
+                  </option>
+                ))}
             </select>
             {quick && (
               <Button onClick={() => show('quick')}>
@@ -558,7 +574,17 @@ export function Inventory({
             </div>
           </>
         )}
-        {tab === 'Medicine catalogue' ? (
+        {['Other products', 'Services', 'Category report'].includes(tab) ? (
+          <Retail
+            key={tab + filter}
+            run={run}
+            branch={branch.id}
+            role={role}
+            data={data}
+            mode={tab}
+            initial={filter}
+          />
+        ) : tab === 'Medicine catalogue' ? (
           <Medicines
             quick={
               quick
@@ -690,6 +716,10 @@ export function Inventory({
       </section>
       {modal === 'quick' && quick && (
         <AdminStock
+          browse={(v) => {
+            go('Other products')
+            choose(v)
+          }}
           branch={branch.name}
           data={data}
           run={run}
@@ -702,20 +732,47 @@ export function Inventory({
           <h2>
             {item.item_no} · {item.name}
           </h2>
-          <p>
-            {item.generic} · {item.strength} {item.form}
-          </p>
+          {item.retail_key ? (
+            <p>
+              {[
+                item.retail_key,
+                item.tracking && t(item.tracking),
+                item.compatibility,
+                item.warranty_months ? t('Warranty months') + ' ' + item.warranty_months : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : (
+            <p>
+              {item.generic} · {item.strength} {item.form}
+            </p>
+          )}
           <p>
             {item.barcode} · {item.stock} {t(item.unit)} · {item.rack} {item.shelf}
           </p>
           <p>
-            1 {t('Box')} = {item.box} × {item.strip} {t(item.unit)} · LKR {money(item.price)}
+            {!item.retail_key && (
+              <>
+                1 {t('Box')} = {item.box} × {item.strip}
+              </>
+            )}{' '}
+            {t(item.unit)} · LKR {money(item.price)}
           </p>
           {data.batches
             .filter((a) => a.item === item.id)
             .map((a) => (
               <div key={a.id} className="row">
-                <b>{a.lot}</b> {date(a.expiry)} · {a.qty} {t(item.unit)}
+                <b>
+                  {[
+                    a.serial && t('Serial') + ' ' + a.serial,
+                    a.vendor_lot && t('Lot') + ' ' + a.vendor_lot,
+                    !a.serial && !a.vendor_lot && a.lot,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </b>{' '}
+                {date(a.expiry)} · {a.qty} {t(item.unit)}
                 <Tag>{t(batchState(a, item))}</Tag>
                 <small>
                   {t('Markup')} {a.cost ? ((item.price / a.cost - 1) * 100).toFixed(1) + '%' : '—'} ·{' '}
@@ -724,11 +781,15 @@ export function Inventory({
               </div>
             ))}
           <div className="stock-quick">
-            <Button onClick={() => show('product')}>{t('Edit product')}</Button>
+            {!item.retail_key && <Button onClick={() => show('product')}>{t('Edit product')}</Button>}
             {quick && item.active && !data.blocked.includes(item.item_no) && (
               <Button onClick={() => stockFor(item)}>{t('Add stock')}</Button>
             )}
-            {pharmacy && item.active && <Button onClick={() => show('goods')}>{t('Receive')}</Button>}
+            {pharmacy && item.active && (
+              <Button onClick={() => (item.retail_key ? stockFor(item) : show('goods'))}>
+                {t('Receive')}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => show('label')}>
               {t('Print barcode')}
             </Button>
@@ -822,6 +883,7 @@ export function Inventory({
 }
 
 export function Monitor({ run }: { run: Run }) {
+  const [mode, setMode] = useState('Overview')
   const [from, start] = useState(day(new Date(Date.now() - 29 * 86400000))),
     [to, end] = useState(day())
   const [filters, set] = useState<Record<string, string>>({})
@@ -830,7 +892,7 @@ export function Monitor({ run }: { run: Run }) {
     [link, connect] = useState<Selection>()
   const [editing, edit] = useState<Item>(),
     [view, display] = useState('All items')
-  const query = useData<Row[]>('platform_stock', null, { from, to })
+  const query = useData<Row[]>('platform_stock', null, { from, to }, mode === 'Overview')
   const history = useData<Row[]>(
     'platform_stock',
     null,
@@ -864,133 +926,156 @@ export function Monitor({ run }: { run: Run }) {
           <input type="date" min={from} value={to} onChange={(e) => end(e.target.value)} />
         </div>
       </Heading>
-      <section className="panel stack">
-        <div className="inventory-tools">
-          {['organisation', 'district', 'branch', 'category', 'supplier'].map((k) => (
-            <select key={k} aria-label={t(k)} onChange={(e) => set({ ...filters, [k]: e.target.value })}>
-              <option value="">{t(k)}</option>
-              {[...new Set(query.data?.map((v) => v[k]).filter(Boolean))].map((v) => (
-                <option key={v}>{v}</option>
+      <div className="stock-tabs">
+        {['Overview', 'Other products', 'Services', 'Category report'].map((v) => (
+          <button key={v} aria-pressed={mode === v} onClick={() => setMode(v)}>
+            {t(v)}
+          </button>
+        ))}
+      </div>
+      {mode !== 'Overview' ? (
+        <section className="panel">
+          <Retail sites={centres.data?.centres} key={mode} mode={mode} run={run} />
+        </section>
+      ) : (
+        <>
+          <section className="panel stack">
+            <div className="inventory-tools">
+              {['organisation', 'district', 'branch', 'category', 'supplier'].map((k) => (
+                <select key={k} aria-label={t(k)} onChange={(e) => set({ ...filters, [k]: e.target.value })}>
+                  <option value="">{t(k)}</option>
+                  {[...new Set(query.data?.map((v) => v[k]).filter(Boolean))].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
               ))}
-            </select>
-          ))}
-        </div>
-        <div className="inventory-metrics">
-          {Object.entries({
-            'Total products': new Set(rows.map((v) => v.number)).size,
-            'Inventory cost': money(sum('value')),
-            'Low stock': rows.filter((v) => Number(v.stock) > 0 && Number(v.stock) <= Number(v.reorder))
-              .length,
-            'Out of stock': rows.filter((v) => !v.stock).length,
-            'Expiring soon': money(sum('expiring')),
-            Expired: money(sum('expired')),
-            Transfers: sum('transfers'),
-            'Review activity': rows.filter((v) => Number(v.removals) >= 3).length,
-          }).map(([k, v]) => (
-            <div key={k}>
-              <small>{t(k)}</small>
-              <strong>{v}</strong>
             </div>
-          ))}
-        </div>
-        <select aria-label={t('Report')} value={view} onChange={(e) => display(e.target.value)}>
-          {[
-            'All items',
-            'Fast moving',
-            'Slow moving',
-            'Non-moving',
-            'Review activity',
-            'Stock history',
-            'Purchase orders',
-          ].map((v) => (
-            <option key={v} value={v}>
-              {t(v)}
-            </option>
-          ))}
-        </select>
-        {view === 'Stock history' || view === 'Purchase orders' ? (
-          <Load query={history}>
-            {(data) => <Grid key={view} run={run} title={view} scope="owner" rows={data.filter(include)} />}
-          </Load>
-        ) : (
-          <Load query={query}>
-            {() => (
-              <Grid
-                key={view}
-                run={run}
-                title={view}
-                scope="owner"
-                rows={visible.map(({ branch_id, ...v }) => ({
-                  ...v,
-                  _branch: branch_id,
-                  Review: Number(v.removals) >= 3 ? t('3+ removals') : '—',
-                }))}
-                action={(row) => (
-                  <button
-                    className="link"
-                    onClick={async () => {
-                      const branch = String(row._branch)
-                      const i = await run<Item>('platform_stock', { id: row._item }, branch)
-                      if (i) {
-                        select(branch)
-                        edit(i)
-                        show(true)
-                      }
-                    }}
-                  >
-                    {t('Edit product')}
-                  </button>
-                )}
-              />
-            )}
-          </Load>
-        )}
-      </section>
-      <section className="panel stack">
-        <div className="row">
-          <h2>{t('Medicine catalogue')}</h2>
-          <select aria-label={t('Branch')} value={target} onChange={(e) => select(e.target.value)}>
-            <option value="">{t('Select a centre')}</option>
-            {centres.data?.centres
-              .filter((c) => c.active && c.mode !== 'Clinic')
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
+            <div className="inventory-metrics">
+              {Object.entries({
+                'Total products': new Set(rows.map((v) => v.number)).size,
+                'Inventory cost': money(sum('value')),
+                'Low stock': rows.filter((v) => Number(v.stock) > 0 && Number(v.stock) <= Number(v.reorder))
+                  .length,
+                'Out of stock': rows.filter((v) => !v.stock).length,
+                'Expiring soon': money(sum('expiring')),
+                Expired: money(sum('expired')),
+                Transfers: sum('transfers'),
+                'Review activity': rows.filter((v) => Number(v.removals) >= 3).length,
+              }).map(([k, v]) => (
+                <div key={k}>
+                  <small>{t(k)}</small>
+                  <strong>{v}</strong>
+                </div>
+              ))}
+            </div>
+            <select aria-label={t('Report')} value={view} onChange={(e) => display(e.target.value)}>
+              {[
+                'All items',
+                'Fast moving',
+                'Slow moving',
+                'Non-moving',
+                'Review activity',
+                'Stock history',
+                'Purchase orders',
+              ].map((v) => (
+                <option key={v} value={v}>
+                  {t(v)}
                 </option>
               ))}
-          </select>
-          <Button disabled={!target} onClick={() => show(true)}>
-            {t('Add product')}
-          </Button>
-        </div>
-        <p className="medicine-note">
-          {t('Select a centre to add products. Its Centre Admin can record delivered stock in Inventory.')}
-        </p>
-        <Medicines
-          platform
-          add={
-            target
-              ? (entry) => {
-                  connect(entry)
-                  show(true)
-                }
-              : undefined
-          }
-        />
-      </section>
-      {add && (
-        <ProductForm
-          run={run}
-          branch={target}
-          item={editing}
-          pharmacy={false}
-          link={link}
-          close={() => {
-            show(false)
-            connect(undefined)
-            edit(undefined)
-          }}
-        />
+            </select>
+            {view === 'Stock history' || view === 'Purchase orders' ? (
+              <Load query={history}>
+                {(data) => (
+                  <Grid key={view} run={run} title={view} scope="owner" rows={data.filter(include)} />
+                )}
+              </Load>
+            ) : (
+              <Load query={query}>
+                {() => (
+                  <Grid
+                    key={view}
+                    run={run}
+                    title={view}
+                    scope="owner"
+                    rows={visible.map(({ branch_id, ...v }) => ({
+                      ...v,
+                      _branch: branch_id,
+                      Review: Number(v.removals) >= 3 ? t('3+ removals') : '—',
+                    }))}
+                    action={(row) => (
+                      <button
+                        className="link"
+                        onClick={async () => {
+                          const branch = String(row._branch)
+                          const i = await run<Item>('platform_stock', { id: row._item }, branch)
+                          if (i?.retail_key) {
+                            setMode(i.service ? 'Services' : 'Other products')
+                            return
+                          }
+                          if (i) {
+                            select(branch)
+                            edit(i)
+                            show(true)
+                          }
+                        }}
+                      >
+                        {t('Edit product')}
+                      </button>
+                    )}
+                  />
+                )}
+              </Load>
+            )}
+          </section>
+          <section className="panel stack">
+            <div className="row">
+              <h2>{t('Medicine catalogue')}</h2>
+              <select aria-label={t('Branch')} value={target} onChange={(e) => select(e.target.value)}>
+                <option value="">{t('Select a centre')}</option>
+                {centres.data?.centres
+                  .filter((c) => c.active && c.mode !== 'Clinic')
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+              <Button disabled={!target} onClick={() => show(true)}>
+                {t('Add product')}
+              </Button>
+            </div>
+            <p className="medicine-note">
+              {t(
+                'Select a centre to add products. Its Centre Admin can record delivered stock in Inventory.',
+              )}
+            </p>
+            <Medicines
+              platform
+              add={
+                target
+                  ? (entry) => {
+                      connect(entry)
+                      show(true)
+                    }
+                  : undefined
+              }
+            />
+          </section>
+          {add && (
+            <ProductForm
+              run={run}
+              branch={target}
+              item={editing}
+              pharmacy={false}
+              link={link}
+              close={() => {
+                show(false)
+                connect(undefined)
+                edit(undefined)
+              }}
+            />
+          )}
+        </>
       )}
     </div>
   )

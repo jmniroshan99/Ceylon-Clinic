@@ -64,6 +64,15 @@ export interface EventRow {
   fields: string[]
 }
 export interface Item {
+  compatibility?: string
+  local_tax?: number
+  retail_key?: string
+  variant?: string
+  tracking?: string
+  undated?: boolean
+  aliases?: string
+  internal_use?: boolean
+  warranty_months?: number
   item_no: string
   category: string
   active: boolean
@@ -99,7 +108,9 @@ export interface Batch {
   id: string
   item: string
   lot: string
-  expiry: string
+  serial?: string
+  vendor_lot?: string
+  expiry: string | null
   qty: number
   cost: number
   state: string

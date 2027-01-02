@@ -162,11 +162,14 @@ export interface Tables {
     details: unknown
     supplier: string | null
     retail_key: string | null
+    variant_id: string | null
     variant: string | null
     tracking: string
     undated: boolean
     internal_use: boolean
     aliases: string | null
+    compatibility: string | null
+    local_tax: number | null
     warranty_months: number | null
   }
   journal: {
@@ -339,6 +342,18 @@ export interface Tables {
     practitioner: string
     fee: number
     active: boolean
+  }
+  retail_variant: {
+    id: string
+    code: string
+    variant: string
+    unit: string
+    gtin: string | null
+    tracking: string
+    undated: boolean
+    details: unknown
+    created_at: string | null
+    primary_actor: string
   }
   rx: {
     branch: string

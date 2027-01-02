@@ -206,8 +206,8 @@ export function invalidateAfter(op: string, b: string | null) {
     predicate: ({ queryKey: [, , branch, key, args] }) => {
       const input = args as Input
       if (input?.view === 'register') return false
-      if (branch && b && branch !== b && op !== 'transfer') return false
-      if (key === 'audit' || key === 'overview') return true
+      if (branch && b && branch !== b && op !== 'transfer' && op !== 'retail') return false
+      if (key === 'retail' || key === 'audit' || key === 'overview') return true
       if (op === 'staff' || op === 'permissions' || op === 'appoint')
         return ['staff', 'billing_policy', 'stock', 'care', 'report'].includes(String(key))
       if (access) return true
@@ -243,7 +243,7 @@ const localDate = new Intl.DateTimeFormat('en-GB', zone)
 const clock = new Intl.DateTimeFormat('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' })
 const currency = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const day = (at = new Date()) => iso.format(at)
-export const date = (value: string) =>
-  localDate.format(new Date(value.length === 10 ? value + 'T00:00:00+05:30' : value))
+export const date = (value: string | null) =>
+  !value ? '—' : localDate.format(new Date(value.length === 10 ? value + 'T00:00:00+05:30' : value))
 export const time = (value: string) => clock.format(new Date(value))
 export const money = (n: number) => currency.format(Number(n))
