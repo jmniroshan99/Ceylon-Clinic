@@ -144,7 +144,7 @@ export function prepare() {
   writeFileSync(path + '/16-staff-management.sql', staffInstall())
   writeFileSync(path + '/17-staff-usernames.sql', usernameInstall())
   writeFileSync(path + '/18-audit-performance.sql', monitorInstall())
-  for (const script of ['02-owner.sql', '03-verify.sql']) {
+  for (const script of ['02-owner.sql', '03-verify.sql', '18-verify-audit.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }
   if (!existsSync('.env.local')) {

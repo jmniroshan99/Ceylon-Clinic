@@ -157,8 +157,10 @@ try {
   await db.query('insert into auth.users(id,email) values($1,$2)', [owner, 'owner@example.invalid'])
   await db.query(bootstrap)
   await assert.rejects(db.query(bootstrap), /already exists/)
-  const { rows } = await db.query(readFileSync('scripts/supabase/03-verify.sql', 'utf8'))
-  for (const [key, value] of Object.entries(rows[0])) assert.equal(value, true, key)
+  for (const file of ['03-verify.sql', '18-verify-audit.sql']) {
+    const { rows } = await db.query(readFileSync('scripts/supabase/' + file, 'utf8'))
+    for (const [key, value] of Object.entries(rows[0])) assert.equal(value, true, key)
+  }
   console.log(
     'Dashboard SQL install, duplicate protection, owner bootstrap, grants and mocked public connection passed',
   )

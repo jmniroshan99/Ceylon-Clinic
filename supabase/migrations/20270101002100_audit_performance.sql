@@ -33,7 +33,7 @@ create index monitor_request on clinic.event(request) where request is not null;
 
 create function clinic.monitor_kind(a text) returns text language sql immutable as $$
  select case
- when a in ('session','overview','audit','search','stock','care','platform_stock','billing_policy','sales','report','visit_details','invoice_file') then 'System'
+ when a in ('session','overview','audit','staff','search','stock','care','platform_stock','billing_policy','sales','report','visit_details','invoice_file') then 'System'
  when a in ('checkout','hold_bill','cancel_bill','print') then 'Sales'
  when a in ('refund','reverse') then 'Refunds'
  when a in ('shift','close','cash_entry','decide_cash','credit_limit','new_buyer') then 'Payments'
@@ -146,21 +146,41 @@ create function clinic.monitor_summary(ids uuid[],f date,t date) returns jsonb l
  select branch,count(*) staff,count(*) filter(where active) enabled,
  string_agg(label,', ' order by label) filter(where active and role='Admin') admins
  from clinic.member where branch=any(ids) and role<>'Patient' group by branch
+ ), activity as materialized (
+ select branch,actor,at,result,action,role,reason from clinic.event,bounds
+ where branch=any(ids) and at>=lo and at<hi
+ ), workers as (
+ select branch,count(distinct actor) working,max(at) last_activity from (
+   select branch,actor,at from activity
+   where result='ok' and role not in ('Patient','Super Admin') and clinic.monitor_kind(action)<>'System'
+   union all select branch,actor,at from clinic.sale,bounds where branch=any(ids) and at>=lo and at<hi
+ ) actions group by branch
  ), logs as (
  select branch,count(*) filter(where result='failed') failures,
  count(*) filter(where result='failed' and reason='Access denied') denied,
  count(*) filter(where result='failed' and action='checkout' and reason ilike '%expir%') expiry_attempts,
- count(distinct actor) filter(where result='ok' and role not in ('Patient','Super Admin') and clinic.monitor_kind(action)<>'System') working,
- max(at) filter(where result='ok' and role<>'Super Admin' and clinic.monitor_kind(action)<>'System') last_activity,
  count(*) filter(where result='ok' and action='register') registrations
- from clinic.event,bounds where branch=any(ids) and at>=lo and at<hi group by branch
+ from activity group by branch
+ ), selected_shifts as materialized (
+ select sh.branch,sh.id,sh.opened,sh.closed,sh.counted,sh.float from clinic.shift sh,bounds
+ where sh.branch=any(ids) and (closed is null or closed>=lo and closed<hi)
+ ), till as (
+ select sh.branch,sh.id,sh.opened,sh.closed,sh.counted-sh.float-coalesce(j.amount,0)-coalesce(s.cash,0) difference
+ from selected_shifts sh
+ left join (select j.branch,j.shift,sum(case when j.kind='Collection' then j.amount else -j.amount end) amount
+   from clinic.journal j join selected_shifts z on z.branch=j.branch and z.id=j.shift where j.accepted group by 1,2) j
+   on j.branch=sh.branch and j.shift=sh.id
+ left join (select s.branch,s.shift,sum(s.cash) cash from clinic.sale s join selected_shifts z on z.branch=s.branch and z.id=s.shift
+   where s.reversed is null group by 1,2) s on s.branch=sh.branch and s.shift=sh.id
  ), shifts as (
- select sh.branch,max(extract(epoch from (now()-sh.opened))/3600) filter(where sh.closed is null) open_hours,
- sum(sh.counted-sh.float-clinic.drawer(sh.branch,sh.id)-coalesce((select sum(cash) from clinic.sale where branch=sh.branch and shift=sh.id and reversed is null),0)) filter(where sh.closed is not null) variance,
- max(abs(sh.counted-sh.float-clinic.drawer(sh.branch,sh.id)-coalesce((select sum(cash) from clinic.sale where branch=sh.branch and shift=sh.id and reversed is null),0))) filter(where sh.closed is not null) discrepancy
- from clinic.shift sh,bounds where sh.branch=any(ids) and (closed is null or closed>=lo and closed<hi) group by sh.branch
+ select branch,max(extract(epoch from (now()-opened))/3600) filter(where closed is null) open_hours,
+ sum(difference) filter(where closed is not null) variance,max(abs(difference)) filter(where closed is not null) discrepancy
+ from till group by branch
  ), credits as (
- select branch,sum(clinic.balance(branch,id)) outstanding from clinic.sale where branch=any(ids) and credit>0 group by branch
+ select s.branch,sum(s.credit-coalesce(j.paid,0)) outstanding from clinic.sale s
+ left join (select branch,sale,sum(amount) paid from clinic.journal
+   where branch=any(ids) and kind='Collection' and accepted group by 1,2) j on j.branch=s.branch and j.sale=s.id
+ where s.branch=any(ids) and s.credit>0 and s.reversed is null group by s.branch
  ), decisions as (
  select branch,sum(amount) filter(where kind='Expense' and accepted and decided>=lo and decided<hi) expenses,
  sum(amount) filter(where kind='Collection' and accepted and decided>=lo and decided<hi) collected,
@@ -184,7 +204,7 @@ create function clinic.monitor_summary(ids uuid[],f date,t date) returns jsonb l
  on l.id=mv.sale and l.branch=mv.branch and l.item=mv.item group by l.branch
  ), branches as (
  select d.id,d.name,d.district,d.mode,d.active,o.name organisation,
- case when cardinality(ids)=1 then d.logo end logo,p.admins,p.staff,p.enabled,l.working,l.last_activity,l.failures,l.denied,l.expiry_attempts,l.registrations,
+ case when cardinality(ids)=1 then d.logo end logo,p.admins,p.staff,p.enabled,w.working,w.last_activity,l.failures,l.denied,l.expiry_attempts,l.registrations,
  s.bills,s.gross,s.refunds,s.returned,s.discount,s.previous,coalesce(s.gross,0)-coalesce(s.refunds,0) net,
  (select count(*) from clinic.sale where branch=d.id and requested and reversed is null)+coalesce(j.pending,0) pending,
  j.expenses,j.collected,c.outstanding,h.open_hours,h.variance,h.discrepancy,
@@ -195,7 +215,7 @@ create function clinic.monitor_summary(ids uuid[],f date,t date) returns jsonb l
  case when coalesce(s.refunds,0)=0 then s.gross-k.cogs-(select coalesce(sum(tax),0) from clinic.sale,bounds where branch=d.id and at>=lo and at<hi) end profit,
  coalesce(to_jsonb(pol)-'branch','{"failures":5,"decline":25,"refunds":10,"discount":15,"hours":12,"variance":100,"adjustment":100}') policy
  from clinic.branch d join clinic.org o on d.org=o.id left join people p on d.id=p.branch left join sales s on d.id=s.branch
- left join logs l on l.branch=d.id left join shifts h on h.branch=d.id left join credits c on c.branch=d.id
+ left join workers w on w.branch=d.id left join logs l on l.branch=d.id left join shifts h on h.branch=d.id left join credits c on c.branch=d.id
  left join decisions j on j.branch=d.id left join stock st on st.branch=d.id left join visits v on v.branch=d.id
  left join moves m on m.branch=d.id left join costs k on k.branch=d.id left join clinic.monitor_policy pol on pol.branch=d.id where d.id=any(ids)
  )
@@ -216,10 +236,10 @@ create function clinic.monitor_staff(ids uuid[],lo timestamptz,hi timestamptz,x 
  ), pg as (
  select * from employees order by centre,employee,uid,branch limit 50 offset greatest(0,(x->>'start')::int)
  ), bills as (
- select branch,actor uid,count(*) bills,sum(total) gross,sum(reduction) discount,round(avg(total),2) average
+ select branch,actor uid,max(at) last_sale,count(*) bills,sum(total) gross,sum(reduction) discount,round(avg(total),2) average
  from clinic.sale where branch=any(ids) and at>=lo and at<hi group by 1,2
  ), activity as (
- select branch,actor uid,max(at) filter(where clinic.monitor_kind(action)<>'System') last_activity,
+ select branch,actor uid,max(at) filter(where result='ok' and clinic.monitor_kind(action)<>'System') last_event,
  count(*) filter(where result='failed') failures,count(*) filter(where result='ok' and action='cancel_bill') cancelled,
  count(*) filter(where result='ok' and action='receive') received,
  count(*) filter(where result='ok' and action in ('approve','approve_order','approve_document','reverse')) approvals,
@@ -231,8 +251,8 @@ create function clinic.monitor_staff(ids uuid[],lo timestamptz,hi timestamptz,x 
  from clinic.shift where branch=any(ids) and opened<hi and (closed>lo or closed is null) group by 1,2
  ), doctors as (
  select branch,doctor uid,count(*) consultations from clinic.visit where branch=any(ids) and at>=lo and at<hi and status='Completed' group by 1,2
- ), details as (select * from pg left join bills using(branch,uid) left join activity using(branch,uid) left join shifts using(branch,uid) left join doctors using(branch,uid))
- select jsonb_build_object('count',(select count(*) from employees),'rows',coalesce(jsonb_agg(to_jsonb(details)-'uid' order by centre,employee,uid,branch),'[]')) from details
+ ), details as (select *,greatest(last_sale,last_event) last_activity from pg left join bills using(branch,uid) left join activity using(branch,uid) left join shifts using(branch,uid) left join doctors using(branch,uid))
+ select jsonb_build_object('count',(select count(*) from employees),'rows',coalesce(jsonb_agg(to_jsonb(details)-'uid'-'last_sale'-'last_event' order by centre,employee,uid,branch),'[]')) from details
 $$;
 alter function clinic.admin(text,uuid,jsonb,text,uuid) rename to admin_before_monitor;
 create function clinic.admin(op text,b uuid,x jsonb,r text,u uuid) returns jsonb language plpgsql as $$

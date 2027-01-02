@@ -33,6 +33,7 @@ try {
   const row = report.centres[0]
   assert.equal(report.centres.length, 1)
   assert.equal(row.bills, 1)
+  assert.ok(row.working >= 1 && row.last_activity)
   assert.equal(row.gross, 1500)
   assert.equal(row.refunds, 1600)
   assert.equal(row.net, -100)
