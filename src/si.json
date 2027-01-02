@@ -836,5 +836,17 @@
   "Review refund": "ආපසු ගෙවීම සමාලෝචනය කරන්න",
   "Awaiting centre admin approval": "මධ්‍යස්ථාන පරිපාලක අනුමැතිය අපේක්ෂිතයි",
   "Send to centre admin": "මධ්‍යස්ථාන පරිපාලක වෙත යවන්න",
-  "Sent to centre admin": "මධ්‍යස්ථාන පරිපාලක වෙත යවා ඇත"
+  "Sent to centre admin": "මධ්‍යස්ථාන පරිපාලක වෙත යවා ඇත",
+  "Centre sales": "මධ්‍යස්ථාන විකුණුම්",
+  "Report period": "වාර්තා කාලය",
+  "Group by": "කාණ්ඩ අනුව",
+  "Daily": "දෛනික",
+  "Weekly": "සතිපතා",
+  "Monthly": "මාසික",
+  "Net sales": "ශුද්ධ විකුණුම්",
+  "Gross sales": "මුළු විකුණුම්",
+  "Generate report": "වාර්තාව සකසන්න",
+  "Select Generate report to apply these dates.": "තෝරාගත් දින සඳහා වාර්තාව සකසන්න.",
+  "Refunds are deducted on the date of approval.": "ආපසු ගෙවීම් අනුමත කළ දිනයේදී අඩු කෙරේ.",
+  "Report preview": "වාර්තා පෙරදසුන"
 }

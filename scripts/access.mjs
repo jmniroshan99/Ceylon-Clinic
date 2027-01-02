@@ -8,6 +8,13 @@ const ask = (...args) => call(db, ...args)
 const { data } = await ask('admin', 'session')
 assert.equal(data.branches.length, 2)
 const b = data.branches.find((z) => z.slug === 'lotus').id
+const dates={from:'2000-01-01',to:'2099-12-31'}
+const sales=(await ask('admin','report',b,dates)).data
+assert.ok(sales.Revenue.some(row=>row.Period==='day' && row.Total>0))
+const lake=data.branches.find(z=>z.slug==='lake').id
+assert.equal((await ask('admin','report',lake,dates)).data.Revenue,null)
+assert.equal((await ask('admin','report',b,dates,'aal1')).error,'MFA required')
+for (const user of ['cashier','other']) assert.equal((await ask(user,'report',b,dates)).error,'Access denied')
 assert.equal((await ask('owner', 'session', null, {}, 'aal1')).error, 'MFA required')
 assert.equal((await ask('admin', 'audit', b, {}, 'aal1')).error, 'MFA required')
 assert.equal((await ask('other', 'audit', b)).error, 'Access denied')

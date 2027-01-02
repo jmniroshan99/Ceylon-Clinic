@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import si from '../../src/si.json' with { type: 'json' }
 import ta from '../../src/ta.json' with { type: 'json' }
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 // Exercise the instant, reduced-motion path in workflow tests. The hosting check times the animated launch.
 test.use({ reducedMotion: 'reduce' })
 const shot = async (p: Page, name: string) => {
@@ -857,4 +857,60 @@ test('Only the centre admin decides a cashier full refund request', async ({ pag
   await first.getByRole('button', { name: 'More options' }).click()
   await button(p, 'Transaction history').click()
   await expect(p.locator('#sale-history')).toContainText('Rejected')
+})
+
+test('Centre sales report filters, downloads and follows admin branch access', async ({page:p})=>{
+ test.setTimeout(50000)
+ await p.goto('/')
+ await role(p,'admin')
+ const reports=p.locator('nav').getByText('Reports',{exact:true})
+ await reports.click()
+ const sheet=p.locator('.cr-sheet')
+ await expect(sheet.locator('tbody tr').first()).toBeVisible()
+ await expect(sheet).toContainText('Lotus Medical Centre')
+ await shot(p,'centre-sales')
+ await p.getByLabel('Report period').selectOption('Yesterday')
+ await expect(sheet).toHaveCount(0)
+ await button(p,'Generate report').click()
+ await expect(sheet.locator('tbody tr')).toHaveCount(1)
+ await expect(sheet.locator('.cr-totals b').first()).toHaveText('12,000.00')
+ for (const group of ['Monthly','Weekly','Cashier']){
+  await p.getByLabel('Group by').selectOption(group)
+  await expect(sheet.locator('.cr-totals b').first()).toHaveText('12,000.00')
+ }
+ await expect(sheet).toContainText('Amal Perera')
+ for(const [type,ext] of [['Export CSV','csv'],['Excel','xlsx'],['PDF','pdf']]){
+   const d=p.waitForEvent('download',{timeout:12000})
+   await button(p,type).click()
+   const file=await d
+   expect(file.suggestedFilename()).toContain('lotus-sales-Cashier-')
+   expect(file.suggestedFilename()).toMatch(new RegExp('[.]'+ext+'$'))
+   const content=readFileSync(await file.path())
+   if(ext==='csv'){
+    expect(content.toString()).toContain('Lotus Medical Centre')
+    expect(content.toString()).toContain('Amal Perera,8,12000,0,12000')
+   }else expect(content.subarray(0,2).toString()).toBe(ext==='pdf'?'%P':'PK')
+ }
+ await p.getByLabel('Report',{exact:true}).selectOption('Payments')
+ await expect(p.locator('.cr-legacy tbody tr')).toHaveCount(8)
+ await p.getByLabel('Report',{exact:true}).selectOption('Centre sales')
+ await p.setViewportSize({width:360,height:800})
+ await shot(p,'centre-sales-mobile')
+ await p.setViewportSize({width:320,height:740})
+ for(const lang of ['en','si','ta','en']){
+   await p.getByLabel('Language').selectOption(lang)
+   await p.evaluate(()=>document.fonts.ready)
+   expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+ }
+ await p.setViewportSize({width:1366,height:768})
+ await p.getByLabel('From',{exact:true}).fill('2099-01-01')
+ await expect(button(p,'Generate report')).toBeDisabled()
+ await p.locator('aside select[aria-label="Branch"]').selectOption('lake')
+ await expect(p).toHaveURL(/\/c\/lake\/?$/)
+ await reports.click()
+ await expect(sheet).toContainText('Lakeside Clinic')
+ await expect(sheet.locator('.cr-totals b').first()).toHaveText('0.00')
+ await expect(button(p,'PDF')).toBeDisabled()
+ await role(p,'cashier')
+ await expect(reports).toHaveCount(0)
 })

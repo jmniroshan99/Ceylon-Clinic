@@ -836,5 +836,17 @@
   "Review refund": "பணம் திருப்பும் கோரிக்கையை மதிப்பிடு",
   "Awaiting centre admin approval": "மைய நிர்வாகியின் ஒப்புதலுக்காகக் காத்திருக்கிறது",
   "Send to centre admin": "மைய நிர்வாகிக்கு அனுப்பு",
-  "Sent to centre admin": "மைய நிர்வாகிக்கு அனுப்பப்பட்டது"
+  "Sent to centre admin": "மைய நிர்வாகிக்கு அனுப்பப்பட்டது",
+  "Centre sales": "மைய விற்பனை",
+  "Report period": "அறிக்கை காலம்",
+  "Group by": "தொகுப்பு முறை",
+  "Daily": "தினசரி",
+  "Weekly": "வாராந்திர",
+  "Monthly": "மாதாந்திர",
+  "Net sales": "நிகர விற்பனை",
+  "Gross sales": "மொத்த விற்பனை",
+  "Generate report": "அறிக்கையை உருவாக்கு",
+  "Select Generate report to apply these dates.": "தேர்ந்தெடுத்த தேதிகளுக்கு அறிக்கையை உருவாக்கவும்.",
+  "Refunds are deducted on the date of approval.": "திருப்பிச் செலுத்திய தொகைகள் ஒப்புதல் அளித்த தேதியில் கழிக்கப்படும்.",
+  "Report preview": "அறிக்கை முன்னோட்டம்"
 }
