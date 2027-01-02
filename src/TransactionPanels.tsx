@@ -92,7 +92,12 @@ export function Metrics({ today: v }: { today: ReceiptPage['today'] }) {
       <Metric title="Total collections" value={total / 100} icon={Wallet}>
         <details>
           <summary>
-            {t('Cash')} {money(cash / 100)} · {t('Non-cash')} {money((total - cash) / 100)}
+            <span>
+              {t('Cash')} {money(cash / 100)}
+            </span>{' '}
+            <span>
+              {t('Non-cash')} {money((total - cash) / 100)}
+            </span>
           </summary>
           {Object.entries(v.tenders).map(([m, n]) => (
             <div key={m}>

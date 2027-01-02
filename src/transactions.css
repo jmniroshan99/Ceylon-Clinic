@@ -117,6 +117,13 @@
 .tx-caption summary {
   font-weight: 500;
 }
+.tx-caption summary span {
+  display: inline-block;
+  max-width: 100%;
+}
+.tx-caption summary span + span {
+  padding-inline-start: 4px;
+}
 .tx-up,
 .tx-down,
 .tx-state,
@@ -659,10 +666,13 @@
   .tx-id {
     display: inline-flex;
   }
-  .tx-id + small,
+  .tx-id + small {
+    display: block;
+    margin-top: -6px;
+  }
   .tx-list td:nth-child(2) small {
-    display: inline;
-    margin-left: 5px;
+    display: block;
+    margin-top: 3px;
   }
 }
 @container (max-width:700px) {
