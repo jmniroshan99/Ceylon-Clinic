@@ -57,6 +57,21 @@ export interface Tables {
     tries: number | null
     used: boolean | null
   }
+  employee: {
+    id: string
+    branch: string
+    uid: string | null
+    code: string
+    invite: string | null
+    proposed_role: string | null
+    proposed_name: string | null
+    expires: string | null
+    mobile: string | null
+    profile: unknown
+    joined: string | null
+    creator: string | null
+    removed: boolean
+  }
   event: {
     id: number
     at: string

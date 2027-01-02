@@ -22,6 +22,7 @@ export function installer() {
           '20270101001600_receipts.sql',
           '20270101001700_cashier_history.sql',
           '20270101001800_performance.sql',
+          '20270101001900_staff_management.sql',
         ].includes(n),
     )
     .sort()
@@ -98,6 +99,25 @@ select to_regprocedure('clinic.system_health()') is not null as performance_inst
 `
 }
 
+export function staffInstall() {
+  const sql = readFileSync('supabase/migrations/20270101001900_staff_management.sql', 'utf8')
+  return `-- Apply after 15-performance.sql
+begin;
+do $staff_management$
+begin
+ perform pg_advisory_xact_lock(20270101001900);
+ if to_regprocedure('clinic.system_health()') is null then
+  raise exception 'Run 15-performance.sql first';
+ end if;
+ if to_regclass('clinic.employee') is null then
+  ${sql}
+ end if;
+end $staff_management$;
+commit;
+select to_regprocedure('clinic.claim_staff(uuid)') is not null as staff_management_installed;
+`
+}
+
 export function prepare() {
   const path = resolve('.local/supabase')
   mkdirSync(path, { recursive: true })
@@ -111,6 +131,7 @@ export function prepare() {
   writeFileSync(path + '/13-receipts.sql', receiptInstall())
   writeFileSync(path + '/14-cashier-history.sql', cashierHistoryInstall())
   writeFileSync(path + '/15-performance.sql', performanceInstall())
+  writeFileSync(path + '/16-staff-management.sql', staffInstall())
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }
