@@ -19,14 +19,14 @@ $$;
 
 -- Reference data is read in small pages. Only immutable register fields are returned.
 create function clinic.register_page(x jsonb) returns jsonb language sql stable as $$
- with terms as (
+ with terms as materialized (
    select regexp_replace(lower(word),'[^a-z0-9.]','','g') token
    from regexp_split_to_table(left(trim(x->>'query'),160),'[[:space:]]+') word
  ), matches as (
    select item_no from clinic.nmra_medicine
    where case x->>'filter' when 'local' then country='SRI LANKA' when 'review' then cardinality(flags)>0 else true end
    and (coalesce(x->>'query','')='' or (exists(select from terms where token<>'') and not exists (
-     select from terms where strpos(regexp_replace(lower(concat_ws('|',item_no,reg_no,brand,generic,manufacturer,form,country,agent,dossier)),'[^a-z0-9.|]','','g'),token)=0)))
+     select from terms where strpos(translate(lower(concat_ws('|',item_no,reg_no,brand,generic,manufacturer,form,country,agent,dossier)),E' -_()[]/+,:%&;''"\\\t\r\n',''),token)=0)))
  ), page as (
    select item_no from matches order by item_no limit 25 offset greatest(0,(x->>'start')::int)
  )
@@ -125,7 +125,7 @@ daily as (
  when 'Outstanding credit' then (select jsonb_agg(q) from (select label as "Customer",credit_limit as "Credit limit",clinic.debt(b,id) as "Outstanding" from clinic.buyer where branch=b and clinic.debt(b,id)>0) q)
  when 'Shifts' then (select jsonb_agg(q) from (select s.opened,s.closed,s.actor,s.float,s.counted,s.float+clinic.drawer(b,s.id)+coalesce(sum(p.cash) filter(where p.reversed is null),0) expected,s.counted-s.float-clinic.drawer(b,s.id)-coalesce(sum(p.cash) filter(where p.reversed is null),0) variance from clinic.shift s left join clinic.sale p on p.branch=s.branch and p.shift=s.id cross join dates where s.branch=b and (s.opened>=clinic.midnight(f) and s.opened<clinic.midnight(t+1)) group by s.branch,s.id) q)
  when 'Cash journal' then (select jsonb_agg(q) from (select at,journal.kind,amount,actor,accepted,decided,approved_by from clinic.journal,dates where branch=b and (at>=clinic.midnight(f) and at<clinic.midnight(t+1))) q)
- when 'Payments' then (select jsonb_agg(q) from (select num,at,actor,method,cash,other,credit,total,reversed from clinic.sale,dates where branch=b and ((at>=clinic.midnight(f) and at<clinic.midnight(t+1)) or (reversed>=clinic.midnight(f) and reversed<clinic.midnight(t+1))) and (not (x ? 'cursor') or (at,num)<((x#>>'{cursor,at}')::timestamptz,(x#>>'{cursor,num}')::int)) order by at desc,num desc limit (case when x->>'page'='true' then 101 end)) q)
+ when 'Payments' then (select jsonb_agg(q) from (select num,at,actor,method,cash,other,credit,total,reversed from clinic.sale,dates where branch=b and ((at>=clinic.midnight(f) and at<clinic.midnight(t+1)) or (reversed>=clinic.midnight(f) and reversed<clinic.midnight(t+1))) and (not (x ? 'cursor') or (at,num)<((x#>>'{cursor,at}')::timestamptz,(x#>>'{cursor,num}')::int)) order by at desc,num desc limit (case when x->>'page'='true' then case when x->>'chunk'='export' then 2001 else 101 end end)) q)
  when 'Stock movements' then (select jsonb_agg(q) from (select v.at,i.name,a.lot,v.qty,v.reason,v.sale from clinic.move v join clinic.batch a on a.branch=v.branch and a.id=v.batch join clinic.item i on i.branch=a.branch and i.id=a.item cross join dates where v.branch=b and (v.at>=clinic.midnight(f) and v.at<clinic.midnight(t+1)) order by v.at desc) q)
  when 'Inventory' then (select jsonb_agg(q) from (select i.name,a.lot,a.qty,a.cost,a.qty*a.cost as value,a.expiry,a.state,clinic.available(b,i.id)<=i.reorder as low from clinic.batch a join clinic.item i on i.branch=a.branch and i.id=a.item where a.branch=b) q)
  when 'Purchases' then (select jsonb_agg(q) from (select p.at,s.name,p.description,p.received from clinic.po p join clinic.supplier s on s.branch=p.branch and s.id=p.supplier cross join dates where p.branch=b and (p.at>=clinic.midnight(f) and p.at<clinic.midnight(t+1))) q)
@@ -136,7 +136,9 @@ end$$;
 
 -- Branch results contain no supplier or cost fields for cashiers.
 create function clinic.till_products(b uuid,x jsonb,u uuid) returns jsonb language sql stable as $$
- with wanted as (
+ with terms as materialized (
+   select replace(part,'-','') word from regexp_split_to_table(left(lower(x->>'query'),160),'[[:space:]]+') part
+ ), wanted as (
    select id from clinic.item where branch=b and active and
    (barcode=x->>'query' or item_no=upper(x->>'query'))
  ), hits as (
@@ -146,8 +148,8 @@ create function clinic.till_products(b uuid,x jsonb,u uuid) returns jsonb langua
   (case when x?'ids' then x->'ids' ? i.id::text
         when coalesce(x->>'category','')<>'' then i.category=x->>'category' else true end)
  and (coalesce(x->>'query','')='' or not exists (
- select from regexp_split_to_table(left(lower(x->>'query'),160),'[[:space:]]+') part where
- strpos(regexp_replace(lower(concat_ws('|',i.barcode,i.name,i.generic,i.item_no,i.strength,i.form,i.rack,i.shelf,i.category,i.details->>'brand',i.details->>'registration',i.details->>'manufacturer')),'[[:space:]-]','','g'),replace(part,'-',''))=0))
+ select from terms where
+ strpos(translate(lower(concat_ws('|',i.barcode,i.name,i.generic,i.item_no,i.strength,i.form,i.rack,i.shelf,i.category,i.details->>'brand',i.details->>'registration',i.details->>'manufacturer')),E' -\t\r\n',''),word)=0))
  end) order by i.name,i.id limit 65 offset greatest(0,(x->>'start')::int)
  ), selected as (
  select id from hits order by name,id limit 64
@@ -174,6 +176,19 @@ begin
  end if;
  if x->>'view'='register' and r in ('Cashier','Admin','Pharmacist') then return clinic.register_page(x); end if;
  if x->>'view'='lookup' and r='Cashier' then return clinic.till_products(b,x,u); end if;
+ if x->>'view'='orders' and r in ('Admin','Pharmacist') then
+   return jsonb_build_object('inventory_version',1,'billing',true,'drafts','[]'::jsonb,'buyers','[]'::jsonb,'requests','[]'::jsonb,'tickets','[]'::jsonb,'shifts','[]'::jsonb,'sales','[]'::jsonb,
+    'orders',(select coalesce(jsonb_agg(p order by p.at desc),'[]') from clinic.po p where p.branch=b),
+    'suppliers',(select coalesce(jsonb_agg(s order by s.name),'[]') from clinic.supplier s where s.branch=b),
+    'items',(select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'name',i.name)),'[]') from clinic.item i where i.branch=b and i.id in
+      (select (l->>'item')::uuid from clinic.po p cross join lateral jsonb_array_elements(p.lines) l where p.branch=b)));
+ end if;
+ if x->>'view'='ledger' and r in ('Admin','Pharmacist') then
+   return jsonb_build_object('movements',(select coalesce(jsonb_agg(v order by at desc),'[]') from clinic.move v
+     where branch=b and at>=clinic.midnight((x->>'from')::date) and at<clinic.midnight((x->>'to')::date+1)),
+     'changes',(select coalesce(jsonb_agg(p order by at desc),'[]') from clinic.price_change p
+      where branch=b and at>=clinic.midnight((x->>'from')::date) and at<clinic.midnight((x->>'to')::date+1)));
+ end if;
  if x->>'view'='metrics' and r in ('Admin','Pharmacist') then
    return (with sales as (
      select id,lines,reduction from clinic.sale where branch=b and reversed is null and
@@ -189,7 +204,7 @@ begin
        and v.at>=clinic.midnight((x->>'from')::date) and v.at<clinic.midnight((x->>'to')::date+1) group by a.item)
     select coalesce(jsonb_agg(q),'[]') from (select * from movement left join revenue using(item)) q);
  end if;
- if not ((r='Cashier' and x->>'view'='pos') or (r in ('Admin','Pharmacist') and x->>'view' in ('inventory','orders'))) then
+ if not ((r='Cashier' and x->>'view'='pos') or (r in ('Admin','Pharmacist') and x->>'view'='inventory')) then
     return clinic.billing_before_performance(op,b,x,r,u,m);
  end if;
  select * into strict d from clinic.branch where id=b;
@@ -212,9 +227,13 @@ begin
      'suppliers',(select coalesce(jsonb_agg(t),'[]') from clinic.supplier t where branch=b),
      'orders',(select coalesce(jsonb_agg(t),'[]') from clinic.po t where branch=b),
      'approvals',case when can_sell then clinic.ready(b,'Cashier') else '[]'::jsonb end,
-     'movements',(select coalesce(jsonb_agg(v order by at desc),'[]') from clinic.move v where branch=b),
+     -- The add-stock form needs only the latest received lot per item.
+     'movements',(select coalesce(jsonb_agg(recent order by recent.at desc),'[]') from (
+       select distinct on (a.item) v.at,v.batch,v.reason,v.reference from clinic.move v join clinic.batch a
+       on a.branch=v.branch and a.id=v.batch where v.branch=b and v.reason='Received'
+       and v.reference like 'GRN-%' and a.state='Available' order by a.item,v.at desc,v.batch) recent),
      'documents',(select coalesce(jsonb_agg(to_jsonb(doc) #- '{payload,attachment}' order by at desc),'[]') from clinic.inventory_document doc where branch=b),
-     'changes',(select coalesce(jsonb_agg(p order by at desc),'[]') from clinic.price_change p where branch=b),
+     'changes','[]'::jsonb,
      'staff',(select coalesce(jsonb_object_agg(uid::text,label),'{}') from clinic.member where branch=b and role<>'Patient'));
  end if;
    return res||jsonb_build_object('billing',true,'methods',d.pay_methods,'logo',d.logo,

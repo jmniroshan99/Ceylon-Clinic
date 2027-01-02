@@ -271,6 +271,7 @@ export function Inventory({
         ? i.active && !i.stock
         : true,
   )
+  const showProducts = ['Overview', 'All items', 'Low stock', 'Out of stock', 'Stock in'].includes(tab)
   const products = numbers.map((i) => ({
     _id: i.id,
     _search: [i.barcode, i.generic, i.strength, i.details?.brand, i.form].join(' '),
@@ -283,22 +284,25 @@ export function Inventory({
     Reorder: i.reorder,
     Status: stockState(i),
   }))
-  const rows = batches.map((a) => {
-    const i = find(a.item)
-    return {
-      _id: a.id,
-      _search: [i.barcode, i.generic, i.form, i.strength].join(' '),
-      'Item No.': i.item_no,
-      Product: i.name,
-      Batch: a.lot,
-      Expiry: date(a.expiry),
-      Stock: a.qty,
-      Unit: i.unit,
-      Cost: a.cost,
-      Price: i.price,
-      Status: batchState(a, i),
-    }
-  })
+  const rows =
+    showProducts || ['Medicine catalogue', 'Stock history', 'Reports'].includes(tab)
+      ? []
+      : batches.map((a) => {
+          const i = find(a.item)
+          return {
+            _id: a.id,
+            _search: [i.barcode, i.generic, i.form, i.strength].join(' '),
+            'Item No.': i.item_no,
+            Product: i.name,
+            Batch: a.lot,
+            Expiry: date(a.expiry),
+            Stock: a.qty,
+            Unit: i.unit,
+            Cost: a.cost,
+            Price: i.price,
+            Status: batchState(a, i),
+          }
+        })
   const actions = (row: Row) => {
     const i = find(String(row._id))
     return (
@@ -447,8 +451,44 @@ export function Inventory({
 
   const gridProps = { run, scope: branch.id, title: tab, initial: filter }
   const reportTab = ['Stock history', 'Reports'].includes(tab)
-  const needsMetrics=!!data.aggregated&&tab==='Reports'&&['Sales and profit','Fast moving','Slow moving','Non-moving','Stock valuation','Low stock','Current stock'].includes(report)
-  const metrics=useData<NonNullable<Stock['metrics']>>('stock',branch.id,{view:'metrics',from,to},needsMetrics&&!!from&&!!to&&from<=to)
+  const needsMetrics =
+    !!data.aggregated &&
+    tab === 'Reports' &&
+    [
+      'Sales and profit',
+      'Fast moving',
+      'Slow moving',
+      'Non-moving',
+      'Stock valuation',
+      'Low stock',
+      'Current stock',
+    ].includes(report)
+  const needsLedger =
+    !!data.aggregated &&
+    (tab === 'Stock history' ||
+      (tab === 'Reports' &&
+        [
+          'Stock history',
+          'Item ledger',
+          'Transfers',
+          'User activity',
+          'Stock count',
+          'Stock adjustments',
+          'Returns',
+          'Price history',
+        ].includes(report)))
+  const ledger = useData<Pick<Stock, 'movements' | 'changes'>>(
+    'stock',
+    branch.id,
+    { view: 'ledger', from, to },
+    needsLedger && !!from && !!to && from <= to,
+  )
+  const metrics = useData<NonNullable<Stock['metrics']>>(
+    'stock',
+    branch.id,
+    { view: 'metrics', from, to },
+    needsMetrics && !!from && !!to && from <= to,
+  )
   return (
     <div className="inventory stack">
       <section className="panel stack">
@@ -590,12 +630,30 @@ export function Inventory({
                 />
               </div>
             </div>
-            {needsMetrics&&(!from||!to||from>to)?<p>{t('Check date range')}</p>:needsMetrics&&!metrics.data?<Load query={metrics}>{()=>null}</Load>:<Grid
-              key={tab + report + filter}
-              {...gridProps}
-              title={tab === 'Reports' ? report : tab}
-              rows={inventoryRows({...data,metrics:needsMetrics?metrics.data:undefined}, tab === 'Reports' ? report : tab, from, to, branch.warning)}
-            />}
+            {!from || !to || from > to ? (
+              <p>{t('Check date range')}</p>
+            ) : needsLedger && !ledger.data ? (
+              <Load query={ledger}>{() => null}</Load>
+            ) : needsMetrics && !metrics.data ? (
+              <Load query={metrics}>{() => null}</Load>
+            ) : (
+              <Grid
+                key={tab + report + filter}
+                {...gridProps}
+                title={tab === 'Reports' ? report : tab}
+                rows={inventoryRows(
+                  {
+                    ...data,
+                    ...(needsLedger ? ledger.data : {}),
+                    metrics: needsMetrics ? metrics.data : undefined,
+                  },
+                  tab === 'Reports' ? report : tab,
+                  from,
+                  to,
+                  branch.warning,
+                )}
+              />
+            )}
           </>
         ) : (
           <>
@@ -622,7 +680,7 @@ export function Inventory({
                 ))}
               </select>
             </div>
-            {['Overview', 'All items', 'Low stock', 'Out of stock', 'Stock in'].includes(tab) ? (
+            {showProducts ? (
               <Grid key={tab + filter} {...gridProps} rows={products} action={actions} />
             ) : (
               <Grid key={tab + filter} {...gridProps} rows={rows} action={handleBatch} />

@@ -69,10 +69,11 @@ export function period(preset: string, today: string, from: string, to: string) 
       return { from: before(1), to: before(1) }
     case 'Last 7 days':
       return { from: before(6), to: today }
-    case 'Last 30 days':return {from:before(29),to:today}
-    case 'Previous month':{
-      const to=before(Number(today.slice(-2)))
-      return {from:to.slice(0,8)+'01',to}
+    case 'Last 30 days':
+      return { from: before(29), to: today }
+    case 'Previous month': {
+      const to = before(Number(today.slice(-2)))
+      return { from: to.slice(0, 8) + '01', to }
     }
     case 'This month':
       return { from: today.slice(0, 8) + '01', to: today }

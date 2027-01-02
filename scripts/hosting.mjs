@@ -50,7 +50,7 @@ try {
     if (path === '/platform') {
       const launch = page.locator('#launch')
       await page.locator('input[type=password]').waitFor()
-      await launch.waitFor({state:'detached',timeout:1500})
+      await launch.waitFor({ state: 'detached', timeout: 1500 })
       await page.emulateMedia({ reducedMotion: 'reduce' })
     } else {
       await page.locator('#launch').waitFor({ state: 'detached', timeout: 3000 })

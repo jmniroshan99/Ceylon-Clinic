@@ -43,6 +43,8 @@ If this project already uses the CLI migrations, skip 01-install.sql. If you ins
 
 13. For cashier bill history and centre-admin refund decisions, run **14-cashier-history.sql** after file 13. If 13 is already installed, use only file 14. Check that `cashier_history_installed` is true, then refresh the application.
 
+14. For [performance and System Health](PERFORMANCE.md), run **15-performance.sql** after file 14. If 14 is already installed, run only 15. Expect `performance_installed = true`. This file can be run again safely. Apply it before updating the frontend. CLI migration users should apply `20270101001800_performance.sql` through their migration workflow instead.
+
 ## 4. Connect the frontend
 
 In the project's **Connect** dialog, copy its Project URL and **publishable** key. The latter starts with `sb_publishable_`. See [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys). In the repository root, edit the ignored **.env.local** file with those two values. Replace both examples.

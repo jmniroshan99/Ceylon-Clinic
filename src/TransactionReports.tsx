@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Papa from 'papaparse'
+import { exportFile } from './exportFile'
 import { Button, Modal } from './ui'
 import { rpc, date, day, time } from './api'
 import { download } from './ReceiptShare'
@@ -168,22 +168,8 @@ export function ReportDialog({
           ),
         ),
       ]
-      if (format === 'Excel') {
-        const { default: write } = await import('write-excel-file/browser')
-        await write(
-          body.map((row) =>
-            row.map((value) =>
-              typeof value === 'number' ? { value, type: Number } : { value, type: String },
-            ),
-          ),
-        ).toFile(name + '.xlsx')
-      } else if (format === 'CSV') {
-        download(
-          new File(['\ufeff' + Papa.unparse(body, { escapeFormulae: true })], name + '.csv', {
-            type: 'text/csv',
-          }),
-        )
-      } else
+      if (format === 'Excel' || format === 'CSV') download(await exportFile(body, name, format === 'Excel'))
+      else
         await pdf(
           branch.slug + ' / ' + kind + ' / ' + (filters.from || '...') + ' - ' + (filters.to || '...'),
           head,

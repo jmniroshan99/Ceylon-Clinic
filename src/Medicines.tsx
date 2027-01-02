@@ -1,11 +1,11 @@
 import { useContext, useState } from 'react'
-import { CatalogueBranch,useData,useDebounced } from './api'
+import { CatalogueBranch, useData, useDebounced } from './api'
 import { ExternalLink, ChevronDown, Plus } from 'lucide-react'
 import { Button, Find, Tag } from './ui'
 import { t } from './i18n'
 import { date } from './api'
 import type { Item } from './types'
-declare const __REGISTER_SOURCE__:string
+declare const __REGISTER_SOURCE__: string
 
 export interface Medicine {
   number: string
@@ -27,8 +27,8 @@ export interface Medicine {
 }
 interface Register {
   snapshot: string
-  total:number
-  count:number
+  total: number
+  count: number
   entries: Medicine[]
 }
 export type Selection = { id: string; medicine: Medicine }
@@ -41,13 +41,24 @@ const reasons = {
   schedule: 'Schedule requires review',
 }
 const size = 25
-export function useMedicineSearch(query:string,filter='',enabled=true,start=0){
- const branch=useContext(CatalogueBranch)
- const q=query.trim(),term=useDebounced(q)
- const ready=enabled&&q===term
- const lookup=useData<Register>(branch?'stock':'overview',branch,{view:'register',query:term,filter,start},ready)
- const data=ready?lookup.data:undefined
- return {...lookup,data,results:(data?.entries??[]).map(m=>({m})),hasMore:start+size<(data?.count??0)}
+export function useMedicineSearch(query: string, filter = '', enabled = true, start = 0) {
+  const branch = useContext(CatalogueBranch)
+  const q = query.trim(),
+    term = useDebounced(q)
+  const ready = enabled && q === term
+  const lookup = useData<Register>(
+    branch ? 'stock' : 'overview',
+    branch,
+    { view: 'register', query: term, filter, start },
+    ready,
+  )
+  const data = ready ? lookup.data : undefined
+  return {
+    ...lookup,
+    data,
+    results: (data?.entries ?? []).map((m) => ({ m })),
+    hasMore: start + size < (data?.count ?? 0),
+  }
 }
 export function Medicines({
   quick,
@@ -71,14 +82,14 @@ export function Medicines({
   const [query, search] = useState(initial)
   const [filter, adjust] = useState('')
   const [page, go] = useState(0)
-  const { data, isError, refetch, results } = useMedicineSearch(query, filter,true,page*size)
+  const { data, isError, refetch, results } = useMedicineSearch(query, filter, true, page * size)
   if (isError)
     return (
       <div role="alert">
         {t('Could not load the register')} <Button onClick={() => refetch()}>{t('Retry')}</Button>
       </div>
     )
-  if(data&&!data.entries)return <p role="alert">{t('Apply 15-performance.sql')}</p>
+  if (data && !data.entries) return <p role="alert">{t('Apply 15-performance.sql')}</p>
   const start = page * size
   return (
     <div className="stack medicines">
@@ -86,7 +97,12 @@ export function Medicines({
         <div>
           <h2>{t('Sri Lanka medicine register')}</h2>
           <small>
-            {data?.snapshot&& <>{t('NMRA snapshot')} · {date(data.snapshot)} · {data.total.toLocaleString('en-GB')} {t('entries')}</>}
+            {data?.snapshot && (
+              <>
+                {t('NMRA snapshot')} · {date(data.snapshot)} · {data.total.toLocaleString('en-GB')}{' '}
+                {t('entries')}
+              </>
+            )}
           </small>
         </div>
         <div className="flex gap-4 flex-wrap">
@@ -127,7 +143,9 @@ export function Medicines({
         {t('Reference only. Verify current registration, label and recalls before use.')}{' '}
         {!receive && !quick && !platform && t('A pharmacist can receive stock.')}
       </p>
-      {!data?<p role="status">{t('Loading')}</p>:results.length ? (
+      {!data ? (
+        <p role="status">{t('Loading')}</p>
+      ) : results.length ? (
         <>
           <div className="row">
             <small aria-live="polite">

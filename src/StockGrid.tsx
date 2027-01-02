@@ -1,8 +1,8 @@
-import { useMemo,useState, useEffect, type ReactNode } from 'react'
+import { useMemo, useState, useEffect, type ReactNode } from 'react'
 import { ArrowUpDown, Download, Printer, Columns3 } from 'lucide-react'
 import { Button, Empty, Find, printBlock, Tag } from './ui'
 import { t } from './i18n'
-import { money,useDebounced } from './api'
+import { money, useDebounced } from './api'
 const financial = new Set([
   'Cost',
   'Price',
@@ -23,8 +23,8 @@ function display(key: string, v: Row[string]) {
 }
 import type { Run } from './types'
 import type { Row } from './stockMath'
-import {exportFile} from './exportFile'
-import {download as saveFile} from './ReceiptShare'
+import { exportFile } from './exportFile'
+import { download as saveFile } from './ReceiptShare'
 import { flushSync } from 'react-dom'
 
 export function Grid({
@@ -51,24 +51,31 @@ export function Grid({
     [sort, order] = useState(''),
     [reverse, flip] = useState(false)
   const [hidden, hide] = useState<string[]>(() => JSON.parse(localStorage.getItem(key) || '[]'))
-  const cols = useMemo(()=>[...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => !k.startsWith('_')),[rows])
+  const cols = useMemo(
+    () => [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => !k.startsWith('_')),
+    [rows],
+  )
   const shown = cols.filter((c) => !hidden.includes(c))
-  const term=useDebounced(q).trim().toLowerCase()
-  const filtered=useMemo(()=>{
-  const list=term?rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(term)):[...rows]
-  if (sort)
-    list.sort(
-      (a, b) =>
-        (reverse ? -1 : 1) *
-        (typeof a[sort] === 'number' && typeof b[sort] === 'number'
-          ? Number(a[sort]) - Number(b[sort])
-          : String(a[sort] ?? '').localeCompare(String(b[sort] ?? ''), undefined, { numeric: true })),
-    )
-  return list},[term,rows,sort,reverse])
+  const term = useDebounced(q).trim().toLowerCase()
+  const filtered = useMemo(() => {
+    const list = term
+      ? rows.filter((r) => Object.values(r).join(' ').toLowerCase().includes(term))
+      : [...rows]
+    if (sort)
+      list.sort(
+        (a, b) =>
+          (reverse ? -1 : 1) *
+          (typeof a[sort] === 'number' && typeof b[sort] === 'number'
+            ? Number(a[sort]) - Number(b[sort])
+            : String(a[sort] ?? '').localeCompare(String(b[sort] ?? ''), undefined, { numeric: true })),
+      )
+    return list
+  }, [term, rows, sort, reverse])
   const current = Math.max(0, Math.min(page, Math.ceil(filtered.length / limit) - 1))
+  const updating = term !== q.trim().toLowerCase()
   const [printing, prepare] = useState(false)
   const print = async () => {
-    if (term!==q.trim().toLowerCase())return
+    if (term !== q.trim().toLowerCase()) return
     if (await run('print')) {
       flushSync(() => prepare(true))
       try {
@@ -93,14 +100,21 @@ export function Grid({
     window.addEventListener('keydown', hot)
     return () => window.removeEventListener('keydown', hot)
   })
-  const [preparing,setPreparing]=useState(false)
-  const [failed,setFailed]=useState(false)
+  const [preparing, setPreparing] = useState(false)
+  const [failed, setFailed] = useState(false)
   async function download(xlsx: boolean) {
-    if(preparing||term!==q.trim().toLowerCase())return
+    if (preparing || term !== q.trim().toLowerCase()) return
     if (!(await run('export'))) return
     const body = [shown.map(t), ...filtered.map((r) => shown.map((c) => r[c] ?? ''))]
-    setPreparing(true);setFailed(false)
-    try{saveFile(await exportFile(body,title,xlsx))}catch{setFailed(true)}finally{setPreparing(false)}
+    setPreparing(true)
+    setFailed(false)
+    try {
+      saveFile(await exportFile(body, title, xlsx))
+    } catch {
+      setFailed(true)
+    } finally {
+      setPreparing(false)
+    }
   }
   function table(list: Row[], paper = false) {
     return (
@@ -163,7 +177,9 @@ export function Grid({
     )
   }
   return (
-    <div className="stack">{failed&&<p role="alert">{t("Export failed. Please retry.")}</p>}{preparing&&<small role="status">{t("Loading")}</small>}
+    <div className="stack">
+      {failed && <p role="alert">{t('Export failed. Please retry.')}</p>}
+      {(updating || preparing) && <small role="status">{t('Loading')}</small>}
       <div className="inventory-tools">
         <Find
           value={q}
@@ -196,13 +212,21 @@ export function Grid({
             ))}
           </div>
         </details>
-        <Button variant="outline" disabled={preparing||!filtered.length} onClick={() => download(false)}>
+        <Button
+          variant="outline"
+          disabled={updating || preparing || !filtered.length}
+          onClick={() => download(false)}
+        >
           <Download size={15} /> CSV
         </Button>
-        <Button variant="outline" disabled={preparing||!filtered.length} onClick={() => download(true)}>
+        <Button
+          variant="outline"
+          disabled={updating || preparing || !filtered.length}
+          onClick={() => download(true)}
+        >
           Excel
         </Button>
-        <Button variant="outline" disabled={!filtered.length} onClick={print}>
+        <Button variant="outline" disabled={updating || !filtered.length} onClick={print}>
           <Printer size={15} />
           {t('Print')} / PDF
         </Button>

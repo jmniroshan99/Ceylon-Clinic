@@ -1,4 +1,4 @@
-import {Skeleton} from './PageBoundary'
+import { Skeleton } from './PageBoundary'
 import { useState, type ReactNode } from 'react'
 import { Dialog } from 'radix-ui'
 import { X, Inbox, ChevronDown, Languages, Search } from 'lucide-react'
@@ -82,7 +82,7 @@ export function Load<T>({ query, children }: { query: UseQueryResult<T>; childre
         {t(query.error.message)} <Button onClick={() => query.refetch()}>{t('Retry')}</Button>
       </div>
     )
-  if (!query.data)return <Skeleton/>
+  if (!query.data) return <Skeleton />
   return children(query.data)
 }
 export function Find({

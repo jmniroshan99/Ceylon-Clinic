@@ -31,21 +31,21 @@ import { useTranslation } from 'react-i18next'
 import { Auth, accounts } from './Auth'
 import { Brand, Language, Button, Modal } from './ui'
 import { t } from './i18n'
-import { CatalogueBranch,invalidateAfter,BusinessError, client, local, partition, rpc, supa } from './api'
+import { CatalogueBranch, invalidateAfter, BusinessError, client, local, partition, rpc, supa } from './api'
 import type { Session, Run, Props, Branch, Role, Input } from './types'
 
 import '@fontsource-variable/inter/standard.css'
 import '@fontsource-variable/noto-sans-sinhala'
 import '@fontsource-variable/noto-sans-tamil'
 import './style.css'
-import {PageBoundary,Skeleton} from './PageBoundary'
-const Health=lazy(()=>import('./Health'))
+import { PageBoundary, Skeleton } from './PageBoundary'
+const Health = lazy(() => import('./Health'))
 const Platform = lazy(() => import('./Platform')),
   Trade = lazy(() => import('./Trade')),
   Care = lazy(() => import('./Care')),
   Reports = lazy(() => import('./Reports'))
 const menu = {
-  health:['System Health',Activity],
+  health: ['System Health', Activity],
   overview: ['Overview', LayoutDashboard],
   centres: ['Centres', Building2],
   sites: ['Deployments', Globe],
@@ -65,7 +65,7 @@ const menu = {
 } as const
 type Page = keyof typeof menu
 const navigation: Record<Role, Page[]> = {
-  'Super Admin': ['overview', 'centres', 'stock', 'sites', 'audit','health'],
+  'Super Admin': ['overview', 'centres', 'stock', 'sites', 'audit', 'health'],
   Admin: ['overview', 'team', 'stock', 'orders', 'sales', 'reports', 'audit', 'settings'],
   Pharmacist: ['dispense', 'stock', 'orders'],
   Cashier: ['pos', 'sales'],
@@ -105,12 +105,15 @@ function App() {
       document.getElementById('root')!.inert = false
     }
     // Start fading as soon as React is ready. The CSS animation is only a fallback.
-    document.getElementById('root')!.inert=false
-    launch.style.pointerEvents='none'
-    if(!launch.getAnimations().length||matchMedia('(prefers-reduced-motion: reduce)').matches){dismiss();return}
-    const exit=launch.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})
-    void exit.finished.then(dismiss,dismiss)
-    return ()=>exit.cancel()
+    document.getElementById('root')!.inert = false
+    launch.style.pointerEvents = 'none'
+    if (!launch.getAnimations().length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dismiss()
+      return
+    }
+    const exit = launch.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
+    void exit.finished.then(dismiss, dismiss)
+    return () => exit.cancel()
   }, [])
   const { pathname } = useLocation(),
     navigate = useNavigate()
@@ -171,7 +174,7 @@ function App() {
     const data = await rpc<Session>('session')
     const next = branchFor(data, root === 'c' ? slug : '')
     const account = local ? name : !next ? (await supa?.auth.getSession())?.data.session?.user.email : ''
-    partition(data.uid, next?next.id+':'+next.role:'platform')
+    partition(data.uid, next ? next.id + ':' + next.role : 'platform')
     setUser(account || '')
     setSession(data)
     setNotice('')
@@ -194,7 +197,7 @@ function App() {
         setNotice('No active assignment found yet.')
         return
       }
-      partition(fresh.uid, next.id+':'+next.role)
+      partition(fresh.uid, next.id + ':' + next.role)
       setSession(fresh)
     } catch (err) {
       if (current === epoch.current) setNotice((err as Error).message)
@@ -250,7 +253,7 @@ function App() {
         const fresh = await rpc<Session>('session')
         if (!live || checkEpoch !== epoch.current) return
         if (JSON.stringify(fresh) !== JSON.stringify(session)) {
-          partition(fresh.uid, JSON.stringify(fresh.branches.map(v=>[v.id,v.role])))
+          partition(fresh.uid, JSON.stringify(fresh.branches.map((v) => [v.id, v.role])))
           setNotice('')
           setSession(fresh)
         }
@@ -287,14 +290,15 @@ function App() {
       const result = await rpc<T>(op, b, x)
       if (epoch.current !== current) return
       if (!['print', 'export', 'search', 'invoice_file', 'platform_stock'].includes(op)) {
-        if (op === 'settings' || op==='staff'||op==='permissions') {
+        if (op === 'settings' || op === 'staff' || op === 'permissions') {
           const fresh = await rpc<Session>('session')
           if (epoch.current !== current) return
-          if(JSON.stringify(fresh)!==JSON.stringify(session))partition(fresh.uid,JSON.stringify(fresh.branches.map(v=>[v.id,v.role])))
+          if (JSON.stringify(fresh) !== JSON.stringify(session))
+            partition(fresh.uid, JSON.stringify(fresh.branches.map((v) => [v.id, v.role])))
           setSession(fresh)
         }
-        if(op==='checkout')void invalidateAfter(op,b)
-        else await invalidateAfter(op,b)
+        if (op === 'checkout') void invalidateAfter(op, b)
+        else await invalidateAfter(op, b)
         setNotice(
           op === 'refund' || (op === 'cash_entry' && x.kind === 'Partial refund')
             ? 'Sent to centre admin'
@@ -345,13 +349,16 @@ function App() {
       </div>
     )
   const props: Props = { branch, role, session, page, run, go }
-  const Component = page==='health'?Health:['pos', 'stock', 'orders', 'sales'].includes(page)
-    ? Trade
-    : page === 'reports'
-      ? Reports
-      : ['patient', 'queue', 'patients', 'dispense', 'doctor'].includes(page)
-        ? Care
-        : Platform
+  const Component =
+    page === 'health'
+      ? Health
+      : ['pos', 'stock', 'orders', 'sales'].includes(page)
+        ? Trade
+        : page === 'reports'
+          ? Reports
+          : ['patient', 'queue', 'patients', 'dispense', 'doctor'].includes(page)
+            ? Care
+            : Platform
   return (
     <div className="shell">
       {open && <button aria-label="Close menu" className="shade" onClick={() => drawer(false)} />}
@@ -373,7 +380,7 @@ function App() {
                 value={branch.slug}
                 onChange={(e) => {
                   epoch.current++
-                  partition(session.uid, e.target.value+':'+branchFor(session,e.target.value)?.role)
+                  partition(session.uid, e.target.value + ':' + branchFor(session, e.target.value)?.role)
                   drawer(false)
                   navigate('/c/' + e.target.value)
                 }}
@@ -486,9 +493,13 @@ function App() {
               {t('Offline')}
             </div>
           )}
-          <CatalogueBranch.Provider value={branch.id||null}><PageBoundary key={session.uid+branch.id+role+page}><Suspense fallback={<Skeleton/>}>
-            <Component {...props} />
-          </Suspense></PageBoundary></CatalogueBranch.Provider>
+          <CatalogueBranch.Provider value={branch.id || null}>
+            <PageBoundary key={session.uid + branch.id + role + page}>
+              <Suspense fallback={<Skeleton />}>
+                <Component {...props} />
+              </Suspense>
+            </PageBoundary>
+          </CatalogueBranch.Provider>
         </main>
       </div>
       {busy && <div className="progress" />}

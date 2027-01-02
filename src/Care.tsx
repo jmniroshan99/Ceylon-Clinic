@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
 import { CalendarPlus, Plus, Printer } from 'lucide-react'
-import { local, rpc, supa, client, useData, date, time, day, money } from './api'
+import { local, rpc, supa, invalidateAfter, useData, date, time, day, money } from './api'
 import { Button, Heading, Load, Tag, Form, Modal, Find, Empty, printBlock, type Field } from './ui'
 import { t } from './i18n'
 import type { Care as Data, Input, Props } from './types'
@@ -24,7 +24,7 @@ function Phone({ phone, branch }: { phone: string; branch: string }) {
       ? await rpc<{ challenge?: string; verified?: boolean }>('phone', null, payload)
       : (await supa?.functions.invoke('phone', { body: payload }))?.data
     if (res?.verified) {
-      await client.invalidateQueries()
+      await invalidateAfter('profile', branch)
       return
     }
     if (!res?.challenge) throw Error('Verification unavailable')

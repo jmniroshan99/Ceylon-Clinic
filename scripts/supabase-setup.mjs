@@ -79,9 +79,9 @@ select to_regprocedure('clinic.billing_before_cashier_history(text,uuid,jsonb,te
 `
 }
 
-export function performanceInstall(){
- const sql=readFileSync('supabase/migrations/20270101001800_performance.sql','utf8')
- return `-- Apply after 14-cashier-history.sql
+export function performanceInstall() {
+  const sql = readFileSync('supabase/migrations/20270101001800_performance.sql', 'utf8')
+  return `-- Apply after 14-cashier-history.sql
 begin;
 do $performance$
 begin
@@ -110,7 +110,7 @@ export function prepare() {
   preparePayment(path)
   writeFileSync(path + '/13-receipts.sql', receiptInstall())
   writeFileSync(path + '/14-cashier-history.sql', cashierHistoryInstall())
-  writeFileSync(path + '/15-performance.sql',performanceInstall())
+  writeFileSync(path + '/15-performance.sql', performanceInstall())
   for (const script of ['02-owner.sql', '03-verify.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }

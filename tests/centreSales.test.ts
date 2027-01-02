@@ -1,3 +1,4 @@
+import { period } from '../src/transactionMath'
 import { expect, it } from 'vitest'
 import { centreSales, intervalLabel } from '../src/centreSales'
 
@@ -35,4 +36,10 @@ it('shows just the requested part of each week or month', () => {
   expect(intervalLabel('2026-12-28', 'Weekly', '2026-12-30', '2027-01-02')).toBe('2026-12-30 – 2027-01-02')
   expect(intervalLabel('2024-02-01', 'Monthly', '2024-02-02', '2024-03-02')).toBe('2024-02-02 – 2024-02-29')
   expect(intervalLabel('2024-03-01', 'Monthly', '2024-02-02', '2024-03-01')).toBe('2024-03-01')
+})
+
+it('includes the selected month and 30-day boundaries in Colombo', () => {
+  expect(period('Previous month', '2024-03-18', '', '')).toEqual({ from: '2024-02-01', to: '2024-02-29' })
+  expect(period('Previous month', '2027-01-02', '', '')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+  expect(period('Last 30 days', '2027-01-02', '', '')).toEqual({ from: '2026-12-04', to: '2027-01-02' })
 })

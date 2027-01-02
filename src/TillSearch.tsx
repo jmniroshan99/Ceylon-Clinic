@@ -1,6 +1,6 @@
-import { useEffect,useState, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { Star, Barcode, Plus, RefreshCw, LockKeyhole } from 'lucide-react'
-import { money, date,useData,useDebounced } from './api'
+import { money, date, useData, useDebounced } from './api'
 import { t } from './i18n'
 import { Button, Tag } from './ui'
 import { useMedicineSearch } from './Medicines'
@@ -25,7 +25,7 @@ type Props = {
 
 export function TillSearch({
   data,
-  items:localItems,
+  items: localItems,
   query,
   search,
   input,
@@ -57,16 +57,26 @@ export function TillSearch({
   const frequency = new Map<string, number>()
   if (data.frequent_items) data.frequent_items.forEach((id, i, items) => frequency.set(id, items.length - i))
   else for (const id of sales) frequency.set(id, (frequency.get(id) || 0) + 1)
-  const [offset,move]=useState(0)
-  const [catalogueOffset,browse]=useState(0)
-  const [scan,submit]=useState('')
-  const term=useDebounced(q)
-  const remote=!!data.moreItems&&(!!q||!!filter||offset>0)
-  const ready=remote&&(term===q||scan===q)
-  const ids=filter==='Favourites'?favorites:filter==='Recent'||filter==='Frequent'?[...frequency.keys()]:undefined
-  const lookup=useData<{items:Item[],moreItems:boolean}>('stock',scope.split(':')[2],{view:'lookup',query:q,start:offset,...(ids?{ids}:{category:filter})},ready)
-  const items=remote?(ready?lookup.data?.items??[]:[]):localItems
-  const showRegister = !servicesOnly && q.length >= 2
+  const [offset, move] = useState(0)
+  const [catalogueOffset, browse] = useState(0)
+  const [scan, submit] = useState('')
+  const term = useDebounced(q, 200)
+  const remote = !!data.moreItems && (!!q || !!filter || offset > 0)
+  const ready = remote && (term === q || scan === q)
+  const ids =
+    filter === 'Favourites'
+      ? favorites
+      : filter === 'Recent' || filter === 'Frequent'
+        ? [...frequency.keys()]
+        : undefined
+  const lookup = useData<{ items: Item[]; moreItems: boolean }>(
+    'stock',
+    scope.split(':')[2],
+    { view: 'lookup', query: q, start: offset, ...(ids ? { ids } : { category: filter }) },
+    ready,
+  )
+  const items = remote ? (ready ? (lookup.data?.items ?? []) : []) : localItems
+  const showRegister = !servicesOnly && !scan && q.length >= 2
   function actions(v: Waiting, onBill = false) {
     if (!data.billing || servicesOnly) return null
     const sent = data.requests.some(
@@ -89,16 +99,23 @@ export function TillSearch({
       </div>
     )
   }
-  const { data: register, results, isError, refetch,hasMore } = useMedicineSearch(q, '', showRegister,catalogueOffset)
+  const {
+    data: register,
+    results,
+    isError,
+    refetch,
+    hasMore,
+  } = useMedicineSearch(q, '', showRegister, catalogueOffset)
   const referenceIds = new Set(results.map(({ m }) => register?.snapshot + ':' + m.rows[0]))
   const linked = new Set(data.items.map((i) => i.nmra_id))
   const references = results.filter(({ m }) => !linked.has(register?.snapshot + ':' + m.rows[0]))
   const matching = new Set(items.map((i) => i.id))
-  const hits = showRegister&&!remote
-    ? data.items.filter(
-        (i) => i.active !== false && (matching.has(i.id) || (!!i.nmra_id && referenceIds.has(i.nmra_id))),
-      )
-    : items
+  const hits =
+    showRegister && !remote
+      ? data.items.filter(
+          (i) => i.active !== false && (matching.has(i.id) || (!!i.nmra_id && referenceIds.has(i.nmra_id))),
+        )
+      : items
   const products = hits.filter(
     (i) =>
       !filter ||
@@ -133,20 +150,30 @@ export function TillSearch({
       return
     }
     setMessage('')
-    move(0);browse(0);add(i, pack(i))
+    move(0)
+    browse(0)
+    add(i, pack(i))
   }
-  useEffect(()=>{
-    if(!scan||pending||scan!==q)return
-    if(lookup.isError){submit('');setMessage('Check connection and retry');return}
-    if(!lookup.data)return
+  useEffect(() => {
+    if (!scan || pending || scan !== q) return
+    if (lookup.isError) {
+      submit('')
+      setMessage('Check connection and retry')
+      return
+    }
+    if (!lookup.data) return
     submit('')
-    const i=tillSelection(lookup.data.items,scan)
-    if(i)choose(i)
-    else if(lookup.data.items.length)setMessage('Choose a matching product below.')
-  },[lookup.data,lookup.isError,scan,q,pending])
+    const i = tillSelection(lookup.data.items, scan)
+    if (i) choose(i)
+    else if (lookup.data.items.length) setMessage('Choose a matching product below.')
+  }, [lookup.data, lookup.isError, scan, q, pending])
   function enter() {
     if (!q || pending) return
-    if(remote){move(0);submit(q);return}
+    if (remote) {
+      move(0)
+      submit(q)
+      return
+    }
     const i = tillSelection(products, q)
     if (i) choose(i)
     else setMessage(products.length ? 'Choose a matching product below.' : '')
@@ -185,7 +212,10 @@ export function TillSearch({
           aria-label={t('Scan barcode or search products')}
           placeholder={t('Name, generic, item number or barcode')}
           onChange={(e) => {
-            submit('');move(0);browse(0);search(e.target.value)
+            submit('')
+            move(0)
+            browse(0)
+            search(e.target.value)
             setMessage('')
             more(12)
             showMore(5)
@@ -204,7 +234,9 @@ export function TillSearch({
           aria-label={t('Product filter')}
           value={filter}
           onChange={(e) => {
-            move(0);submit('');setFilter(e.target.value)
+            move(0)
+            submit('')
+            setFilter(e.target.value)
             more(12)
           }}
         >
@@ -213,7 +245,7 @@ export function TillSearch({
             'Favourites',
             'Recent',
             'Frequent',
-            ...(data.categories??new Set(data.items.map((i) => i.category).filter(Boolean))),
+            ...(data.categories ?? new Set(data.items.map((i) => i.category).filter(Boolean))),
           ].map((k) => (
             <option key={k} value={k}>
               {t(categories[k] || k)}
@@ -249,7 +281,11 @@ export function TillSearch({
           </Button>
         )
       })}
-      {remote&&(!ready||lookup.isFetching)?<small role="status">{t('Loading')}</small>:remote&&lookup.isError?<Button onClick={()=>lookup.refetch()}>{t('Retry')}</Button>:sorted.length ? (
+      {remote && (!ready || lookup.isFetching) ? (
+        <small role="status">{t('Loading')}</small>
+      ) : remote && lookup.isError ? (
+        <Button onClick={() => lookup.refetch()}>{t('Retry')}</Button>
+      ) : sorted.length ? (
         <div className="till-results">
           {sorted.slice(0, limit).map((i) => {
             const canAdd = !pending && available(i)
@@ -357,20 +393,52 @@ export function TillSearch({
           {!filter && !servicesOnly && t('A Centre Admin or pharmacist can receive stock.')}
         </p>
       )}
-      {data.moreItems&&<div className="till-tools">
-       {offset>0&&<Button variant="outline" onClick={()=>{move(offset-64);more(12)}}>{t('Previous')}</Button>}
-       {(remote?lookup.data?.moreItems:true)&&<Button variant="outline" onClick={()=>{move(offset+64);more(12)}}>{t('Next')}</Button>}
-      </div>}
+      {data.moreItems && (
+        <div className="till-tools">
+          {offset > 0 && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                move(offset - 64)
+                more(12)
+              }}
+            >
+              {t('Previous')}
+            </Button>
+          )}
+          {(remote ? lookup.data?.moreItems : true) && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                move(offset + 64)
+                more(12)
+              }}
+            >
+              {t('Next')}
+            </Button>
+          )}
+        </div>
+      )}
       {showRegister && isError && (
         <div role="alert">
           {t('Could not load the register')} <Button onClick={() => refetch()}>{t('Retry')}</Button>
         </div>
       )}
       {showRegister && !register && !isError && <small role="status">{t('Loading')}</small>}
-      {showRegister&&register&&(catalogueOffset>0||hasMore)&&<div className="till-tools">
-       {catalogueOffset>0&&<Button variant="outline" onClick={()=>browse(catalogueOffset-25)}>{t('Previous')}</Button>}
-       {hasMore&&<Button variant="outline" onClick={()=>browse(catalogueOffset+25)}>{t('Next')}</Button>}
-      </div>}
+      {showRegister && register && (catalogueOffset > 0 || hasMore) && (
+        <div className="till-tools">
+          {catalogueOffset > 0 && (
+            <Button variant="outline" onClick={() => browse(catalogueOffset - 25)}>
+              {t('Previous')}
+            </Button>
+          )}
+          {hasMore && (
+            <Button variant="outline" onClick={() => browse(catalogueOffset + 25)}>
+              {t('Next')}
+            </Button>
+          )}
+        </div>
+      )}
       {!!references.length && register && (
         <div className="till-register">
           <div className="row">

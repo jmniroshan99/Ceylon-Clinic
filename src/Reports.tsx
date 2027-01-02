@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {exportFile} from './exportFile'
-import {rpc} from './api'
+import { exportFile } from './exportFile'
+import { rpc } from './api'
 import {
   ChartNoAxesCombined,
   Printer,
@@ -22,7 +22,15 @@ import type { Props } from './types'
 import './reports.css'
 
 const sales = 'Centre sales'
-const presets = ['Today', 'Yesterday', 'Last 7 days', 'Last 30 days','This month','Previous month', 'Custom range']
+const presets = [
+  'Today',
+  'Yesterday',
+  'Last 7 days',
+  'Last 30 days',
+  'This month',
+  'Previous month',
+  'Custom range',
+]
 const datesFor = (v: string) => period(v, day(), '', '')
 
 export default function Reports(props: Props) {
@@ -42,13 +50,30 @@ function CentreReports({ branch, run }: Props) {
   const { from, to } = generated
   const valid = range.from && range.to && range.from <= range.to
   const dirty = range.from !== from || range.to !== to
-  const centre=title===sales
-  const options=['Revenue','Cashier performance','Outstanding credit','Shifts','Cash journal','Payments','Stock movements','Inventory','Purchases','Appointments','Dispensing']
-  const [cursors,setCursors]=useState<{at:unknown,num:unknown}[]>([])
-  const payments=title==='Payments'
-  const request={...generated,kind:title,...(centre?{group}:{}),...(payments?{page:true,cursor:cursors.at(-1)}:{})}
-  const query=useData<ReportData>('report',branch.id,request)
-  
+  const centre = title === sales
+  const options = [
+    'Revenue',
+    'Cashier performance',
+    'Outstanding credit',
+    'Shifts',
+    'Cash journal',
+    'Payments',
+    'Stock movements',
+    'Inventory',
+    'Purchases',
+    'Appointments',
+    'Dispensing',
+  ]
+  const [cursors, setCursors] = useState<{ at: unknown; num: unknown }[]>([])
+  const payments = title === 'Payments'
+  const request = {
+    ...generated,
+    kind: title,
+    ...(centre ? { group } : {}),
+    ...(payments ? { page: true, cursor: cursors.at(-1) } : {}),
+  }
+  const query = useData<ReportData>('report', branch.id, request, !dirty)
+
   const canExport = !branch.denied?.includes('Export')
   const canPrint = !branch.denied?.includes('Print')
   const controller = useRef<AbortController | null>(null)
@@ -56,8 +81,10 @@ function CentreReports({ branch, run }: Props) {
   function apply() {
     if (!valid) return
     notify('')
-    if (dirty){setCursors([]);generate(range)}
-    else void query.refetch()
+    if (dirty) {
+      setCursors([])
+      generate(range)
+    } else void query.refetch()
   }
   const dates = from === to ? date(from) : date(from) + ' – ' + date(to)
   return (
@@ -69,7 +96,8 @@ function CentreReports({ branch, run }: Props) {
           disabled={busy}
           value={title}
           onChange={(e) => {
-            setCursors([]);pick(e.target.value)
+            setCursors([])
+            pick(e.target.value)
             notify('')
           }}
         >
@@ -159,9 +187,9 @@ function CentreReports({ branch, run }: Props) {
         ) : (
           <Load query={query}>
             {(data) => {
-              const records=data[title]??[]
-              const paged=payments && Object.keys(data).length===1
-              const rows=paged?records.slice(0,100):records
+              const records = data[title] ?? []
+              const paged = payments && Object.keys(data).length === 1
+              const rows = paged ? records.slice(0, 100) : records
               const keys = Object.keys(rows[0] ?? {})
               const { lines, totals } = centreSales(data, group)
               const empty = centre ? !lines.length : !rows.length
@@ -216,21 +244,26 @@ function CentreReports({ branch, run }: Props) {
                       ]),
                       [t('Total'), totals.bills, totals.gross / 100, totals.refunds / 100, totals.net / 100],
                     ]
-                    let all=rows
-                    if(paged&&(records.length>100||cursors.length)){
+                    let all = rows
+                    if (paged && (records.length > 100 || cursors.length)) {
                       // Start at the newest page, even if the admin has browsed further.
-                      all=[]
+                      all = []
                       let cursor
-                      for(;;){
-                        const next:ReportData=await rpc('report',branch.id,{...request,cursor},task.signal)
-                        const chunk=next.Payments??[]
-                        all.push(...chunk.slice(0,100))
-                        if(chunk.length<=100)break
-                        cursor={at:chunk[99].at,num:chunk[99].num}
+                      for (;;) {
+                        const next: ReportData = await rpc(
+                          'report',
+                          branch.id,
+                          { ...request, cursor, chunk: 'export' },
+                          AbortSignal.any([task.signal, AbortSignal.timeout(30000)]),
+                        )
+                        const chunk = next.Payments ?? []
+                        all.push(...chunk.slice(0, 2000))
+                        if (chunk.length <= 2000) break
+                        cursor = { at: chunk[1999].at, num: chunk[1999].num }
                       }
                     }
-                    const file=await exportFile(centre?body:all,name,format==='Excel',task.signal)
-                    if(!task.signal.aborted)download(file)
+                    const file = await exportFile(centre ? body : all, name, format === 'Excel', task.signal)
+                    if (!task.signal.aborted) download(file)
                   }
                   notify('Report ready')
                 } catch {
@@ -378,11 +411,25 @@ function CentreReports({ branch, run }: Props) {
                         </table>
                       </div>
                     )}
-                    {paged && (records.length>100||cursors.length>0)&&<div className="cr-tools">
-                    <small>{t('Print current page · Export all pages')}</small>
-                    <Button variant="outline" disabled={busy||!cursors.length} onClick={()=>setCursors(cursors.slice(0,-1))}>{t('Previous')}</Button>
-                    <Button variant="outline" disabled={busy||records.length<=100} onClick={()=>setCursors([...cursors,{at:rows[99].at,num:rows[99].num}])}>{t('Next')}</Button>
-                    </div>}
+                    {paged && (records.length > 100 || cursors.length > 0) && (
+                      <div className="cr-tools">
+                        <small>{t('Print current page · Export all pages')}</small>
+                        <Button
+                          variant="outline"
+                          disabled={busy || !cursors.length}
+                          onClick={() => setCursors(cursors.slice(0, -1))}
+                        >
+                          {t('Previous')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={busy || records.length <= 100}
+                          onClick={() => setCursors([...cursors, { at: rows[99].at, num: rows[99].num }])}
+                        >
+                          {t('Next')}
+                        </Button>
+                      </div>
+                    )}
                     {empty && <Empty />}
                   </article>
                 </div>

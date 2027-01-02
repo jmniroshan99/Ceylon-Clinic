@@ -47,9 +47,9 @@ export async function tablePdf(source: HTMLElement, filename: string, signal: Ab
       })
     }
     // Repeat the header and keep complete item rows together, including handover notes.
-    let count=0
+    let count = 0
     for (const item of items) {
-      if(++count%16===0)await new Promise(resolve=>setTimeout(resolve,0))
+      if (++count % 16 === 0) await new Promise((resolve) => setTimeout(resolve, 0))
       signal.throwIfAborted()
       rows.append(item)
       if (sheet.offsetHeight > maxHeight && rows.rows.length > 1) {
