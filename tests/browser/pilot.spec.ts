@@ -919,6 +919,7 @@ test('Centre sales report filters, downloads and follows admin branch access', a
 test('Administrator directory supports multiple centres and mobile pending invitations', async ({
   page: p,
 }) => {
+  test.setTimeout(45000)
   await p.goto('/platform/administrators')
   await button(p, 'Add administrator').click()
   const form = p.getByRole('dialog')
@@ -944,6 +945,16 @@ test('Administrator directory supports multiple centres and mobile pending invit
   )
   await expect.poll(() => p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await shot(p, 'team-mobile')
+  for (const [lang, title] of [
+    ['si', si['Team & Access Management']],
+    ['ta', ta['Team & Access Management']],
+    ['en', 'Team & Access Management'],
+  ]) {
+    await p.getByLabel('Language', { exact: true }).last().selectOption(lang)
+    await expect(p.locator('h1')).toHaveText(title)
+    await p.evaluate(() => document.fonts.ready)
+    await expect.poll(() => p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  }
   await button(p, 'Manage Pending Worker').click()
   await button(p, 'Remove centre membership').click()
   await button(p, 'Remove centre membership').click()
