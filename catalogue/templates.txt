@@ -1,0 +1,18 @@
+SUR|First aid|Adhesive plasters,Waterproof plasters,Blister plasters,Sterile wound dressing,Non-adherent dressing,Absorbent dressing,Gauze pads,Sterile gauze roll,Absorbent cotton wool,Crepe bandage,Elastic bandage,Triangular bandage,Conforming bandage,Microporous tape,Surgical adhesive tape,Wound closure strips,Sterile eye pads,Alcohol swabs,Instant cold compress,Bandage scissors,Splinter tweezers,First aid kit
+CON|Clinic supplies|Nitrile examination gloves,Latex examination gloves,Vinyl examination gloves,Sterile surgical gloves,Procedure masks,Respirator masks,Face shields,Disposable gowns,Surgical caps,Shoe covers,Examination couch rolls,Disposable sheets,Specimen containers,Sharps containers,Sterile syringes,Insulin syringes,Injection needles,IV cannulas,Urinary catheters,Urine bags,Clinical wipes,Surface disinfectant,Alcohol hand rub,Tongue depressors
+DEV|Monitoring|Digital thermometer,Infrared thermometer,Upper arm blood pressure monitor,Wrist blood pressure monitor,Adult BP cuff,Paediatric BP cuff,Blood glucose meter,Glucose test strips,Lancets,Lancing device,Pulse oximeter,Weighing scale,Pregnancy test,Ovulation test,Nebuliser,Adult nebuliser mask,Paediatric nebuliser mask,Inhaler spacer,Peak flow meter
+EQP|Mobility|Walking stick,Quad cane,Axillary crutches,Elbow crutches,Walking frame,Rollator,Manual wheelchair,Transport wheelchair,Commode chair,Shower chair,Pressure relief cushion,Walking stick tip
+EQP|Supports|Arm sling,Wrist support,Ankle brace,Knee support,Lumbar belt,Cervical collar,Compression stockings,Hot water bottle,Reusable hot and cold pack
+VIT|Vitamins|Vitamin A,Vitamin B complex,Vitamin C,Vitamin D,Vitamin E,Multivitamin tablets
+SUP|Nutrition|Calcium supplements,Iron supplements,Zinc supplements,Magnesium supplements,Multimineral supplements,Probiotics,Omega oil capsules,Adult nutrition powder,Protein powder,Electrolyte drink mix,Glucose powder
+BAB|Baby care|Baby nappies,Diaper pants,Baby wipes,Changing mat,Feeding bottle,Bottle teat,Pacifier,Bottle brush,Baby bib,Baby bath wash,Baby lotion,Baby shampoo,Baby oil
+BAB|Mother care|Manual breast pump,Electric breast pump,Nursing pads,Breast milk storage bags,Maternity pads
+PER|Adult care|Adult diapers,Incontinence underwear,Incontinence pads,Disposable underpads,Reusable bed protector
+PER|Personal care|Menstrual pads,Panty liners,Menstrual cup,Tissues,Cotton buds,Wet wipes,Bathing soap,Hand wash,Deodorant,Disposable razor,Shaving cream,Intimate wash
+PER|Oral care|Adult toothbrush,Children's toothbrush,Toothpaste,Dental floss,Mouthwash,Interdental brush,Denture brush,Denture case
+COS|Skin and hair|Face wash,Moisturiser,Sunscreen,Lip balm,Shampoo,Hair conditioner,Body lotion,Hand cream,Cleanser
+PER|Accessories|Comb,Hair brush,Shower cap,Nail clipper
+DEV|Specialist care|Condoms,Personal lubricant,Contact lens case,Contact lens solution,Eye shield,Ear plugs,Ostomy bags,Stoma barrier rings,Diabetic socks,Protective insoles
+GEN|Accessories|Hearing aid batteries,Device batteries,Pill organiser,Tablet cutter,Measuring cup,Oral dropper,Medicine spoon,Insulated carry bag,Ice brick
+GEN|Convenience|Bottled water,Packaged tea,Packaged snacks
+SRV|Services|Pharmacist counselling,Blood pressure check,Device demonstration,Medicine return and disposal intake

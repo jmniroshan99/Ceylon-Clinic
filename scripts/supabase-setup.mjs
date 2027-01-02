@@ -1,3 +1,4 @@
+import { retailMigration, prepareRetail } from './retail.mjs'
 import { stockMigration, prepareStock } from './admin-stock.mjs'
 import { cashierMigration, prepareCashier } from './cashier-bill.mjs'
 import { paymentMigration, preparePayment } from './cashier-payment.mjs'
@@ -13,6 +14,7 @@ export function installer() {
       (n) =>
         n.endsWith('.sql') &&
         ![
+          retailMigration,
           medicineMigration,
           inventoryMigration,
           billingMigration,
@@ -144,6 +146,7 @@ export function prepare() {
   writeFileSync(path + '/16-staff-management.sql', staffInstall())
   writeFileSync(path + '/17-staff-usernames.sql', usernameInstall())
   writeFileSync(path + '/18-audit-performance.sql', monitorInstall())
+  prepareRetail(path)
   for (const script of ['02-owner.sql', '03-verify.sql', '18-verify-audit.sql']) {
     writeFileSync(path + '/' + script, readFileSync('scripts/supabase/' + script))
   }

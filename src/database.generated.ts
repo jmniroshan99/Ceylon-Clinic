@@ -5,13 +5,15 @@ export interface Tables {
     id: string
     item: string
     lot: string
-    expiry: string
+    expiry: string | null
     qty: number
     cost: number
     state: string | null
     purchase: string | null
     made: string | null
     received_at: string | null
+    serial: string | null
+    vendor_lot: string | null
   }
   branch: {
     id: string
@@ -159,6 +161,13 @@ export interface Tables {
     shelf: string | null
     details: unknown
     supplier: string | null
+    retail_key: string | null
+    variant: string | null
+    tracking: string
+    undated: boolean
+    internal_use: boolean
+    aliases: string | null
+    warranty_months: number | null
   }
   journal: {
     branch: string
@@ -282,6 +291,54 @@ export interface Tables {
     at: string | null
     old_price: number | null
     new_price: number | null
+  }
+  retail_conflict: {
+    version: string
+    code: string
+    proposed: unknown | null
+  }
+  retail_decision: {
+    code: string | null
+    actor: string
+    at: string | null
+    decision: string
+    classification: string | null
+    evidence: string
+  }
+  retail_import: {
+    version: string
+    part: number
+    checksum: string
+    rows: number
+    at: string | null
+  }
+  retail_ref: {
+    code: string
+    family: string
+    category: string
+    label: string
+    unit: string
+    source: string
+    page: number | null
+    attrs: unknown
+    keywords: string
+    review: string
+    classification: string | null
+    evidence: string | null
+    reviewed_by: string | null
+    reviewed_at: string | null
+    review_until: string | null
+    release: string
+    fingerprint: string
+  }
+  retail_service: {
+    branch: string
+    code: string
+    authorised_by: string
+    evidence: string
+    practitioner: string
+    fee: number
+    active: boolean
   }
   rx: {
     branch: string

@@ -1,3 +1,4 @@
+import { parts as retailParts } from './retail.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
@@ -67,6 +68,7 @@ export async function reset(name) {
       'scripts/fixtures.sql',
     ])
       await db.query(readFileSync(path, 'utf8'))
+    for (const part of retailParts()) await db.query(part)
   } finally {
     await db.end()
   }

@@ -1,3 +1,4 @@
+import { schema, parts, verify } from './retail.mjs'
 import { stockInstall, stockVerify } from './admin-stock.mjs'
 import { paymentInstall, paymentVerify } from './cashier-payment.mjs'
 import { cashierInstall, cashierVerify } from './cashier-bill.mjs'
@@ -137,6 +138,14 @@ try {
   await db.query(usernameInstall())
   await db.query(monitorInstall())
   await db.query(monitorInstall())
+  await db.query(schema())
+  await db.query(schema())
+  const chunks = parts()
+  await assert.rejects(db.query(chunks[1]), /previous part/)
+  await db.query(chunks[0])
+  for (const chunk of chunks) await db.query(chunk)
+  for (const [key, valid] of Object.entries((await db.query(verify())).rows[0]))
+    assert.equal(valid, true, key)
   assert.equal(
     (
       await db.query(
