@@ -6,6 +6,18 @@ A trilingual Sri Lankan clinic and pharmacy pilot. Run it with the supplied fict
 
 [Role guides](docs/ROLES.md) · [Hosting and recovery](docs/OPERATIONS.md) · [Original specification](CEYLON_CLINIC_PROMPT.md) · [Verification and limits](docs/VERIFICATION.md)
 
+## Windows quick start
+
+Double-click **Start Ceylon Clinic.bat** in the project folder for the configured Supabase app. The browser opens after the connection check. Keep the terminal open while using the app.
+
+| File | What it does |
+| --- | --- |
+| `Start Ceylon Clinic.bat` | Opens [Ceylon Clinic](http://127.0.0.1:5174/) using your Supabase settings in `.env.local`. |
+| `Start Local Demo.bat` | Opens the [offline demo](http://127.0.0.1:5173/) with fictional accounts. Starts local PostgreSQL and preserves existing demo data. |
+| `Stop Local Database.bat` | Stops the demo database after you close the demo server. Supabase is unaffected. |
+
+Use Node.js 24 with npm. The launchers install missing dependencies on first start, which needs internet access. Only the demo needs PostgreSQL 17 or 18. Press **Ctrl+C** in the server window to stop it and confirm with **Y** if prompted.
+
 ![Platform overview with synthetic accounts](docs/screens/platform.png)
 
 ## Start the pilot
