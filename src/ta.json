@@ -1118,5 +1118,21 @@
   "Bills by hour": "மணிக்கான பட்டியல்கள்",
   "vs previous period": "முந்தைய காலத்தை விட",
   "Alert reviewed": "எச்சரிக்கை ஆய்வு செய்யப்பட்டது",
-  "Thresholds changed": "வரம்புகள் மாற்றப்பட்டன"
+  "Thresholds changed": "வரம்புகள் மாற்றப்பட்டன",
+  "Verify your sign-in": "உள்நுழைவை உறுதிப்படுத்தவும்",
+  "Verify code": "குறியீட்டைச் சரிபார்க்கவும்",
+  "Open workspace": "பணியிடத்தைத் திறக்கவும்",
+  "Authenticator": "அங்கீகாரச் செயலி",
+  "Enter a six-digit code.": "ஆறு இலக்கக் குறியீட்டை உள்ளிடவும்.",
+  "Code accepted. You can retry opening the workspace without another code.": "குறியீடு ஏற்கப்பட்டது. மற்றொரு குறியீடு இல்லாமல் மீண்டும் பணியிடத்தைத் திறக்க முயலலாம்.",
+  "Too many attempts. Wait a minute and try again.": "பல முயற்சிகள். ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்.",
+  "Use a fresh code from the selected authenticator. Check automatic time on your phone.": "தேர்ந்தெடுத்த செயலியின் புதிய குறியீட்டைப் பயன்படுத்தவும். தொலைபேசியின் தானியங்கி நேரத்தைச் சரிபார்க்கவும்.",
+  "Ask the platform owner to enable authenticator sign-in in Supabase.": "Supabase இல் அங்கீகாரச் செயலி உள்நுழைவை இயக்குமாறு தள உரிமையாளரிடம் கேட்கவும்.",
+  "Could not reach the authenticator service. Please retry.": "அங்கீகாரச் சேவையை அணுக முடியவில்லை. மீண்டும் முயலவும்.",
+  "Workspace access was denied. Contact the platform owner.": "பணியிட அணுகல் மறுக்கப்பட்டது. தள உரிமையாளரைத் தொடர்புகொள்ளவும்.",
+  "The workspace service is missing. Ask the owner to check the database setup.": "பணியிடச் சேவை இல்லை. தரவுத்தள அமைப்பைச் சரிபார்க்குமாறு உரிமையாளரிடம் கேட்கவும்.",
+  "Cannot reach the workspace. Check your connection and retry.": "பணியிடத்தை அணுக முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+  "The workspace could not load. Retry or give this reference to the platform owner.": "பணியிடத்தைத் திறக்க முடியவில்லை. மீண்டும் முயலவும் அல்லது இந்தக் குறிப்பைத் தள உரிமையாளரிடம் வழங்கவும்.",
+  "The workspace could not load. Check your connection and retry.": "பணியிடத்தைத் திறக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+  "Sign in again": "மீண்டும் உள்நுழையவும்"
 }

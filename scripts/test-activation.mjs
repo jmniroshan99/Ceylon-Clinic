@@ -219,6 +219,125 @@ try {
   assert.equal(updates, 3)
   await p.goto(origin + '/activate')
   await p.getByText(/Invalid or expired link/).waitFor()
+  // Real Supabase JS client, synthetic Auth and workspace responses only.
+  let confirms = 0,
+    claims = 0,
+    checks = 0,
+    refreshes = 0,
+    enrollments = 0,
+    scenario = 'retry'
+  const factors = ['first', 'second'].map((id) => ({
+    id,
+    friendly_name: id,
+    factor_type: 'totp',
+    status: 'verified',
+  }))
+  const verifiedSession = { ...session, access_token: 'simulated-verified', user: { ...user, factors } }
+  await p.route(process.env.VITE_SUPABASE_URL + '/**', async (route) => {
+    const req = route.request(),
+      url = new URL(req.url())
+    const failure = (status, code) =>
+      route.fulfill({
+        status,
+        json: { code, error_code: code, message: 'Internal details must stay private' },
+      })
+    if (url.pathname.endsWith('/token')) {
+      if (url.searchParams.get('grant_type') === 'refresh_token') {
+        refreshes++
+        return route.fulfill({ json: verifiedSession })
+      }
+      return route.fulfill({ json: session })
+    }
+    if (url.pathname.endsWith('/user'))
+      return route.fulfill({ json: scenario === 'enroll' ? user : verifiedSession.user })
+    if (url.pathname.endsWith('/factors')) {
+      enrollments++
+      return route.fulfill({
+        json: { id: 'setup', type: 'totp', totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg"/>' } },
+      })
+    }
+    if (url.pathname.endsWith('/challenge'))
+      return route.fulfill({ json: { id: 'demo-challenge', type: 'totp' } })
+    if (url.pathname.endsWith('/verify')) {
+      confirms++
+      if (req.postDataJSON().code !== '012345') return failure(422, 'mfa_verification_failed')
+      if (scenario === 'retry') assert.ok(url.pathname.endsWith('/second/verify'))
+      return route.fulfill({ json: verifiedSession })
+    }
+    if (url.pathname.endsWith('/clinic_rpc')) {
+      const { op, x } = req.postDataJSON()
+      if (scenario === 'enroll' && req.headers().authorization === 'Bearer simulated-local-token') {
+        assert.equal(op, 'staff')
+        return route.fulfill({ json: { error: 'MFA required', request: 'synthetic' } })
+      }
+      assert.equal(req.headers().authorization, 'Bearer simulated-verified')
+      if (op === 'staff' && x.action === 'claim') {
+        claims++
+        if (scenario === 'refresh' && refreshes === 0) return failure(401, 'PGRST301')
+        if (scenario === 'expired') return failure(401, 'PGRST301')
+      }
+      if (op === 'session') {
+        checks++
+        if (scenario === 'retry' && checks === 1) return failure(500, 'XX000')
+        if (scenario === 'refresh' && checks === 3) return failure(503, 'PGRST000')
+      }
+    }
+    return route.fallback()
+  })
+  const code = p.locator('[name=code]')
+  const start = async () => {
+    await p.goto(origin + '/platform/audit')
+    await p.locator('[name=email]').fill(user.email)
+    await p.locator('[name=password]').fill('Synthetic-example-123')
+    await p.locator('form button').click()
+    await code.waitFor()
+  }
+  await p.setViewportSize({ width: 360, height: 740 })
+  await start()
+  await p.getByLabel('Authenticator', { exact: true }).selectOption('second')
+  await code.fill('123')
+  await click('Verify code')
+  await p.getByText('Enter a six-digit code.').waitFor()
+  assert.equal(confirms, 0)
+  await code.fill('333333')
+  await click('Verify code')
+  await p.getByText(/Use a fresh code/).waitFor()
+  assert.equal(await code.inputValue(), '')
+  assert.equal(claims, 0)
+  await code.fill('012 345')
+  await click('Verify code')
+  await p.getByText(/session \/ 500 \/ XX000/).waitFor()
+  assert.equal(await code.count(), 0)
+  assert.ok(!(await p.locator('body').innerText()).includes('Internal details'))
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await click('Retry')
+  await p.getByRole('heading', { name: 'Select a centre' }).waitFor()
+  assert.deepEqual([confirms, claims, checks], [2, 1, 2])
+  scenario = 'refresh'
+  await start()
+  await code.fill('012345')
+  await click('Verify code')
+  await p.getByRole('heading', { name: 'Select a centre' }).waitFor()
+  assert.deepEqual([confirms, claims, checks, refreshes], [3, 3, 4, 1])
+  scenario = 'expired'
+  await start()
+  await code.fill('012345')
+  await click('Verify code')
+  await p.getByText(/Your session has expired/).waitFor()
+  await click('Sign in again')
+  await p.locator('[name=email]').waitFor()
+  assert.deepEqual([confirms, claims, checks, refreshes], [4, 5, 4, 2])
+  assert.equal(enrollments, 0)
+  scenario = 'enroll'
+  await start()
+  await p.getByAltText('Authenticator QR').waitFor()
+  await code.fill('012345')
+  await click('Verify code')
+  await p.getByRole('heading', { name: 'Select a centre' }).waitFor()
+  assert.equal(enrollments, 1)
+  console.log(
+    'Authenticator setup, selection, code validation, workspace retry, token refresh and expired sessions passed',
+  )
   console.log(
     'Mock Auth invitation, recovery, fragment cleanup, sign-in, membership claim and centre selection passed',
   )

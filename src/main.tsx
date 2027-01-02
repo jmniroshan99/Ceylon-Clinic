@@ -176,9 +176,9 @@ function App() {
     drawer(false)
     navigate(base + (p === 'overview' ? '' : '/' + p))
   }
-  async function login(name?: string) {
+  async function login(name?: string, claimed?: { reason?: string }) {
     if (local) await rpc('login', null, { name })
-    const claim = await rpc<{ reason?: string }>('staff', null, { action: 'claim' })
+    const claim = claimed ?? (await rpc<{ reason?: string }>('staff', null, { action: 'claim' }))
     const data = await rpc<Session>('session')
     const next = branchFor(data, root === 'c' ? slug : '')
     const account = local ? name : !next ? (await supa?.auth.getSession())?.data.session?.user.email : ''

@@ -81,4 +81,7 @@ Set the same two VITE variables for the intended Netlify deployment and rebuild.
 | HTTP 404 | Confirm the public Data API, project URL and migration result. Wait for its schema cache to refresh |
 | No active branch | Verify that the correct owner UID was assigned or that the user's branch membership is active |
 | MFA enrollment fails | Confirm TOTP is enabled and the authenticator device time is correct. Never share the QR code |
+| Authenticator code rejected | Select the matching authenticator if several are listed. Use the next six-digit code and check automatic time on the phone |
+| Code accepted, workspace unavailable | Select Retry on the same page. A claim reference means staff assignment failed. A session reference means workspace loading failed. Share only the stage, HTTP status and short error code with the owner |
+| Session expired after verification | Select Sign in again. If this repeats, check Supabase Auth and Data API logs at the sign-in time for the project in .env.local. Keep tokens and request headers private |
 | Demo roles still appear | Use port 5174 with supabase:dev instead of the port 5173 pilot |

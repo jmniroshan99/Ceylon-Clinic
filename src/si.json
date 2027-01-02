@@ -1118,5 +1118,21 @@
   "Bills by hour": "පැයකට බිල්පත්",
   "vs previous period": "පෙර කාලයට සාපේක්ෂව",
   "Alert reviewed": "ඇඟවීම සමාලෝචනය කළා",
-  "Thresholds changed": "සීමා වෙනස් කළා"
+  "Thresholds changed": "සීමා වෙනස් කළා",
+  "Verify your sign-in": "පිවිසුම තහවුරු කරන්න",
+  "Verify code": "කේතය තහවුරු කරන්න",
+  "Open workspace": "වැඩබිම විවෘත කරන්න",
+  "Authenticator": "සත්‍යාපන යෙදුම",
+  "Enter a six-digit code.": "ඉලක්කම් හයක කේතයක් ඇතුළත් කරන්න.",
+  "Code accepted. You can retry opening the workspace without another code.": "කේතය පිළිගත්තා. තවත් කේතයක් නැතිව නැවත වැඩබිම විවෘත කළ හැකියි.",
+  "Too many attempts. Wait a minute and try again.": "උත්සාහයන් වැඩියි. මිනිත්තුවක් රැඳී නැවත උත්සාහ කරන්න.",
+  "Use a fresh code from the selected authenticator. Check automatic time on your phone.": "තෝරාගත් සත්‍යාපන යෙදුමෙන් නව කේතයක් ගන්න. දුරකථනයේ ස්වයංක්‍රීය වේලාව පරීක්ෂා කරන්න.",
+  "Ask the platform owner to enable authenticator sign-in in Supabase.": "Supabase හි සත්‍යාපන යෙදුම් පිවිසුම සක්‍රිය කරන ලෙස පද්ධති හිමිකරුගෙන් ඉල්ලන්න.",
+  "Could not reach the authenticator service. Please retry.": "සත්‍යාපන සේවාවට සම්බන්ධ විය නොහැක. නැවත උත්සාහ කරන්න.",
+  "Workspace access was denied. Contact the platform owner.": "වැඩබිමට ප්‍රවේශය ප්‍රතික්ෂේප විය. පද්ධති හිමිකරු අමතන්න.",
+  "The workspace service is missing. Ask the owner to check the database setup.": "වැඩබිම් සේවාව සොයාගත නොහැක. දත්ත සමුදා සැකසුම් පරීක්ෂා කරන ලෙස හිමිකරුගෙන් ඉල්ලන්න.",
+  "Cannot reach the workspace. Check your connection and retry.": "වැඩබිමට සම්බන්ධ විය නොහැක. සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+  "The workspace could not load. Retry or give this reference to the platform owner.": "වැඩබිම විවෘත කළ නොහැක. නැවත උත්සාහ කරන්න හෝ මෙම යොමුව පද්ධති හිමිකරුට දෙන්න.",
+  "The workspace could not load. Check your connection and retry.": "වැඩබිම විවෘත කළ නොහැක. සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+  "Sign in again": "නැවත පිවිසෙන්න"
 }

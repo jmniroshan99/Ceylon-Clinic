@@ -6,6 +6,28 @@ import type { Input } from './types'
 declare const __LOCAL__: boolean
 declare const __BUILD__: string
 export class BusinessError extends Error {}
+// Do not pass database details, request bodies or tokens to the login screen.
+export class WorkspaceError extends Error {
+  readonly reference: string
+  constructor(stage: 'claim' | 'session', status: number, code: string) {
+    super(
+      status === 401
+        ? expiredSession
+        : status === 429
+          ? 'Too many attempts. Wait a minute and try again.'
+          : status === 403 || code === '42501'
+            ? 'Workspace access was denied. Contact the platform owner.'
+            : status === 404 || code === 'PGRST202'
+              ? 'The workspace service is missing. Ask the owner to check the database setup.'
+              : status === 0
+                ? 'Cannot reach the workspace. Check your connection and retry.'
+                : 'The workspace could not load. Retry or give this reference to the platform owner.',
+    )
+    this.reference = [stage, status || 'network', /^(PGRST\d{3}|[0-9A-Z]{5})$/.test(code) ? code : '']
+      .filter(Boolean)
+      .join(' / ')
+  }
+}
 export const local = __LOCAL__
 export const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 10000, gcTime: 0 } },
@@ -90,8 +112,23 @@ export async function rpc<T>(
       if (response.data.error) throw new BusinessError(response.data.error)
       return response.data.data
     }
-    const request = supa.rpc('clinic_rpc', { op, b, x })
-    const { data, error } = await (signal ? request.abortSignal(signal) : request)
+    const stage = op === 'session' ? 'session' : op === 'staff' && x.action === 'claim' ? 'claim' : null
+    const send = () => {
+      const request = supa.rpc('clinic_rpc', { op, b, x })
+      return signal ? request.abortSignal(signal) : request
+    }
+    let response = await send()
+    if (stage && response.status === 401 && !signal?.aborted) {
+      // A rejected JWT never reached the RPC. Refresh once using the signed-in session.
+      const refreshed = await supa.auth.refreshSession()
+      if (refreshed.data.session) response = await send()
+    }
+    if (stage === 'session' && [0, 502, 503, 504].includes(response.status) && !signal?.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      if (!signal?.aborted) response = await send()
+    }
+    const { data, error, status } = response
+    if (stage && (error || !data)) throw new WorkspaceError(stage, status, error?.code || '')
     if (error) throw Error('Session or connection unavailable')
     value = data
   }
