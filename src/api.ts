@@ -109,7 +109,7 @@ export function useData<T>(op: string, b: string | null, x: Input = {}, enabled 
       ? 120000
       : op === 'billing_policy'
         ? 300000
-        : op === 'overview' || op === 'platform_stock'
+        : op === 'overview' || op === 'platform_stock' || (op === 'audit' && x.view)
           ? 30000
           : op === 'stock' && !x.receipts
             ? 15000

@@ -41,6 +41,7 @@ import '@fontsource-variable/noto-sans-tamil'
 import './style.css'
 import { PageBoundary, Skeleton } from './PageBoundary'
 const Activation = lazy(() => import('./Activation'))
+const Audit = lazy(() => import('./Audit'))
 const Team = lazy(() => import('./Team'))
 const Health = lazy(() => import('./Health'))
 const Platform = lazy(() => import('./Platform')),
@@ -52,7 +53,7 @@ const menu = {
   overview: ['Overview', LayoutDashboard],
   centres: ['Centres', Building2],
   sites: ['Deployments', Globe],
-  audit: ['Audit log', FileClock],
+  audit: ['Audit & performance', FileClock],
   team: ['Team', Users],
   administrators: ['Administrators', Users],
   settings: ['Settings', Settings],
@@ -414,17 +415,19 @@ function App() {
     )
   const props: Props = { branch, role, session, page, run, go }
   const Component =
-    page === 'team' || page === 'administrators'
-      ? Team
-      : page === 'health'
-        ? Health
-        : ['pos', 'stock', 'orders', 'sales'].includes(page)
-          ? Trade
-          : page === 'reports'
-            ? Reports
-            : ['patient', 'queue', 'patients', 'dispense', 'doctor'].includes(page)
-              ? Care
-              : Platform
+    page === 'audit'
+      ? Audit
+      : page === 'team' || page === 'administrators'
+        ? Team
+        : page === 'health'
+          ? Health
+          : ['pos', 'stock', 'orders', 'sales'].includes(page)
+            ? Trade
+            : page === 'reports'
+              ? Reports
+              : ['patient', 'queue', 'patients', 'dispense', 'doctor'].includes(page)
+                ? Care
+                : Platform
   return (
     <div className="shell">
       {open && <button aria-label="Close menu" className="shade" onClick={() => drawer(false)} />}

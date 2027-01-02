@@ -68,6 +68,19 @@ export async function tablePdf(source: HTMLElement, filename: string, signal: Ab
       sheet.append(...footer)
     }
     await renderPage()
+    if (source.id === 'mon-paper') {
+      pdf
+        .getPages()
+        .forEach((p, i) =>
+          p.drawText(
+            'Ceylon Clinic   /   Confidential                              ' +
+              (i + 1) +
+              ' / ' +
+              pdf.getPageCount(),
+            { x: margin, y: 20, size: 9 },
+          ),
+        )
+    }
     return new File([new Uint8Array(await pdf.save())], filename, {
       type: 'application/pdf',
     })

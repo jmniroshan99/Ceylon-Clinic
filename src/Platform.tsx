@@ -551,7 +551,7 @@ export default function Platform({ branch, role, page, run, go }: Props) {
       'audit',
       String(filter.centre || b || '') || null,
       filter,
-      ['overview', 'audit'].includes(page) || !!id,
+      page === 'overview' || !!id,
     )
   return (
     <Load query={overview}>
@@ -607,41 +607,6 @@ export default function Platform({ branch, role, page, run, go }: Props) {
           choose(c.id)
           apply({ centre: c.id })
         }
-        if (page === 'audit')
-          return (
-            <>
-              <Heading title="Audit log" sub="Latest 250 matching events" />
-              <div className="panel">
-                <Form
-                  fields={[
-                    ...(owner
-                      ? [
-                          [
-                            'centre',
-                            'Centre',
-                            rows.map((c) => [c.id, c.name]),
-                            '',
-                            true,
-                          ] as import('./ui').Field,
-                        ]
-                      : []),
-                    ['action', 'Action', 'text', '', true],
-                    ['actor', 'Actor ID', 'text', '', true],
-                    ['request', 'Request ID', 'text', '', true],
-                    ['result', 'Result', ['ok', 'failed'], '', true],
-                    ['from', 'From', 'date', '', true],
-                    ['to', 'To', 'date', '', true],
-                  ]}
-                  submit="Filter"
-                  save={async (x) => {
-                    apply(x)
-                    return false
-                  }}
-                />
-                <Load query={audit}>{(v) => <Events events={v} centres={rows} full />}</Load>
-              </div>
-            </>
-          )
         if (page === 'settings')
           return (
             <>
