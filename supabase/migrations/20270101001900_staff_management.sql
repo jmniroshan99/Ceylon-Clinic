@@ -197,7 +197,7 @@ begin
  k:=coalesce(emp.uid,emp.id);
  if delivery in ('invite','recover') then
    perform pg_advisory_xact_lock(hashtextextended(u::text,19));
-   perform clinic.require((select count(*) from clinic.event where actor=u and at>now()-interval '1 minute'
+   perform clinic.require((select count(*) from clinic.event where actor=u and at>now()-interval '1 minute' and at<statement_timestamp()
     and action in ('Invitation issued','Recovery requested'))<12,'Please wait a minute before sending more invitations.');
    perform clinic.require(not exists(select from clinic.event where branch=branch_id and entity=k and action in ('Invitation issued','Recovery requested')
      and at>now()-interval '30 seconds'),'Please wait before resending.');

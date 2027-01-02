@@ -21,6 +21,10 @@ test('A waiting user can enter POS only after the branch admin assigns an active
 }) => {
   test.setTimeout(45000) // First navigation can include Vite's cold dependency build.
   await cashier.goto('/platform/stock', { waitUntil: 'domcontentloaded' })
+  // Wait for the lazy inventory route to finish mounting before switching identities.
+  await expect(cashier.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible({
+    timeout: 25000,
+  })
   await cashier.locator('aside select[aria-label="Pilot account"]').selectOption('spare')
   await expect(cashier.getByRole('heading', { name: 'No active branch' })).toBeVisible()
   await cashier.setViewportSize({ width: 360, height: 740 })
